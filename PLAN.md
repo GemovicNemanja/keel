@@ -98,6 +98,7 @@ Origins follow the reuse study behind Keel, kept with the first consumer's plann
 | `spec/jsonschema/` | Validator cases: schema, instance, expected failure pointer | K11 |
 | `spec/jsonrpc/` | MCP conformance transcripts for both eras: faults, negotiation, paging, validation, mirroring | K12, K13 |
 | `spec/hosts/` | `hosts.json` (the catalogue), config-edit fixtures (before, after, backup), `clients.md` (recorded host behaviour by host version), `client-walk.md` (the owner's host walk and the transcript wrapper) | K18 |
+| `spec/files/` | The atomic write, the temporary-name rule, the leftover sweep and the lock (`README.md`), and the write's crash points (`crash-points.json`) | K8 |
 | `spec/design/` | The design configuration contract (§3): `README.md`, `design.schema.json`, `default.json`, `examples/`, the layering corpus in `fixtures/` | K14 |
 | `spec/update/` | The updater's outcome codes, the product file's schema, the flag contract of each script | K20 |
 | `spec/decisions/` | Keel's decision records, immutable once merged | K2 |
