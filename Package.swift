@@ -11,9 +11,12 @@ let package = Package(
   name: "keel",
   platforms: [.macOS(.v15)],
   products: [
-    .library(name: "KeelFixtures", targets: ["KeelFixtures"])
+    .library(name: "KeelFiles", targets: ["KeelFiles"]),
+    .library(name: "KeelFixtures", targets: ["KeelFixtures"]),
   ],
   targets: [
+    .target(name: "KeelFiles", exclude: rules),
+    .testTarget(name: "KeelFilesTests", dependencies: ["KeelFiles", "KeelFixtures"]),
     .target(name: "KeelFixtures", exclude: rules),
     .testTarget(name: "KeelFixturesTests", dependencies: ["KeelFixtures"]),
   ],

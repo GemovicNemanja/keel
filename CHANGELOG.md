@@ -11,6 +11,17 @@ No release has been tagged.
 
 ### Added
 
+- `KeelFiles` (macOS 15, Linux): `AtomicWriter` writes a file below a root folder so a process
+  killed at any moment leaves the old bytes or the new ones, whole: containment by folder identity
+  with no symbolic link followed, an expectation (`FileExpectation.absent` or `.holding` exact
+  bytes), a flushed temporary file, a rename or, for a creation, a hard link that never replaces, a
+  check of the file in place and a folder flush. `read(_:)` reads a target the same way;
+  `sweepLeftovers(in:)` removes the temporary files killed writes leave, named with the
+  consumer's `temporarySuffix`. `write(_:to:expecting:crash:)` asks a crash hook at each
+  `CrashPoint`. `FileLock` takes an exclusive `flock` across processes, waiting or asking once.
+  Errors are `FileError`.
+- `spec/files/`: the atomic write, the temporary-name rule, the leftover sweep and the lock
+  (`README.md`), and the write's crash points (`crash-points.json`).
 - `KeelFixtures`, the first package (macOS 15, Linux): `SpecFolder` finds Keel's own spec folder in
   the pinned checkout (`keel()`), the one enclosing a test file (`enclosing()`) or any folder given;
   `Manifest` loads `<area>/fixtures/<group>.json` and refuses a missing manifest, one without cases
