@@ -89,12 +89,15 @@ public struct LineDiff: Sendable, Equatable {
   public func hunks(context: Int) -> [Row] {
     let changed = lines.indices.filter { lines[$0].change != .same }
     guard let first = changed.first, let last = changed.last else { return [] }
-    let context = max(0, context)
+    // Clamped so a context as large as `Int.max` cannot overflow, and each slot is marked once,
+    // so a wide context over many changes stays linear.
+    let context = min(max(0, context), lines.count)
     var shown = [Bool](repeating: false, count: lines.count)
+    var marked = 0
     for position in changed {
-      for slot in max(0, position - context)...min(lines.count - 1, position + context) {
-        shown[slot] = true
-      }
+      let end = min(lines.count, position + context + 1)
+      for slot in max(marked, position - context)..<max(marked, end) { shown[slot] = true }
+      marked = max(marked, end)
     }
     var position = first
     while position < last {

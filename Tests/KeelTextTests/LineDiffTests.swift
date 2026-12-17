@@ -118,4 +118,15 @@ import Testing
     #expect(changedInRows.count == diff.lines.filter { $0.change != .same }.count)
     #expect(diff.hunks(context: -1) == diff.hunks(context: 0))
   }
+
+  // A context wider than the diff shows every line from the first to the last, and the widest
+  // one a caller can pass does not overflow.
+  @Test func takesAnyContext() {
+    let before = ["a", "b", "c", "d", "e", "f", "g", "h"]
+    let after = ["a", "B", "c", "d", "e", "f", "G", "h"]
+    let diff = LineDiff(before: before, after: after)
+    let all = diff.lines.map(LineDiff.Row.line)
+    #expect(diff.hunks(context: diff.lines.count) == all)
+    #expect(diff.hunks(context: .max) == all)
+  }
 }
