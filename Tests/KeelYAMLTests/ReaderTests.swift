@@ -141,10 +141,22 @@ import Testing
   @Test(arguments: [
     ("a: |\n  x\n  \t\n  y\n", "x\n\t\ny\n"), ("a: >\n\n  x\n", "\nx\n"),
     ("a: |+\n\n\n", "\n\n"), ("a: |\n\n\n", ""),
+    ("a: |\n  x\n    \n  y\n", "x\n  \ny\n"), ("a: >\n  x\n    \n  y\n", "x\n  \ny\n"),
+    ("a: |\n  x\n  \n  y\n", "x\n\ny\n"), ("a: >\n  x\n  \n  y\n", "x\ny\n"),
+    ("a: |\n  x\n \t\n  y\n", "x\n\ny\n"), ("a: |-\n  x\n    \n", "x\n  "),
+    ("a: |+\n  x\n   \n\n", "x\n \n\n"),
   ])
   func blockScalarEdges(text: String, value: String) throws {
     let string = try Self.string(text)
     #expect(string == value)
+  }
+
+  @Test func aLineOfSpacesPastTheIndentationEndsTheBlockScalarSpan() throws {
+    guard case .success(let node) = try Self.outcome("a: |\n  x\n    \nb: 1\n"),
+      case .mapping(let entries) = node.value
+    else { throw Unexpected("not a mapping") }
+    #expect(entries[0].value == YAMLNode(value: .string("x\n  \n"), span: 3..<13))
+    #expect(entries[1].keySpan == 14..<15)
   }
 
   @Test func aLeadingBlankLineIndentedPastTheContent() throws {

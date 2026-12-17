@@ -42,7 +42,7 @@ It implements `spec/yaml/README.md`, its profiles and its corpus, and the `KeelY
 - The parser recurses once per nesting level and judges depth before it descends, so recursion is bounded by `maxDepth`; a consumer passes the limit its documents need, never an unbounded one.
 - A block scalar header is judged whole where it stands: an indentation indicator, then `folded-scalars`, then `keep-chomping`, before anything later on its line.
 - A `#` starts a comment only after a space or a tab, or at a line's start in a flow collection; `"a"#b` is a syntax error.
-- A whitespace-only line in a block scalar is empty unless a tab stands at or past the content's indentation, where it is content.
+- A whitespace-only line in a block scalar is empty when it stops at the content's indentation or a tab falls short of it. Any space or tab at or past the indentation is content, as YAML 1.2.2 reads it: `|` over `x`, four spaces and `y` at an indentation of two is `x\n  \ny\n`.
 - `Double(_:)` and `Int(_:)` only parse text the plain scalar table has already matched; a value out of range reads as nil or infinite and is refused as `number_out_of_range`, never trapped.
 
 ## When to update this file
