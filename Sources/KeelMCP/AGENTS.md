@@ -29,7 +29,7 @@ It implements `spec/jsonrpc/README.md`, its fault registry and its transcripts, 
 ## Test expectations
 
 - `Tests/KeelMCPTests/`. `CorpusTests` runs every transcript of `spec/jsonrpc/fixtures/` through `MCPStdio.run` from its input bytes to every line written, checks each fault answer against the registry's code, message and data schema, and that every fault is reached by a case.
-- `LineFramerTests` cuts the stream at every read boundary, puts the limit's LF in the crossing read, and shows each byte is searched once; `StdioTests` covers end of input on a pipe, a closed output with the input still open, failed reads and writes, and non-blocking descriptors; `ServerTests` covers what the configuration changes and what the reader refuses.
+- `LineFramerTests` cuts the stream at every read boundary, puts the limit's LF in the crossing read, reads with a limit of `Int.max`, and shows each byte is searched once; `StdioTests` covers end of input on a pipe, a closed output with the input still open, failed reads and writes, and non-blocking descriptors; `ServerTests` covers what the configuration changes and what the reader refuses.
 - Run `swift test` with a Swift 6.0 toolchain too (the `swift:6.0` Linux container): keep `try` out of `#expect`.
 
 ## Gotchas
