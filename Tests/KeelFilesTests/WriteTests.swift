@@ -304,6 +304,41 @@ import Testing
     #expect(try scratch.names("root") == ["a"])
   }
 
+  @Test(.enabled(if: permissionBitsApply))
+  func aTemporaryNameThatCannotBeRemovedAfterTheLinkIsLeftForTheSweep() throws {
+    let scratch = try Scratch()
+    let folder = scratch.url("root/ro").path
+    try scratch.write("root/ro/keep.md", "other")
+    let writer = try AtomicWriter(temporarySuffix: suffix) { from, to in
+      let made = link(from, to) == 0 ? 0 : errno
+      _ = chmod(folder, 0o500)
+      return made
+    }
+    try writer.write(bytes("new"), to: scratch.target("ro/a.md"), expecting: .absent)
+    #expect(chmod(folder, 0o700) == 0)
+    #expect(scratch.text("root/ro/a.md") == "new")
+    let leftovers = try scratch.names("root/ro").filter { writer.isLeftoverName($0) }
+    #expect(leftovers.count == 1)
+    #expect(writer.sweepLeftovers(in: scratch.root).removed.map(\.lastPathComponent) == leftovers)
+    #expect(try scratch.names("root/ro") == ["a.md", "keep.md"])
+  }
+
+  @Test func aFileReplacedRightAfterThePlacementIsReported() throws {
+    let scratch = try Scratch()
+    let writer = try AtomicWriter(temporarySuffix: suffix) { from, to in
+      guard link(from, to) == 0 else { return errno }
+      _ = unlink(to)
+      _ = FileManager.default.createFile(atPath: to, contents: Data("another".utf8))
+      return 0
+    }
+    #expect(
+      caught { () throws(FileError) in
+        try writer.write(bytes("x"), to: scratch.target("a.md"), expecting: .absent)
+      } == .outsideRoot)
+    #expect(scratch.text("root/a.md") == "another")
+    #expect(try scratch.names("root") == ["a.md"])
+  }
+
   @Test func anotherLinkFailureIsReportedAndCleanedUp() throws {
     let scratch = try Scratch()
     #expect(
