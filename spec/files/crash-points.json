@@ -1,0 +1,39 @@
+{
+  "$schema": "../conventions/crash-points.schema.json",
+  "formatVersion": 1,
+  "description": "Where an atomic write may be killed (README.md, The atomic write). Every write that gets that far passes after_temporary_created, after_temporary_synced and after_replace in that order; a creation that links its file into place also passes after_link before after_replace. The leftover sweep is the recovery at every point.",
+  "points": [
+    {
+      "point": "atomic_write.after_temporary_created",
+      "operation": "atomic_write",
+      "after": "the temporary file was created beside the target, before any byte was written to it",
+      "finds": "the target as it was, absent for a creation, and a temporary file that may be empty",
+      "settles": "the sweep removes the temporary file",
+      "holds": "the target holds its old bytes, whole, or nothing is there for a creation"
+    },
+    {
+      "point": "atomic_write.after_temporary_synced",
+      "operation": "atomic_write",
+      "after": "the new bytes were written to the temporary file and flushed to stable storage",
+      "finds": "the target as it was, absent for a creation, and a temporary file holding the new bytes",
+      "settles": "the sweep removes the temporary file",
+      "holds": "the target holds its old bytes, whole, or nothing is there for a creation"
+    },
+    {
+      "point": "atomic_write.after_link",
+      "operation": "atomic_write",
+      "after": "a creation linked the temporary file to the target's name, before the temporary name was removed",
+      "finds": "the target holding the new bytes, and the temporary name still naming the same file",
+      "settles": "the sweep removes the temporary name; the target keeps the file",
+      "holds": "the target holds the new bytes, whole"
+    },
+    {
+      "point": "atomic_write.after_replace",
+      "operation": "atomic_write",
+      "after": "the new file is at the target's name, no temporary name is left, and the folder was flushed",
+      "finds": "the target holding the new bytes and no temporary file",
+      "settles": "nothing",
+      "holds": "the target holds the new bytes, whole"
+    }
+  ]
+}
