@@ -6,7 +6,7 @@
 
 ## Context
 
-A shared foundation invites building ahead: a package because the plan lists it, a parameter because some app might want it, an extension point because the next product will surely need one. Every public symbol Keel ships must then stay compatible for every consumer (`AGENTS.md` non-negotiable 1), whether or not anyone calls it, and an API shaped without a caller tends to fit no caller. Record 0001 (decision 2) also rules that every generic Swift utility lives in Keel from the start rather than being incubated in a consumer, so Keel needs a rule for when such a utility may land.
+A shared foundation invites building ahead: a package because the plan lists it, a parameter because some app might want it, an extension point because the next product will surely need one. Every public symbol Keel ships must then stay compatible for every consumer, or break only with a breaking version and migration notes (`AGENTS.md` non-negotiable 1), whether or not anyone calls it, and an API shaped without a caller tends to fit no caller. Record 0001 (decision 2) also rules that every generic Swift utility lives in Keel from the start rather than being incubated in a consumer, so Keel needs a rule for when such a utility may land.
 
 ## Options
 
@@ -34,5 +34,5 @@ Option 3. A package, public symbol, parameter, option or configuration key lands
 ## Consequences
 
 - The pull request template's Consumer section is required for every change that adds a capability, and `AGENTS.md` non-negotiable 9 states the rule.
-- A ticket in `PLAN.md` names, in its Needed by column, the first consumer need that waits for it; a ticket with no such need is not started.
+- A ticket in `PLAN.md` that adds a package, public symbol, parameter or key names, in its Needed by column, the first consumer need that waits for it, and is not started without one. Tickets that build Keel's own rules, checks and records name the tickets they serve instead.
 - A product in `PLAN.md` §2.1 whose consumer need disappears before it is built is not built, and the plan is changed to say so under the Plan gate.

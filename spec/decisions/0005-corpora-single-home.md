@@ -26,7 +26,7 @@ Option 4. `spec/` is the single home of every Keel contract: schemas, data files
 - **Named and neutral.** Every fixture file is named in its area's `README.md`, and no case names a product; where a consumer's name belongs in a case, the corpus holds a placeholder the consumer fills.
 - **Seeded from the origins.** Cases come from the founding consumers' own tests where they exist; a port is done when the origin's cases pass or the pull request lists each dropped case and why.
 
-How SwiftPM reaches the corpora, given that a target's resources live inside the target's folder, is decided by a later record before the fixture-loader package lands (`PLAN.md` §8.2). Whatever it chooses keeps `spec/` the one place a case is written.
+How SwiftPM reaches the corpora, given that a target's resources live inside the target's folder, is decided by a later record, written with the fixture-loader package (`PLAN.md` §8.2). Whatever it chooses keeps `spec/` the one place a case is written.
 
 ## Why
 
