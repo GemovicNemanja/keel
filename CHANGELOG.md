@@ -11,6 +11,15 @@ No release has been tagged.
 
 ### Added
 
+- `KeelJSONSchema` (macOS 15, Linux): `JSON` reads a JSON document (`init(parsing:)`, nesting at most 128
+  deep) and is `Codable`; `JSONSchema` checks a schema of the subset in `spec/jsonschema/README.md` once,
+  refusing an unknown keyword, a value of the wrong shape, a pattern that does not compile, a `$ref` that
+  names nothing and a reference cycle that never descends (`JSONSchemaError`, with a pointer into the
+  schema), and `validate(_:)` throws the first `JSONSchemaFailure`, its JSON pointer and keyword;
+  `JSONSchemaBundler` bundles a schema and the definitions it reaches across documents keyed by path into
+  one self-contained schema whose `$defs` names never collide.
+- `spec/jsonschema/`: the subset, where a failure is reported and in which order, the bundling rules, and
+  their corpus: validator cases, refused schemas and bundling cases.
 - `KeelFixtures`, the first package (macOS 15, Linux): `SpecFolder` finds Keel's own spec folder in
   the pinned checkout (`keel()`), the one enclosing a test file (`enclosing()`) or any folder given;
   `Manifest` loads `<area>/fixtures/<group>.json` and refuses a missing manifest, one without cases

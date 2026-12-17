@@ -19,7 +19,7 @@ building the rest. [`PLAN.md`](PLAN.md) is the authority on what is built, in wh
 |---|---|---|
 | `KeelFixtures` | Spec fixture manifests and the runner for shared conformance suites | macOS 15, Linux |
 | `KeelYAML` | A strict YAML subset with byte spans and a per-app rule profile | macOS 15, Linux |
-| `KeelJSONSchema` | A JSON Schema 2020-12 subset validator that reports the failing pointer | macOS 15, Linux |
+| `KeelJSONSchema` | A JSON Schema 2020-12 subset validator that reports the failing pointer, and a bundler that makes a schema self-contained | macOS 15, Linux |
 | `KeelMCP` | A stdio MCP server: both protocol eras, registry-driven tools, argument validation, guidance | macOS 15, Linux |
 | `KeelSettings` | A settings catalogue model, combine rules and comment-preserving write-back | macOS 15, Linux |
 | `KeelText` | An inert-text escaper and a bounded line diff | macOS 15, Linux |
