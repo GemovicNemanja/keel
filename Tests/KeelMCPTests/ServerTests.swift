@@ -116,6 +116,18 @@ import Testing
     #expect(answer?["error"]?["code"] == .integer(-32700))
   }
 
+  // The reader reads 1.0 as an integer and an integer past Int's range as a number.
+  @Test func anIdIsEchoedAsTheReaderReadsIt() {
+    var server = MCPServer(conformance)
+    let whole = Self.answer(&server, #"{"jsonrpc":"2.0","id":1.0,"method":"ping"}"#)
+    #expect(whole?["id"] == .integer(1))
+    #expect(whole?["result"] == .object([:]))
+    let huge = Self.answer(
+      &server, #"{"jsonrpc":"2.0","id":99999999999999999999,"method":"ping"}"#)
+    #expect(huge?["id"] == .null)
+    #expect(huge?["error"]?["code"] == .integer(-32600))
+  }
+
   @Test func blankLinesGetNoAnswer() {
     var server = MCPServer(conformance)
     #expect(server.handle(line: [UInt8]()) == nil)
