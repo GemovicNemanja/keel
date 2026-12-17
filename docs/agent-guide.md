@@ -44,7 +44,7 @@ Don't read a package's source top to bottom first: the spec and the tests give a
 |---|---|---|
 | Write or change a spec or corpus | The area's `README.md`, the `PLAN.md` sections it formalizes, related records | The contract, its schema and cases; `CHANGELOG.md` when an outcome changes; `needs-signoff` |
 | Run a spike | Its `PLAN.md` row, `spec/decisions/` | `spikes/<slug>/` with a README that reproduces the evidence; a decision record; `PLAN.md` if a fallback is chosen; `needs-signoff` |
-| Add a package | `PLAN.md`, `AGENTS.md` §3 to §5 | `Package.swift` with the target's `exclude` of its rule files; its `AGENTS.md` and `CLAUDE.md` symlink (template below); its test target and first tests; `AGENTS.md` §3; `README.md`'s table; `CHANGELOG.md`; a decision record; `needs-signoff` |
+| Add a package | `PLAN.md`, `AGENTS.md` §3 to §5 | `Package.swift` with the target's `exclude` of its rule files; its `AGENTS.md` and `CLAUDE.md` symlink (template below); its row in `scripts/budgets.tsv`; its test target and first tests; `AGENTS.md` §3; `README.md`'s table; `CHANGELOG.md`; a decision record; `needs-signoff` |
 | Add or change public API | The package's `AGENTS.md`, `CHANGELOG.md` | Source, tests, `///` comments, the changelog entry with migration notes for a break, the `diagnose-api-breaking-changes` output in the pull request; `needs-signoff` |
 | Use a macOS 26 API | `AGENTS.md` §5, the package's `AGENTS.md` | The availability-guarded path, the macOS 15 fallback, a test of the fallback, the package's list of such pieces |
 | Change the design configuration | `spec/design/`, `AGENTS.md` §4 | The schema, the default file, its layering cases, the design package's reader; `needs-signoff` |
@@ -60,16 +60,18 @@ Run these before every push, cheapest first.
 
 | Step | Command | What it catches |
 |---|---|---|
-| 1 | `make check` | Everything Linux CI runs: the conventions below, formatting, warnings and failing tests |
+| 1 | `make check` | Everything Linux CI runs: the conventions below, formatting, warnings, failing tests, and a public API break since the last release tag that `CHANGELOG.md` doesn't announce |
 | 2 | `scripts/conventions.sh subject "<title>"` and `scripts/conventions.sh branch "$(git branch --show-current)"` | A pull request title or branch name that breaks `AGENTS.md` §9 |
 | 3 | `make test` on a Mac, when the change touches a package marked Darwin | Darwin-only code that Linux CI compiles out |
 | 4 | `swift package diagnose-api-breaking-changes origin/main`, on a Mac, when public API changed | A break the changelog and the version don't account for |
 | 5 | A consumer built against the change through `swift package edit`, never committed | A package that passes its own tests but doesn't fit the app it is for |
+| 6 | `make size DIFF=origin/main`, when Swift sources changed, pasted into the Size section | A product past its budget in `scripts/budgets.tsv`, and the growth the pull request adds |
 
 `make conventions` checks: `CLAUDE.md` symlinks beside every `AGENTS.md`; an `AGENTS.md` and a test target for every package, and a `README.md` in every spec area; `LICENSE`, `NOTICE` and `CHANGELOG.md`; caps on `AGENTS.md`, this guide, package rules, `PLAN.md` and decision records, and line lengths;
-the macOS floor in `Package.swift`; emoji; Keel ticket IDs outside `PLAN.md` and consumer ticket, spike and decision IDs anywhere; absolute home paths, and home paths in test sources;
-product names from the private list in every file (binary ones too), path, symlink target, commit message, branch and pull request, and a file named like that list anywhere (a missing list fails on a Mac and, with `CI` set, is skipped with a note), and domain words in code and contracts; single-home facts;
-relative Markdown links; the decision index; fixture manifests named in their README; case-only path conflicts, conflict markers, files over 512 KB, invalid JSON, carriage returns and trailing whitespace; `fatalError`, `preconditionFailure` and unsafe code without `// SAFETY:`.
+the macOS floor in `Package.swift`; a `scripts/budgets.tsv` row for each product of `PLAN.md` §2.1 and nothing else; emoji; Keel ticket IDs outside `PLAN.md` and consumer ticket, spike and decision IDs anywhere; absolute home paths, and home paths in test sources;
+product names from the private list in every file (binary ones too), path, symlink target, commit message, branch and pull request, and a file named like that list anywhere (a missing list fails on a Mac and, with `CI` set, is skipped with a note);
+the words of every vendored list in `scripts/domain-words/` in code and contracts (every text file under `Sources/`, `Tests/`, `tooling/` and `spec/`, and `Package.swift`; in Markdown only table rows); single-home facts;
+relative Markdown links; the decision index; fixture manifests named in their README; case-only path conflicts, conflict markers, files over 512 KB, invalid JSON, carriage returns and trailing whitespace; `fatalError` and `preconditionFailure` outside tests, and unsafe code, tests included, without a `// SAFETY:` comment directly above that states the invariant.
 
 Evidence rules: a zero exit code proves nothing; tests assert outcomes (the bytes on disk, the parsed values, the messages on the wire). The test plan lists the commands you ran and what you observed, with the macOS version for Darwin-only behavior.
 
@@ -83,7 +85,7 @@ Evidence rules: a zero exit code proves nothing; tests assert outcomes (the byte
 6. Rule files the change made stale are updated in the same pull request.
 7. Branch, commits and title follow `AGENTS.md` §9 in time-stable language.
 8. `make check` passes locally and every CI check is green.
-9. The pull request body is complete: Summary, Why with the plan ticket, Test plan, Public API, Consumer, and Changed expectations and Sign-off where they apply.
+9. The pull request body is complete: Summary, Why with the plan ticket, Test plan, Public API, Size, Consumer, and Changed expectations and Sign-off where they apply.
 10. It is merged with a merge commit and its branch and worktree removed, or, when gated, reported and left open.
 
 ## Anti-patterns

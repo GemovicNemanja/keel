@@ -19,6 +19,11 @@ Plan ticket: <!-- the PLAN.md ticket ID, or none -->
      `swift package diagnose-api-breaking-changes origin/main`, say whether the change is breaking,
      and point at its CHANGELOG.md entry and migration notes (AGENTS.md non-negotiable 1). -->
 
+## Size
+
+<!-- Delete when no Swift source changed. Otherwise paste `make size DIFF=origin/main`; a product
+     past its budget fails it. A raised row in scripts/budgets.tsv says why here. -->
+
 ## Consumer
 
 <!-- The consumer change that uses what this adds, prepared beside it (AGENTS.md non-negotiable
