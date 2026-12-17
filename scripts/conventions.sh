@@ -139,6 +139,17 @@ perl_match() {
   perl -CSA -e 'my ($flags, $re, $text) = @ARGV; exit((($flags eq "i") ? $text =~ /$re/i : $text =~ /$re/) ? 0 : 1)' "$1" "$2" "$3"
 }
 
+# Dependabot capitalises its verb when every conventional commit it samples on main has a capital
+# after a colon somewhere in its message, as each co-author trailer gives it, and later copies its
+# own last subject; no dependabot.yml setting changes that. Its exact subject, `ci: Bump <action>
+# from <version> to <version>` with the prefix dependabot.yml sets, may keep the capital on its own
+# branches; every other subject rule still applies.
+dependabot_subject() {
+  local form='^ci: Bump [A-Za-z0-9._-]+/[A-Za-z0-9._/-]+ from [A-Za-z0-9.+-]+ to [A-Za-z0-9.+-]+$'
+  [[ "$1" =~ $form ]]
+}
+
+# check_subject <subject> [dependabot]: the second argument marks a subject from a Dependabot branch.
 check_subject() {
   local subject="$1" types summary ok=0
   types="$(commit_types)"
@@ -147,7 +158,13 @@ check_subject() {
     return 1
   fi
   summary="${subject#*: }"
-  case "$summary" in [[:upper:]]*) err "'$subject': start the summary with a lowercase letter"; ok=1 ;; esac
+  case "$summary" in
+    [[:upper:]]*)
+      if ! { [ "${2-}" = dependabot ] && dependabot_subject "$subject"; }; then
+        err "'$subject': start the summary with a lowercase letter"; ok=1
+      fi
+      ;;
+  esac
   case "$summary" in *.) err "'$subject': drop the trailing period"; ok=1 ;; esac
   perl -CSA -e 'exit(length($ARGV[0]) < 70 ? 0 : 1)' "$subject" \
     || { err "'$subject': keep it under 70 characters"; ok=1; }
@@ -202,15 +219,15 @@ check_branch() {
 
 check_pr() {
   local section subject ok=0
-  check_subject "${PR_TITLE:?}" || ok=1
   [ "${BASE_REF:?}" = main ] || { err "pull requests go into main, not ${BASE_REF}"; ok=1; }
   # Dependabot (.github/dependabot.yml) names its own branches and writes its own body, so only its
-  # title and commit subjects are checked.
-  local bot=0
+  # title and commit subjects are checked, its own subject form included.
+  local bot=0 author=
   case "${HEAD_REF:?}" in
-    dependabot/*) bot=1 ;;
+    dependabot/*) bot=1 author=dependabot ;;
     *) check_branch "$HEAD_REF" || ok=1 ;;
   esac
+  check_subject "${PR_TITLE:?}" ${author:+"$author"} || ok=1
   # Matched in the shell, not through a pipeline: `grep -q` with `pipefail` reports a broken pipe
   # as a missing section.
   local body newline=$'\n'
@@ -230,7 +247,7 @@ check_pr() {
     || { err "git can't list the commits in $range"; ok=1; subjects=; }
   if [ -n "$subjects" ]; then
     while IFS= read -r subject; do
-      check_subject "${subject#>}" || ok=1
+      check_subject "${subject#>}" ${author:+"$author"} || ok=1
     done <<< "$subjects"
   fi
   local messages

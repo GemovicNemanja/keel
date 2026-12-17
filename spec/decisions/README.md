@@ -15,3 +15,4 @@ Each record explains one decision that shapes Keel's code or contracts: the cont
 | [0004](0004-no-consumer-no-code.md) | A package, symbol, parameter or key lands only with a consumer change ready to use it; nothing is built for later | Proposed |
 | [0005](0005-corpora-single-home.md) | `spec/` holds every contract once, as plain-data corpora that Keel and every consumer run; a changed outcome is a breaking change | Proposed |
 | [0006](0006-mcp-waits-on-sdk-decision.md) | `KeelMCP` waits for the recorded result of the MCP SDK comparison; hand-rolled by default, and validation, bundling and guidance stay in Keel either way | Proposed |
+| [0007](0007-corpora-from-the-checkout.md) | Swift tests read the corpora from the pinned checkout's `spec/`, found from `KeelFixtures`' own source location; nothing is copied, and a consumer injects the folder when its build remaps source paths | Proposed |

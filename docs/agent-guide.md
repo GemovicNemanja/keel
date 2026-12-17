@@ -102,8 +102,7 @@ Each has a tempting local justification and a bad global outcome.
 - **Don't raise the macOS floor for one API.** Guard it and write the fallback.
 - **Don't invent behavior a spec doesn't define.** A guessed error code, default or limit becomes a contract every consumer inherits.
 - **Don't say the same thing twice.** A copy in prose, a second fixture or a captured file drifts from the original.
-- **Don't weaken a check, and don't merge on red or pending.**
-- **Don't squash, rebase-merge or rewrite pushed history; don't edit a merged decision record.**
+- **Don't weaken a check or merge on red or pending; don't squash, rebase-merge or rewrite pushed history, or edit a merged decision record.**
 - **Don't let parallel work collide:** one worktree per agent, no commits to another agent's branch, no ticket before its dependencies merge.
 - **Don't reach outside the repository** without asking: caches, other repositories, keychain items, system settings, the global `gh` account.
 
@@ -115,6 +114,7 @@ Mistakes no check catches. A review that finds a new one adds it here (`AGENTS.m
 - A Darwin-only import in a package marked Linux, outside `#if canImport(Darwin)`: macOS builds pass and only Linux CI notices.
 - A fallback that compiles but is never run because every test Mac is on macOS 26.
 - A default that suits the first consumer and silently decides for the next one.
+- Swift or Swift Testing features newer than `Package.swift`'s tools version, such as a `try` inside an `#expect` comparison or `#expect(throws:)` returning the error: the Mac's newer toolchain accepts them and an older one fails. When tests change, also run `swift test` with a Swift 6.0 toolchain, such as the `swift:6.0` Linux container.
 
 ## CI minutes
 
