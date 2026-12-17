@@ -1,0 +1,216 @@
+{
+  "formatVersion": 1,
+  "description": "Schemas a validator refuses before it validates anything, with the JSON pointer into the schema where it refuses them (spec/jsonschema/README.md, Refused schemas).",
+  "cases": [
+    {
+      "name": "unknown-keyword",
+      "covers": "a keyword outside the subset, at the member",
+      "schema": {"properties": {"a": {"maxLenght": 1}}},
+      "expected": {"pointer": "/properties/a/maxLenght"}
+    },
+    {
+      "name": "format-keyword",
+      "covers": "format is outside the subset",
+      "schema": {"type": "string", "format": "date"},
+      "expected": {"pointer": "/format"}
+    },
+    {
+      "name": "pattern-properties-keyword",
+      "covers": "patternProperties is outside the subset",
+      "schema": {"patternProperties": {}},
+      "expected": {"pointer": "/patternProperties"}
+    },
+    {
+      "name": "id-keyword",
+      "covers": "$id is outside the subset",
+      "schema": {"$id": "x"},
+      "expected": {"pointer": "/$id"}
+    },
+    {
+      "name": "unknown-keyword-under-defs",
+      "covers": "every schema is checked, even one nothing reaches",
+      "schema": {"$defs": {"unused": {"multipleOf": 2}}},
+      "expected": {"pointer": "/$defs/unused/multipleOf"}
+    },
+    {
+      "name": "root-not-a-schema",
+      "covers": "a schema is an object or a Boolean",
+      "schema": 1,
+      "expected": {"pointer": ""}
+    },
+    {
+      "name": "member-not-a-schema",
+      "covers": "a value in a schema's place that is not a schema",
+      "schema": {"properties": {"a": 1}},
+      "expected": {"pointer": "/properties/a"}
+    },
+    {
+      "name": "branch-not-a-schema",
+      "covers": "a branch that is not a schema",
+      "schema": {"anyOf": [{"type": "string"}, "x"]},
+      "expected": {"pointer": "/anyOf/1"}
+    },
+    {
+      "name": "items-not-a-schema",
+      "covers": "items is a schema",
+      "schema": {"items": "string"},
+      "expected": {"pointer": "/items"}
+    },
+    {
+      "name": "length-as-string",
+      "covers": "a count is a non-negative integer",
+      "schema": {"maxLength": "4"},
+      "expected": {"pointer": "/maxLength"}
+    },
+    {
+      "name": "length-negative",
+      "covers": "a count is not negative",
+      "schema": {"minItems": -1},
+      "expected": {"pointer": "/minItems"}
+    },
+    {
+      "name": "length-fraction",
+      "covers": "a count has no fraction",
+      "schema": {"maxProperties": 1.5},
+      "expected": {"pointer": "/maxProperties"}
+    },
+    {
+      "name": "type-unknown-name",
+      "covers": "type names one of the seven types",
+      "schema": {"type": "text"},
+      "expected": {"pointer": "/type"}
+    },
+    {
+      "name": "type-empty-list",
+      "covers": "a list of types is not empty",
+      "schema": {"type": []},
+      "expected": {"pointer": "/type"}
+    },
+    {
+      "name": "type-list-unknown-name",
+      "covers": "every name in a list of types is a type",
+      "schema": {"type": ["string", "date"]},
+      "expected": {"pointer": "/type"}
+    },
+    {
+      "name": "required-not-a-list",
+      "covers": "required is a list of strings",
+      "schema": {"required": "a"},
+      "expected": {"pointer": "/required"}
+    },
+    {
+      "name": "required-not-strings",
+      "covers": "required holds strings",
+      "schema": {"required": ["a", 1]},
+      "expected": {"pointer": "/required"}
+    },
+    {
+      "name": "all-of-empty",
+      "covers": "allOf is a non-empty list",
+      "schema": {"allOf": []},
+      "expected": {"pointer": "/allOf"}
+    },
+    {
+      "name": "unique-items-not-boolean",
+      "covers": "uniqueItems is a Boolean",
+      "schema": {"uniqueItems": "yes"},
+      "expected": {"pointer": "/uniqueItems"}
+    },
+    {
+      "name": "minimum-not-number",
+      "covers": "minimum is a number",
+      "schema": {"minimum": "1"},
+      "expected": {"pointer": "/minimum"}
+    },
+    {
+      "name": "enum-not-a-list",
+      "covers": "enum is a list",
+      "schema": {"enum": "a"},
+      "expected": {"pointer": "/enum"}
+    },
+    {
+      "name": "dependent-required-not-lists",
+      "covers": "dependentRequired maps names to lists of strings",
+      "schema": {"dependentRequired": {"a": "b"}},
+      "expected": {"pointer": "/dependentRequired"}
+    },
+    {
+      "name": "description-not-string",
+      "covers": "description is a string",
+      "schema": {"description": 1},
+      "expected": {"pointer": "/description"}
+    },
+    {
+      "name": "ref-names-nothing",
+      "covers": "a $ref that names nothing",
+      "schema": {"$ref": "#/$defs/missing"},
+      "expected": {"pointer": "/$ref"}
+    },
+    {
+      "name": "ref-to-another-document",
+      "covers": "a $ref outside the schema; bundle it first",
+      "schema": {"$ref": "common.schema.json#/$defs/a"},
+      "expected": {"pointer": "/$ref"}
+    },
+    {
+      "name": "ref-not-a-string",
+      "covers": "$ref is a string",
+      "schema": {"$ref": 1},
+      "expected": {"pointer": "/$ref"}
+    },
+    {
+      "name": "ref-into-data",
+      "covers": "a $ref that names a value inside a keyword's data, which is never checked as a schema",
+      "schema": {"$ref": "#/const", "const": {"properties": {"a": {"$ref": "#/const/properties/a"}}}},
+      "expected": {"pointer": "/$ref"}
+    },
+    {
+      "name": "ref-to-a-map-of-schemas",
+      "covers": "a $ref that names the map properties holds, not a schema in it",
+      "schema": {"$ref": "#/properties", "properties": {"type": {"type": "string"}}},
+      "expected": {"pointer": "/$ref"}
+    },
+    {
+      "name": "ref-into-a-list-of-names",
+      "covers": "a $ref that names an item of required",
+      "schema": {"$ref": "#/required/0", "required": ["a"]},
+      "expected": {"pointer": "/$ref"}
+    },
+    {
+      "name": "pattern-does-not-compile",
+      "covers": "a pattern that does not compile",
+      "schema": {"pattern": "("},
+      "expected": {"pointer": "/pattern"}
+    },
+    {
+      "name": "pattern-under-property-names",
+      "covers": "a nested pattern that does not compile",
+      "schema": {"propertyNames": {"pattern": "[a-"}},
+      "expected": {"pointer": "/propertyNames/pattern"}
+    },
+    {
+      "name": "cycle-to-itself",
+      "covers": "a reference cycle that never descends",
+      "schema": {"$ref": "#"},
+      "expected": {"pointer": "/$ref"}
+    },
+    {
+      "name": "cycle-through-all-of",
+      "covers": "a cycle through allOf",
+      "schema": {"allOf": [{"$ref": "#"}]},
+      "expected": {"pointer": "/allOf/0/$ref"}
+    },
+    {
+      "name": "cycle-through-if",
+      "covers": "a cycle through if",
+      "schema": {"if": {"$ref": "#"}},
+      "expected": {"pointer": "/if/$ref"}
+    },
+    {
+      "name": "cycle-between-definitions",
+      "covers": "a cycle of two definitions, closed at the $ref met again first",
+      "schema": {"$defs": {"a": {"$ref": "#/$defs/b"}, "b": {"anyOf": [{"$ref": "#/$defs/a"}]}}},
+      "expected": {"pointer": "/$defs/a/$ref"}
+    }
+  ]
+}
