@@ -1,8 +1,10 @@
-# The Perl every script under tooling/ shares: the product file, path patterns, the conventions rule
-# file and the vendored hash list. Perl's core modules only, so a consumer needs nothing installed.
+# The Perl every script under tooling/ shares: the product file, the state register, path patterns,
+# the conventions rule file and the vendored hash list. Perl's core modules only, so a consumer needs
+# nothing installed.
 #
-# The product file's shape has its one home in spec/update/product.schema.json; product() refuses
-# what that schema refuses, which the tooling's tests prove on the schema's own samples.
+# The product file's shape has its one home in spec/update/product.schema.json, and the state
+# register's in spec/state-register/state-register.schema.json; product() and state_register()
+# refuse what those schemas refuse, which the tooling's tests prove on each schema's own samples.
 package KeelTooling;
 
 use strict;
@@ -38,23 +40,31 @@ my $FOLDER = qr{^(?!/)(?!.*(?:^|/)\.\.?(?:/|\z))\S*[^/\s]/\z};
 my $BRANCH = qr/^[a-z0-9]+(?:[._-][a-z0-9]+)*\z/;
 my $NAME = qr/^[A-Z][A-Za-z0-9]*\z/;
 
+# A value against a hand-coded shape. $doc names the document and its schema in every refusal.
 sub _shape {
-  my ($value, $where, $spec) = @_;
+  my ($value, $where, $spec, $doc) = @_;
   my $kind = $spec->{kind};
   my $at = $where eq "" ? "" : " at $where";
-  my $fail = sub { die "keel: the product file$at: $_[0] (spec/update/product.schema.json)\n" };
+  my $fail = sub { die "keel: $doc->{what}$at: $_[0] ($doc->{schema})\n" };
   if ($kind eq "object") {
     $fail->("write an object") unless ref $value eq "HASH";
     for my $key (@{ $spec->{required} || [] }) { $fail->("needs \"$key\"") unless exists $value->{$key} }
     for my $key (sort keys %$value) {
       my $member = $spec->{members}{$key} or $fail->("\"$key\" is not a key of the format");
-      _shape($value->{$key}, "$where/$key", $member);
+      _shape($value->{$key}, "$where/$key", $member, $doc);
+    }
+  } elsif ($kind eq "map") {
+    $fail->("write an object") unless ref $value eq "HASH";
+    for my $key (sort keys %$value) {
+      $fail->("\"$key\" is not $spec->{what}") unless $key =~ $spec->{keys};
+      _shape($value->{$key}, "$where/$key", $spec->{values}, $doc);
     }
   } elsif ($kind eq "array") {
     $fail->("write an array") unless ref $value eq "ARRAY";
+    $fail->("list at least $spec->{min} item" . ($spec->{min} == 1 ? "" : "s")) if $spec->{min} && @$value < $spec->{min};
     my %seen;
     for my $i (0 .. $#$value) {
-      _shape($value->[$i], "$where/$i", $spec->{items});
+      _shape($value->[$i], "$where/$i", $spec->{items}, $doc);
       next unless $spec->{unique};
       my $key = JSON::PP->new->canonical->allow_nonref->encode($value->[$i]);
       $fail->("lists the same value twice") if $seen{$key}++;
@@ -142,7 +152,7 @@ sub product {
   my $file = product_file($root);
   my $bytes = read_bytes("$root/$file") // die "keel: cannot read $file\n";
   my $data = eval { JSON::PP->new->utf8->decode($bytes) } or die "keel: $file is not valid JSON\n";
-  _shape($data, "", $FORMAT);
+  _shape($data, "", $FORMAT, { what => "the product file", schema => "spec/update/product.schema.json" });
   if (my $public = $data->{public}) {
     (my $folder = $public->{manifest}) =~ s{/?[^/]+$}{};
     $public->{heads} //= $folder eq "" ? "." : $folder;
@@ -151,6 +161,78 @@ sub product {
     $public->{$_} //= [] for qw(otherRepositories unlinked mentions words emailDomains);
   }
   $data->{file} = $file;
+  return $data;
+}
+
+my $CLASSES = qr/^(?:rebuildable|disposable|authoritative)\z/;
+my $REGISTER_NAME = _string(qr/^[a-z0-9]+(?:[ .-][a-z0-9]+)*\z/, "lowercase words joined by single spaces, dots or hyphens", 64);
+my $WHERE = _string(qr{^<[a-z][a-z0-9-]*>(?:/(?!\.\.?(?:/|\z))[^/]+)*\z}, "<place> and path parts without . or ..");
+my $REPO_PATH = _string($PATH, "a path inside the repository");
+my $TEXT = { kind => "string", min => 1 };
+my $WRITERS = { kind => "array", unique => 1, items => $REPO_PATH };
+my $REGISTER = {
+  kind => "object",
+  required => [qw(formatVersion allowedClasses places entries)],
+  members => {
+    '$schema' => { kind => "string" },
+    formatVersion => { kind => "const", value => 1 },
+    allowedClasses => { kind => "array", min => 1, unique => 1, items => _string($CLASSES, "a class") },
+    places => { kind => "map", keys => qr/^[a-z][a-z0-9-]*\z/, what => "a place name of lowercase letters, digits and hyphens", values => $TEXT },
+    entries => {
+      kind => "array",
+      items => {
+        kind => "object",
+        required => [qw(name where class reason altered onLoss record writers)],
+        members => {
+          name => $REGISTER_NAME,
+          where => $WHERE,
+          class => _string($CLASSES, "a class"),
+          reason => { kind => "array", min => 1, unique => 1, items => _string(qr/^(?:cache|bookkeeping|trust|secret|history)\z/, "a reason") },
+          altered => _string(qr/^(?:rebuilt|detected: \S.*|not detected: \S.*)\z/, "rebuilt, detected: <what happens> or not detected: <the section that accepts it>"),
+          onLoss => $TEXT,
+          record => $REPO_PATH,
+          spec => $REPO_PATH,
+          writers => $WRITERS,
+        },
+      },
+    },
+    elsewhere => {
+      kind => "array",
+      items => {
+        kind => "object",
+        required => [qw(name where what backup uninstall record writers)],
+        members => { name => $REGISTER_NAME, where => $WHERE, what => $TEXT, backup => $TEXT, uninstall => $TEXT, record => $REPO_PATH, writers => $WRITERS },
+      },
+    },
+    system => {
+      kind => "array",
+      items => {
+        kind => "object",
+        required => [qw(name what uninstall record writers)],
+        members => { name => $REGISTER_NAME, what => $TEXT, uninstall => $TEXT, record => $REPO_PATH, writers => $WRITERS },
+      },
+    },
+  },
+};
+
+# A state register, checked against its schema. Dies with a message naming the file, the pointer and
+# the fix.
+sub state_register {
+  my ($file) = @_;
+  my $bytes = read_bytes($file) // die "keel: the state register $file is missing\n";
+  my $data = eval { JSON::PP->new->utf8->decode($bytes) } or die "keel: $file is not valid JSON\n";
+  my $doc = { what => $file, schema => "spec/state-register/state-register.schema.json" };
+  _shape($data, "", $REGISTER, $doc);
+  # The schema's if/then: an authoritative entry is kept only for trust, a secret or history.
+  for my $i (0 .. $#{ $data->{entries} }) {
+    my $entry = $data->{entries}[$i];
+    next unless $entry->{class} eq "authoritative";
+    for my $j (0 .. $#{ $entry->{reason} }) {
+      my $reason = $entry->{reason}[$j];
+      next if $reason =~ /^(?:trust|secret|history)\z/;
+      die "keel: $file at /entries/$i/reason/$j: an authoritative entry's reasons are trust, secret or history, not $reason ($doc->{schema})\n";
+    }
+  }
   return $data;
 }
 
