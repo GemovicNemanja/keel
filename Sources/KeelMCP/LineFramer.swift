@@ -47,8 +47,9 @@ struct LineFramer {
         (start, searched) = (newline + 1, newline + 1)
         continue
       }
-      // An LF past the limit cannot end a line within it, so the search stops there.
-      let end = min(buffer.count, start + limit + 1)
+      // An LF past the limit cannot end a line within it, so the search stops there. The limit is
+      // added only once the buffer holds more than it, so a limit of `Int.max` cannot overflow.
+      let end = buffer.count - start > limit ? start + limit + 1 : buffer.count
       if let newline = buffer[searched..<end].firstIndex(of: 0x0A) {
         let line = Array(buffer[start..<newline])
         (start, searched) = (newline + 1, newline + 1)

@@ -70,6 +70,16 @@ import Testing
     #expect(Self.items([Self.bytes("ab"), Self.bytes("cdefgh")], limit: 4) == [.tooLong])
   }
 
+  // An app may pass the largest limit there is to read lines of any length.
+  @Test func theLargestLimitReadsEveryLine() {
+    let stream = Self.bytes("one\ntwo\nthree")
+    let expected: [LineFramer.Item] = [
+      .line(Self.bytes("one")), .line(Self.bytes("two")), .line(Self.bytes("three")),
+    ]
+    #expect(Self.items([stream], limit: .max) == expected)
+    #expect(Self.items(stream.map { [$0] }, limit: .max) == expected)
+  }
+
   @Test func aZeroLimitReadsOnlyEmptyLines() {
     #expect(Self.items([Self.bytes("\na\n\n")], limit: 0) == [.line([]), .tooLong, .line([])])
   }
