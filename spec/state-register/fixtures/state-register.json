@@ -124,6 +124,12 @@
       "expected": { "valid": false, "pointer": "/places/Support" }
     },
     {
+      "name": "place-description-not-text",
+      "covers": "a place's description is text, never a number",
+      "input": { "json": { "formatVersion": 1, "allowedClasses": ["rebuildable"], "places": { "support": 1 }, "entries": [] } },
+      "expected": { "valid": false, "pointer": "/places/support" }
+    },
+    {
       "name": "unknown-class",
       "covers": "an entry's class is one of the three",
       "input": {

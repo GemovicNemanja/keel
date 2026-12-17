@@ -19,6 +19,11 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
   entries (rebuildable, disposable or authoritative, with reasons, alteration, loss, record and writers),
   edits of other programs' files and system registrations, and schema samples.
 
+### Fixed
+
+- `tooling/product.sh check` refuses a number where the product file's schema requires a string, as
+  the schema does; it read the number as a string before.
+
 ## 0.1.0 - 2026-12-17
 
 ### Added

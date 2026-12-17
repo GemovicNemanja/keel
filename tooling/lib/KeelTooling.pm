@@ -9,6 +9,7 @@ package KeelTooling;
 
 use strict;
 use warnings;
+use B ();
 use Digest::SHA ();
 use File::Find ();
 use JSON::PP ();
@@ -73,7 +74,10 @@ sub _shape {
     my $json = defined $value ? JSON::PP->new->allow_nonref->encode($value) : "";
     $fail->("write $spec->{value}") unless $json eq "$spec->{value}";
   } else {
-    $fail->("write a string") unless defined $value && !ref $value && !JSON::PP::is_bool($value);
+    # A JSON number decodes to a scalar Perl also reads as a string; its flags, read before anything
+    # else uses the value, tell the two apart.
+    my $number = defined $value && !ref $value && (B::svref_2object(\$value)->FLAGS & (B::SVp_IOK | B::SVp_NOK));
+    $fail->("write a string") unless defined $value && !ref $value && !JSON::PP::is_bool($value) && !$number;
     if (defined $spec->{pattern} && $value !~ $spec->{pattern}) { $fail->("\"$value\" is not $spec->{what}") }
     if (defined $spec->{max} && length($value) > $spec->{max}) { $fail->("longer than $spec->{max} characters") }
     if ($spec->{min} && length($value) < $spec->{min}) { $fail->("is empty") }

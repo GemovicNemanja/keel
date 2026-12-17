@@ -133,6 +133,11 @@ mkdir -p "$WORK/none"
 expect_refusal "no product file" "no product file" -- env KEEL_ROOT="$WORK/none" "$KEEL/tooling/product.sh" check
 expect_refusal "a product file that is no JSON" "is not valid JSON" -- \
   sh -c "mkdir -p '$WORK/bad' && echo '{' > '$WORK/bad/x.keel.json' && KEEL_ROOT='$WORK/bad' '$KEEL/tooling/product.sh' check"
+mkdir -p "$WORK/number"
+printf '{"formatVersion":1,"name":"Example","repository":{"account":7,"branches":{"protected":"main"},"rules":"r"}}\n' \
+  > "$WORK/number/x.keel.json"
+expect_refusal "a number where the product file needs a string" "at /repository/account: write a string" -- \
+  env KEEL_ROOT="$WORK/number" "$KEEL/tooling/product.sh" check
 
 # --- A repository that vendors the tooling ----------------------------------------------------
 APP="$WORK/app"
