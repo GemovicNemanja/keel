@@ -1,0 +1,150 @@
+{
+  "$schema": "../../conventions/fixtures.schema.json",
+  "formatVersion": 1,
+  "description": "Product files: the repository keys and the public keys.",
+  "schema": "../product.schema.json",
+  "cases": [
+    {
+      "name": "repository-keys-only",
+      "covers": "a product file with the required keys and one protected branch",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "name": "Example",
+          "repository": {
+            "account": "example-owner",
+            "branches": { "protected": "main" },
+            "rules": "scripts/conventions.rules"
+          }
+        }
+      },
+      "expected": { "valid": true }
+    },
+    {
+      "name": "every-key",
+      "covers": "an integration branch and every public key",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "name": "Example",
+          "repository": {
+            "account": "example-owner",
+            "branches": { "protected": "main", "integration": "dev" },
+            "rules": "scripts/conventions.rules"
+          },
+          "public": {
+            "manifest": "scripts/public/manifest",
+            "heads": "scripts/public",
+            "overlay": "public",
+            "mirror": "git@github.com:example-owner/example.git",
+            "issues": "https://github.com/example-owner/example-dev/issues",
+            "otherRepositories": ["Upstream"],
+            "unlinked": ["prototypes/"],
+            "mentions": [{ "pattern": "(?<![\\w/.-])prototypes/", "allowedIn": ["spec/"] }],
+            "words": ["example-dev"],
+            "emailDomains": ["example.net"],
+            "records": "spec/decisions/",
+            "changelog": "CHANGELOG.md",
+            "gitleaks": "scripts/public/gitleaks.toml",
+            "trailer": "Example-Release",
+            "author": { "name": "Example Owner", "email": "owner@example.invalid" }
+          }
+        }
+      },
+      "expected": { "valid": true }
+    },
+    {
+      "name": "missing-repository",
+      "covers": "repository is required",
+      "input": { "json": { "formatVersion": 1, "name": "Example" } },
+      "expected": { "valid": false, "pointer": "" }
+    },
+    {
+      "name": "unknown-format",
+      "covers": "formatVersion is 1",
+      "input": {
+        "json": {
+          "formatVersion": 2,
+          "name": "Example",
+          "repository": { "account": "example-owner", "branches": { "protected": "main" }, "rules": "rules" }
+        }
+      },
+      "expected": { "valid": false, "pointer": "/formatVersion" }
+    },
+    {
+      "name": "unknown-member",
+      "covers": "a member the format does not define",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "name": "Example",
+          "repository": { "account": "example-owner", "branches": { "protected": "main" }, "rules": "rules", "flow": "dev" }
+        }
+      },
+      "expected": { "valid": false, "pointer": "/repository/flow" }
+    },
+    {
+      "name": "branch-with-a-space",
+      "covers": "a branch name is lowercase words joined by dots, hyphens or underscores",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "name": "Example",
+          "repository": { "account": "example-owner", "branches": { "protected": "main", "integration": "next branch" }, "rules": "rules" }
+        }
+      },
+      "expected": { "valid": false, "pointer": "/repository/branches/integration" }
+    },
+    {
+      "name": "rules-outside-the-root",
+      "covers": "a path stays inside the repository",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "name": "Example",
+          "repository": { "account": "example-owner", "branches": { "protected": "main" }, "rules": "../rules" }
+        }
+      },
+      "expected": { "valid": false, "pointer": "/repository/rules" }
+    },
+    {
+      "name": "public-without-mirror",
+      "covers": "the public keys need the mirror",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "name": "Example",
+          "repository": { "account": "example-owner", "branches": { "protected": "main" }, "rules": "rules" },
+          "public": { "manifest": "scripts/public/manifest" }
+        }
+      },
+      "expected": { "valid": false, "pointer": "/public" }
+    },
+    {
+      "name": "unlinked-file",
+      "covers": "an unlinked entry is a folder ending in /",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "name": "Example",
+          "repository": { "account": "example-owner", "branches": { "protected": "main" }, "rules": "rules" },
+          "public": { "manifest": "manifest", "mirror": "/srv/mirror.git", "unlinked": ["prototypes"] }
+        }
+      },
+      "expected": { "valid": false, "pointer": "/public/unlinked/0" }
+    },
+    {
+      "name": "lowercase-trailer",
+      "covers": "a trailer is capitalized words joined by hyphens",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "name": "Example",
+          "repository": { "account": "example-owner", "branches": { "protected": "main" }, "rules": "rules" },
+          "public": { "manifest": "manifest", "mirror": "/srv/mirror.git", "trailer": "example-release" }
+        }
+      },
+      "expected": { "valid": false, "pointer": "/public/trailer" }
+    }
+  ]
+}
