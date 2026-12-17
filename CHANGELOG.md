@@ -35,6 +35,8 @@ No release has been tagged.
 - `spec/conventions/fixtures/inputs.json`: the input cases a fixture loader in any language passes,
   with their stored files.
 - Decision record 0007: Swift tests read the corpora from the checkout, and nothing is copied.
+- Decision record 0008: `KeelMCP` is hand-rolled with no third-party dependency, and the official MCP Swift SDK
+  is only a test client, from a separate package.
 - `tooling/`: the scripts a repository vendors with `tooling/sync.sh <version>` into `scripts/keel/`, with a
   `SHA256SUMS` its checks verify: the conventions runner over a per-repository rule file, the git hooks,
   `gh.sh`, `merge-pr.sh`, `size.sh` and the pull request and workflow templates (`tooling/repo/`), and the
