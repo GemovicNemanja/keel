@@ -1,0 +1,100 @@
+{
+  "$schema": "faults.schema.json",
+  "formatVersion": 1,
+  "description": "The faults an MCP server on standard input and output answers with a JSON-RPC error (spec/jsonrpc/README.md).",
+  "faults": [
+    {
+      "name": "already_initialized",
+      "code": -32600,
+      "meaning": "An initialize request after a successful one in the same session.",
+      "message": "The session is already initialized."
+    },
+    {
+      "name": "id_invalid",
+      "code": -32600,
+      "meaning": "A request whose id is not a string or an integer.",
+      "message": "A request's id is a string or an integer."
+    },
+    {
+      "name": "jsonrpc_invalid",
+      "code": -32600,
+      "meaning": "A message whose jsonrpc member is not the string \"2.0\".",
+      "message": "A message's jsonrpc member is \"2.0\"."
+    },
+    {
+      "name": "line_too_long",
+      "code": -32600,
+      "meaning": "A line longer than the server's line limit, answered once and never parsed.",
+      "message": "The message is longer than the server reads."
+    },
+    {
+      "name": "meta_invalid",
+      "code": -32602,
+      "meaning": "A member of a request's _meta that names its era or its client is missing or malformed.",
+      "message": "A member of the request's _meta is missing or invalid.",
+      "data": {
+        "type": "object",
+        "required": ["member"],
+        "additionalProperties": false,
+        "properties": { "member": { "description": "The _meta member at fault.", "type": "string" } }
+      }
+    },
+    {
+      "name": "method_missing",
+      "code": -32600,
+      "meaning": "A message that is not a response and has no method, or a method that is not a string.",
+      "message": "A request names its method as a string."
+    },
+    {
+      "name": "method_not_found",
+      "code": -32601,
+      "meaning": "A method the server does not implement in the request's era.",
+      "message": "The server does not implement this method.",
+      "data": {
+        "type": "object",
+        "required": ["method"],
+        "additionalProperties": false,
+        "properties": { "method": { "description": "The method the request named.", "type": "string" } }
+      }
+    },
+    {
+      "name": "not_an_object",
+      "code": -32600,
+      "meaning": "A line holding JSON that is not an object, a batch array included.",
+      "message": "A message is one JSON-RPC object."
+    },
+    {
+      "name": "not_initialized",
+      "code": -32600,
+      "meaning": "A handshake-era request other than initialize, ping and server/discover before a successful initialize.",
+      "message": "Initialize the session first, or name a protocol version in the request's _meta."
+    },
+    {
+      "name": "not_json",
+      "code": -32700,
+      "meaning": "A line that is not one JSON value in UTF-8.",
+      "message": "The message is not JSON."
+    },
+    {
+      "name": "params_invalid",
+      "code": -32602,
+      "meaning": "A request whose params is neither an object nor null.",
+      "message": "A request's params is an object."
+    },
+    {
+      "name": "version_unsupported",
+      "code": -32022,
+      "meaning": "A request whose _meta names a protocol revision the server does not serve.",
+      "message": "The server does not serve this protocol version.",
+      "data": {
+        "type": "object",
+        "required": ["supported", "requested"],
+        "additionalProperties": false,
+        "properties": {
+          "supported": { "description": "Every revision the server serves: the stateless ones, then the handshake ones, each newest first.", "type": "array", "items": { "type": "string" } },
+          "requested": { "description": "The revision the request named.", "type": "string" }
+        }
+      }
+    }
+  ]
+}
