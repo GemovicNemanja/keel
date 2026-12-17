@@ -3,5 +3,5 @@
 #   <word> <path> <reason>
 #
 # <path> is a file, or a folder ending in /, relative to the repository root. The check refuses a
-# line whose word is not in scripts/domain-words.txt or whose path does not exist, so the list
+# line whose word is in no list under scripts/domain-words/ or whose path does not exist, so the list
 # never outlives what it excuses. Add a line in the pull request that needs it, and say why.
