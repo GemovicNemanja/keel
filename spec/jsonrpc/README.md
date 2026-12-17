@@ -1,16 +1,20 @@
 # JSON-RPC
 
-How an MCP server on standard input and output reads messages, answers them in both protocol eras, and stops. `KeelMCP` implements it; a server in any language runs the same transcripts.
+How an MCP server on standard input and output reads messages, answers them in both protocol eras, offers its tools, and stops; and how it assembles the guidance an agent reads. `KeelMCP` implements it; a server in any language runs the same transcripts.
 
 | File | What it is |
 |---|---|
 | `README.md` | This contract. |
 | [`faults.json`](faults.json) | The fault registry: each fault's JSON-RPC code, message and data. |
 | [`faults.schema.json`](faults.schema.json) | The registry's schema, format version 1. |
+| [`conformance.json`](conformance.json) | The tools and the guidance of the server under test (Cases, below). |
+| [`conformance.schema.json`](conformance.schema.json) | Its schema, format version 1. |
 | `fixtures/framing.json` | Byte streams on standard input: line endings, blank lines, a last line without its newline, the line limit. |
 | `fixtures/messages.json` | Messages that are not requests a server answers: faults in the message itself, notifications and responses. |
 | `fixtures/handshake.json` | The handshake era: `initialize` and its negotiation, `ping`, calls before `initialize`, a second `initialize`. |
 | `fixtures/stateless.json` | The stateless era: `server/discover`, what every result carries, the methods the era removed, and the faults in a request's `_meta`. |
+| `fixtures/tools.json` | `tools/list` with its annotations, pages and cursors, and `tools/call` with its checks before dispatch and its mirrored result, in both eras. |
+| `fixtures/guidance.json` | The guidance document: the orientation, the contents with byte sizes, sections by id, and unknown ids. |
 
 ## Transport
 
@@ -61,7 +65,43 @@ A server serves handshake revisions and stateless revisions, each list newest fi
 - **Every result** of the era carries `resultType` `"complete"` and the server's identity, as in `serverInfo`, under `io.modelcontextprotocol/serverInfo` in the result's `_meta`. A fault carries neither.
 - **Removed methods.** `initialize` and `ping` get `method_not_found`, and so does every method the server does not implement.
 
-`capabilities` lists what a server serves beyond these methods; a server that serves nothing more answers `{}`.
+`capabilities` lists what a server serves beyond these methods; a server that serves nothing more answers `{}`, and a server with tools answers `{"tools": {"listChanged": false}}` (Tools, below).
+
+## Tools
+
+A server's tools are a registry, in an order the server sets: each tool has a `name`, a `title`, a `description`, an `inputSchema` and an `outputSchema`, both schemas of the subset in [`spec/jsonschema/`](../jsonschema/README.md) whose root has `type` `"object"`, and four annotations. A server with no tool serves neither method below, so each gets `method_not_found`. A server with tools serves both in both eras: in the handshake era after `initialize`, as every other method; in the stateless era with what every result of the era carries.
+
+- **Names.** A tool's name is 1 to 128 characters, each an ASCII letter, a digit, `_`, `-` or `.`, and no two tools share one. The registry never changes while the server runs, so the server sends no `notifications/tools/list_changed`.
+- **Annotations.** Every tool sets all four hints, `readOnlyHint`, `destructiveHint`, `idempotentHint` and `openWorldHint`, because the protocol's defaults are the cautious ones. Hints describe a tool to a client; they are never a check the server makes.
+
+### `tools/list`
+
+- **The result** is `tools`, the registry's tools in its order, each as `name`, `title`, `description`, `inputSchema`, `outputSchema` and `annotations` with its four hints; and `nextCursor` when tools follow the page.
+- **Pages.** A server returns every tool in one page, or sets a page size, a number of tools. With a page size, a page holds the tools from the cursor's position, the first tool when there is no cursor, up to that many; when tools follow, `nextCursor` is the position of the next page's first tool in the registry, counted from 0, written in decimal with no sign and no leading zero.
+- **Cursors.** A missing or `null` `params.cursor` asks for the first page. Any other value must be a cursor the server could have set in `nextCursor`, a string as above naming a position greater than 0, below the number of tools and a whole multiple of the page size; otherwise `params_member_invalid`, its `member` `"cursor"`. A server that returns every tool in one page sets no cursor, so it refuses every cursor.
+- **Cache hints.** In the stateless era the result also carries `ttlMs` and `cacheScope`, the hints `server/discover` carries. In the handshake era it carries neither.
+
+### `tools/call`
+
+`params.name` names the tool and `params.arguments` holds its arguments. The server checks a call in this order, and the first check that applies decides the outcome:
+
+1. `name` missing or not a string: `params_member_invalid`, its `member` `"name"`.
+2. A name the registry does not hold: `tool_unknown`, with that `name`.
+3. `arguments` present and neither an object nor `null`: `params_member_invalid`, its `member` `"arguments"`. Missing or `null` arguments are an empty object.
+4. Arguments that fail the tool's `inputSchema`: `arguments_invalid`, with the `pointer` into the arguments where they fail, as `spec/jsonschema/` reports it ([Where a failure is reported](../jsonschema/README.md#where-a-failure-is-reported)).
+5. The tool runs with the arguments as they came, and its answer is the result.
+
+A tool answers with an object and whether it reports an error. The result is `structuredContent`, that object; `content`, exactly one block, `{"type": "text", "text": <text>}`, whose text is that object written as compact JSON, so a client that reads only `content` reads the same value; and `isError`, `true` when the tool reports an error and `false` otherwise. Every other outcome of a tool, a refusal of its own included, is the tool's answer: the server adds no prose to it.
+
+## Guidance
+
+What an agent reads before it uses a server's tools: an orientation and a list of sections, each with an `id`, a `title` and a `text`, in an order the server sets. The server sends the orientation as its `instructions`, so the two never drift, and a tool the server's registry names returns the guidance document; that tool's name, arguments and result envelope are the server's own.
+
+- **Section ids** are dot-separated words of lowercase letters, digits and `_`, each starting with a letter, such as `workflow` or `formulas.functions`, and no two sections share one.
+- **The document** is an object: `orientation`, the orientation; `contents`, every section in order as `id`, `title` and `bytes`; and `sections`, the sections asked for, each as its `id`, `title` and `text`. `bytes` is the length of that section's object as `sections` carries it, written as compact JSON in UTF-8 (below), so an agent can plan its reads.
+- **Asking for sections.** A call asks for a list of ids, possibly empty. The document carries each section asked for once, in the order of the sections, whatever order the list gives; with an empty list it carries the contents alone. An id no section has is refused, and the refusal names every such id, in the order the list gives, once each.
+- **Caps.** The server sets a cap on the orientation, on each section and on the whole document. The orientation's length in UTF-8 bytes, each section's `bytes` and the length of the document with every section asked for, written the same way, stay within their caps; guidance that passes one is refused when it is made, before anything is served.
+- **Compact JSON.** A value written with no whitespace between its tokens, where a string writes `"` as `\"`, `\` as `\\`, the backspace, form feed, line feed, carriage return and tab as `\b`, `\f`, `\n`, `\r` and `\t`, every other character below U+0020 as `\u` and four lowercase hexadecimal digits, and every other character as itself. Lengths do not depend on the order of an object's members.
 
 ## Faults
 
@@ -74,5 +114,6 @@ Every manifest follows [`../conventions/fixtures.schema.json`](../conventions/fi
 - **Input.** A case's `input` is what the client writes on standard input. In the `json` form it is an array, and each item is one message, written as compact JSON and an LF. The `text` and `generate` forms are the exact bytes, for cases about framing.
 - **Expected.** A case's `expected` is `{ "output": [<pattern>, ...] }`: every message the server writes on standard output, in order, one pattern each. After the input the client closes standard input; the server then writes nothing more and stops with exit status 0.
 - **Patterns.** An object pattern lists only the members it checks, so a member it leaves out may hold anything. `"$any"` matches any value that is present; `{ "$absent": true }` requires the member to be missing; `{ "$exact": <value> }` compares the whole value. An array matches an array of the same length item by item. Numbers compare by value; every other value compares as JSON.
-- **The server under test** serves the handshake revisions `2025-11-25` and `2025-06-18` and the stateless revision `2026-07-28`, has a name, a version and instructions, and reads lines of at most 1024 bytes. The cases check that identity, instructions, capabilities and cache hints are present, never what they say, and the only method they send beyond this contract's is `unknown/method`, which no server implements, so a consumer runs them on its own server.
-- **Messages.** Cases check each fault's code and data. `KeelMCP`'s tests also check every message against the registry.
+- **The server under test** serves the handshake revisions `2025-11-25` and `2025-06-18` and the stateless revision `2026-07-28`, has a name, a version and instructions, and reads lines of at most 1024 bytes. In `framing.json`, `messages.json`, `handshake.json` and `stateless.json` the cases check that identity, instructions, capabilities and cache hints are present, never what they say, and the only method they send beyond this contract's is `unknown/method`, which no server implements, so a consumer runs them on its own server.
+- **The conformance registry.** For `tools.json` and `guidance.json` the server under test serves the tools and the guidance of `conformance.json` in place of its own, its page size, and the orientation as its instructions. A tool answers as its `answer` says: `arguments` with `{"arguments": <the arguments>}`; `error` with the same object, reporting an error; `guidance` with the guidance document for the ids in its `sections` argument, none when it is missing, or, when an id is refused, with `{"unknownSections": [<each id refused>]}`, reporting an error.
+- **Messages.** Cases check each fault's code and data, and every `tools/call` result's `content` against its `structuredContent` (Tools, above). `KeelMCP`'s tests also check every message against the registry.

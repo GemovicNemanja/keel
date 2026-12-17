@@ -4,6 +4,7 @@ import KeelJSONSchema
 // checks this table against the registry, both ways.
 enum Fault: String, CaseIterable, Sendable {
   case alreadyInitialized = "already_initialized"
+  case argumentsInvalid = "arguments_invalid"
   case idInvalid = "id_invalid"
   case jsonrpcInvalid = "jsonrpc_invalid"
   case lineTooLong = "line_too_long"
@@ -14,13 +15,16 @@ enum Fault: String, CaseIterable, Sendable {
   case notInitialized = "not_initialized"
   case notJSON = "not_json"
   case paramsInvalid = "params_invalid"
+  case paramsMemberInvalid = "params_member_invalid"
+  case toolUnknown = "tool_unknown"
   case versionUnsupported = "version_unsupported"
 
   var code: Int {
     switch self {
     case .notJSON: -32700
     case .methodNotFound: -32601
-    case .metaInvalid, .paramsInvalid: -32602
+    case .argumentsInvalid, .metaInvalid, .paramsInvalid, .paramsMemberInvalid, .toolUnknown:
+      -32602
     case .versionUnsupported: -32022
     case .alreadyInitialized, .idInvalid, .jsonrpcInvalid, .lineTooLong, .methodMissing,
       .notAnObject, .notInitialized:
@@ -31,6 +35,7 @@ enum Fault: String, CaseIterable, Sendable {
   var message: String {
     switch self {
     case .alreadyInitialized: "The session is already initialized."
+    case .argumentsInvalid: "The arguments do not match the tool's input schema."
     case .idInvalid: "A request's id is a string or an integer."
     case .jsonrpcInvalid: "A message's jsonrpc member is \"2.0\"."
     case .lineTooLong: "The message is longer than the server reads."
@@ -42,6 +47,8 @@ enum Fault: String, CaseIterable, Sendable {
       "Initialize the session first, or name a protocol version in the request's _meta."
     case .notJSON: "The message is not JSON."
     case .paramsInvalid: "A request's params is an object."
+    case .paramsMemberInvalid: "A member of the request's params is missing or invalid."
+    case .toolUnknown: "The server offers no tool by this name."
     case .versionUnsupported: "The server does not serve this protocol version."
     }
   }
