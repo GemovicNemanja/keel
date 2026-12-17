@@ -49,6 +49,7 @@ Don't read a package's source top to bottom first: the spec and the tests give a
 | Use a macOS 26 API | `AGENTS.md` §5, the package's `AGENTS.md` | The availability-guarded path, the macOS 15 fallback, a test of the fallback, the package's list of such pieces |
 | Change the design configuration | `spec/design/`, `AGENTS.md` §4 | The schema, the default file, its layering cases, the design package's reader; `needs-signoff` |
 | Touch the updater or release scripts | `PLAN.md`, the distribution records in `spec/decisions/` | Code plus negative tests (a bad signature, a wrong hash, a tampered bundle); an independent review; `needs-signoff` |
+| Change the vendored tooling | `tooling/README.md`, `spec/update/README.md` | The script, its cases in `scripts/tooling-test.sh`, `tooling/README.md`; for a product-file key, the schema and its samples (`needs-signoff`); `CHANGELOG.md` |
 | Edit a file another tool owns | `AGENTS.md` §4.6, §12 | Backup, atomic write and parse check, with tests on a disposable home; an independent review |
 | Change CI, hooks or `make` targets | `AGENTS.md` §10, `.github/workflows/`, `Makefile` | The change; `AGENTS.md` §10; this guide's loop; the pull request template |
 | Change a rule | `AGENTS.md` §8 | `AGENTS.md`; this guide if a procedure changed; `needs-signoff` for the non-negotiables, §4, §7, a cap or the product-name check |
