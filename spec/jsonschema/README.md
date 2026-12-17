@@ -50,8 +50,8 @@ A schema is an object of these keywords, or `true` (every instance is valid) or 
 A validator reports one failure: a JSON pointer into the instance. Each keyword reports at the instance it applies to, except:
 
 - `required`, `dependentRequired`, `minProperties` and `maxProperties` report at the object.
-- `additionalProperties` and `propertyNames` report at the member. `uniqueItems` reports at the first item that equals an earlier one.
-- `properties`, `items`, `allOf`, `$ref`, `then` and `else` report wherever the failure inside them is. `anyOf`, `oneOf`, `not` and `contains` report at the instance they apply to, never at a branch that was only tried.
+- `propertyNames`, and an `additionalProperties` of `false`, report at the member. `uniqueItems` reports at the first item that equals an earlier one.
+- `properties`, `additionalProperties`, `items`, `allOf`, `$ref`, `then` and `else` report wherever the failure inside them is. `anyOf`, `oneOf`, `not` and `contains` report at the instance they apply to, never at a branch that was only tried.
 - A `false` schema reports at the instance it is applied to.
 
 When an instance fails in several places, the first failure in this order is reported: `$ref`; `type`, `const`, `enum`; `allOf` in order, `anyOf`, `oneOf`, `not`, `if` with `then` or `else`. Then, for an object: `required` in order, `dependentRequired` by name, `maxProperties`, `minProperties`, and each member by name, its `propertyNames` before its `properties` or `additionalProperties`.
