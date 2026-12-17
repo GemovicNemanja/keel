@@ -11,6 +11,15 @@ No release has been tagged.
 
 ### Added
 
+- `KeelMCP` (macOS 15, Linux): `MCPServerConfiguration` holds a server's identity, instructions, handshake and
+  stateless protocol revisions and the cache hints of `server/discover`; `MCPServer.handle(line:)` answers one
+  JSON-RPC line in both eras (`initialize` with negotiation, `ping`, `server/discover`, calls before
+  `initialize`, `resultType` and the identity in a stateless result's `_meta`) and refuses every malformed
+  message with a registry fault; `MCPStdio.run` serves newline-delimited JSON-RPC one message at a time, holds
+  each line to a limit (`defaultMaximumLineBytes`, 16 MiB) and returns how it ended (`MCPStdio.Outcome`).
+- `spec/jsonrpc/`: the transport, message and era rules of an MCP server on standard input and output, the fault
+  registry `faults.json` with its schema, and the transcripts every server passes: framing, messages, the
+  handshake era and the stateless era.
 - `KeelJSONSchema` (macOS 15, Linux): `JSON` reads a JSON document (`init(parsing:)`, nesting at most 128
   deep) and is `Codable`; `JSONSchema` checks a schema of the subset in `spec/jsonschema/README.md` once,
   refusing an unknown keyword, a value of the wrong shape, a pattern that does not compile, a `$ref` that
