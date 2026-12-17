@@ -22,7 +22,7 @@ building the rest. [`PLAN.md`](PLAN.md) is the authority on what is built, in wh
 | `KeelJSONSchema` | A JSON Schema 2020-12 subset validator that reports the failing pointer, and a bundler that makes a schema self-contained | macOS 15, Linux |
 | `KeelMCP` | A stdio MCP server: both protocol eras, registry-driven tools, argument validation, guidance | macOS 15, Linux |
 | `KeelSettings` | A settings catalogue model, combine rules and comment-preserving write-back | macOS 15, Linux |
-| `KeelText` | An inert-text escaper and a bounded line diff | macOS 15, Linux |
+| `KeelText` | An inert-text escaper, a link-scheme allowlist and a bounded line diff | macOS 15, Linux |
 | `KeelAgentHosts` | Agent-host detection and adding or removing a server entry in each host's configuration file, with a backup and a parse check | macOS 15, Linux |
 | `KeelFiles` | Atomic writes with fsync and verification, and a cross-process lock | macOS 15, Linux |
 | `KeelWatch` | File watching over FSEvents with debounce and rescans | macOS 15 |
