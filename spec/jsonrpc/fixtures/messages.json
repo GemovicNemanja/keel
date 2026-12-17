@@ -1,0 +1,151 @@
+{
+  "$schema": "../../conventions/fixtures.schema.json",
+  "formatVersion": 1,
+  "description": "Messages that are not requests a server answers: faults in the message itself, notifications and responses (spec/jsonrpc/README.md).",
+  "cases": [
+    {
+      "name": "not-json",
+      "covers": "not_json: id null, and reading goes on",
+      "input": {"text": "this is not json\n{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}\n"},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": null, "error": {"code": -32700, "data": {"$absent": true}}, "result": {"$absent": true}}, {"jsonrpc": "2.0", "id": 1, "result": {"$exact": {}}, "error": {"$absent": true}}]}
+    },
+    {
+      "name": "truncated-json",
+      "covers": "not_json: an unfinished object",
+      "input": {"text": "{\"jsonrpc\":\"2.0\",\"id\":1,\n"},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": null, "error": {"code": -32700, "data": {"$absent": true}}, "result": {"$absent": true}}]}
+    },
+    {
+      "name": "a-number",
+      "covers": "not_an_object: a JSON number",
+      "input": {"json": [5]},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": null, "error": {"code": -32600, "data": {"$absent": true}}, "result": {"$absent": true}}]}
+    },
+    {
+      "name": "a-string",
+      "covers": "not_an_object: a JSON string",
+      "input": {"json": ["ping"]},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": null, "error": {"code": -32600, "data": {"$absent": true}}, "result": {"$absent": true}}]}
+    },
+    {
+      "name": "null",
+      "covers": "not_an_object: null",
+      "input": {"json": [null]},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": null, "error": {"code": -32600, "data": {"$absent": true}}, "result": {"$absent": true}}]}
+    },
+    {
+      "name": "a-batch",
+      "covers": "not_an_object: a batch array is refused whole",
+      "input": {"json": [[{"jsonrpc": "2.0", "id": 1, "method": "ping"}, {"jsonrpc": "2.0", "id": 2, "method": "ping"}]]},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": null, "error": {"code": -32600, "data": {"$absent": true}}, "result": {"$absent": true}}]}
+    },
+    {
+      "name": "jsonrpc-missing",
+      "covers": "jsonrpc_invalid: no jsonrpc member, answered with the id",
+      "input": {"json": [{"id": 1, "method": "ping"}]},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": 1, "error": {"code": -32600, "data": {"$absent": true}}, "result": {"$absent": true}}]}
+    },
+    {
+      "name": "jsonrpc-other-version",
+      "covers": "jsonrpc_invalid: \"1.0\"",
+      "input": {"json": [{"jsonrpc": "1.0", "id": "a", "method": "ping"}]},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": "a", "error": {"code": -32600, "data": {"$absent": true}}, "result": {"$absent": true}}]}
+    },
+    {
+      "name": "jsonrpc-a-number",
+      "covers": "jsonrpc_invalid: the number 2",
+      "input": {"json": [{"jsonrpc": 2, "id": 1, "method": "ping"}]},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": 1, "error": {"code": -32600, "data": {"$absent": true}}, "result": {"$absent": true}}]}
+    },
+    {
+      "name": "jsonrpc-invalid-in-a-notification",
+      "covers": "jsonrpc_invalid: answered with id null when there is no id",
+      "input": {"json": [{"jsonrpc": "1.0", "method": "notifications/initialized"}]},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": null, "error": {"code": -32600, "data": {"$absent": true}}, "result": {"$absent": true}}]}
+    },
+    {
+      "name": "method-missing",
+      "covers": "method_missing: a request without a method",
+      "input": {"json": [{"jsonrpc": "2.0", "id": 1}]},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": 1, "error": {"code": -32600, "data": {"$absent": true}}, "result": {"$absent": true}}]}
+    },
+    {
+      "name": "method-not-a-string",
+      "covers": "method_missing: a method that is a number",
+      "input": {"json": [{"jsonrpc": "2.0", "id": 1, "method": 5}]},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": 1, "error": {"code": -32600, "data": {"$absent": true}}, "result": {"$absent": true}}]}
+    },
+    {
+      "name": "method-missing-without-id",
+      "covers": "method_missing: neither id, method, result nor error",
+      "input": {"json": [{"jsonrpc": "2.0"}]},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": null, "error": {"code": -32600, "data": {"$absent": true}}, "result": {"$absent": true}}]}
+    },
+    {
+      "name": "id-null",
+      "covers": "id_invalid: a null id",
+      "input": {"json": [{"jsonrpc": "2.0", "id": null, "method": "ping"}]},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": null, "error": {"code": -32600, "data": {"$absent": true}}, "result": {"$absent": true}}]}
+    },
+    {
+      "name": "id-fraction",
+      "covers": "id_invalid: a number with a fraction",
+      "input": {"json": [{"jsonrpc": "2.0", "id": 1.5, "method": "ping"}]},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": null, "error": {"code": -32600, "data": {"$absent": true}}, "result": {"$absent": true}}]}
+    },
+    {
+      "name": "id-boolean",
+      "covers": "id_invalid: a Boolean",
+      "input": {"json": [{"jsonrpc": "2.0", "id": true, "method": "ping"}]},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": null, "error": {"code": -32600, "data": {"$absent": true}}, "result": {"$absent": true}}]}
+    },
+    {
+      "name": "id-object",
+      "covers": "id_invalid: an object",
+      "input": {"json": [{"jsonrpc": "2.0", "id": {"n": 1}, "method": "ping"}]},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": null, "error": {"code": -32600, "data": {"$absent": true}}, "result": {"$absent": true}}]}
+    },
+    {
+      "name": "ids-echoed",
+      "covers": "a string or integer id comes back as it was sent",
+      "input": {"json": [{"jsonrpc": "2.0", "id": "a-1", "method": "ping"}, {"jsonrpc": "2.0", "id": 0, "method": "ping"}, {"jsonrpc": "2.0", "id": -7, "method": "ping"}, {"jsonrpc": "2.0", "id": 4294967296, "method": "ping"}, {"jsonrpc": "2.0", "id": "", "method": "ping"}]},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": "a-1", "result": {"$exact": {}}, "error": {"$absent": true}}, {"jsonrpc": "2.0", "id": 0, "result": {"$exact": {}}, "error": {"$absent": true}}, {"jsonrpc": "2.0", "id": -7, "result": {"$exact": {}}, "error": {"$absent": true}}, {"jsonrpc": "2.0", "id": 4294967296, "result": {"$exact": {}}, "error": {"$absent": true}}, {"jsonrpc": "2.0", "id": "", "result": {"$exact": {}}, "error": {"$absent": true}}]}
+    },
+    {
+      "name": "notifications-ignored",
+      "covers": "a notification gets no answer, whatever its method and params",
+      "input": {"json": [{"jsonrpc": "2.0", "method": "ping"}, {"jsonrpc": "2.0", "method": "notifications/cancelled", "params": {"requestId": 1}}, {"jsonrpc": "2.0", "method": "unknown/method"}, {"jsonrpc": "2.0", "method": "notifications/initialized", "params": []}, {"jsonrpc": "2.0", "id": 1, "method": "ping"}]},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": 1, "result": {"$exact": {}}, "error": {"$absent": true}}]}
+    },
+    {
+      "name": "responses-ignored",
+      "covers": "a response gets no answer, even a malformed one",
+      "input": {"json": [{"jsonrpc": "2.0", "id": 99, "result": {}}, {"jsonrpc": "2.0", "id": 98, "error": {"code": -1, "message": "x"}}, {"jsonrpc": "1.0", "id": null, "result": {}}, {"jsonrpc": "2.0", "id": 1, "method": "ping"}]},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": 1, "result": {"$exact": {}}, "error": {"$absent": true}}]}
+    },
+    {
+      "name": "params-an-array",
+      "covers": "params_invalid: positional params",
+      "input": {"json": [{"jsonrpc": "2.0", "id": 1, "method": "ping", "params": []}]},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": 1, "error": {"code": -32602, "data": {"$absent": true}}, "result": {"$absent": true}}]}
+    },
+    {
+      "name": "params-a-string",
+      "covers": "params_invalid: a string",
+      "input": {"json": [{"jsonrpc": "2.0", "id": 1, "method": "ping", "params": "x"}]},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": 1, "error": {"code": -32602, "data": {"$absent": true}}, "result": {"$absent": true}}]}
+    },
+    {
+      "name": "params-null",
+      "covers": "a null params is an empty object",
+      "input": {"json": [{"jsonrpc": "2.0", "id": 1, "method": "ping", "params": null}]},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": 1, "result": {"$exact": {}}, "error": {"$absent": true}}]}
+    },
+    {
+      "name": "faults-in-order",
+      "covers": "jsonrpc_invalid comes before method_missing and id_invalid",
+      "input": {"json": [{"id": null}]},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": null, "error": {"code": -32600, "data": {"$absent": true}}, "result": {"$absent": true}}]}
+    }
+  ]
+}

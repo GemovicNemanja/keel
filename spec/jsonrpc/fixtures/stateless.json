@@ -1,0 +1,85 @@
+{
+  "$schema": "../../conventions/fixtures.schema.json",
+  "formatVersion": 1,
+  "description": "The stateless era: server/discover, what its results carry, the methods it removed and the faults in a request's _meta (spec/jsonrpc/README.md).",
+  "cases": [
+    {
+      "name": "discover",
+      "covers": "server/discover: supported versions, capabilities, instructions, cache hints, resultType and the identity in _meta",
+      "input": {"json": [{"jsonrpc": "2.0", "id": 1, "method": "server/discover", "params": {"_meta": {"io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientCapabilities": {}, "io.modelcontextprotocol/clientInfo": {"name": "transcript", "version": "1"}}}}]},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": 1, "result": {"supportedVersions": {"$exact": ["2026-07-28", "2025-11-25", "2025-06-18"]}, "capabilities": "$any", "instructions": "$any", "ttlMs": "$any", "cacheScope": "$any", "resultType": "complete", "_meta": {"io.modelcontextprotocol/serverInfo": {"name": "$any", "version": "$any"}}}, "error": {"$absent": true}}]}
+    },
+    {
+      "name": "discover-without-client-info",
+      "covers": "clientInfo is optional in _meta",
+      "input": {"json": [{"jsonrpc": "2.0", "id": 1, "method": "server/discover", "params": {"_meta": {"io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientCapabilities": {}}}}]},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": 1, "result": {"supportedVersions": {"$exact": ["2026-07-28", "2025-11-25", "2025-06-18"]}, "capabilities": "$any", "instructions": "$any", "ttlMs": "$any", "cacheScope": "$any", "resultType": "complete", "_meta": {"io.modelcontextprotocol/serverInfo": {"name": "$any", "version": "$any"}}}, "error": {"$absent": true}}]}
+    },
+    {
+      "name": "removed-methods",
+      "covers": "initialize and ping are method_not_found in the stateless era, and so is an unknown method",
+      "input": {"json": [{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2026-07-28", "capabilities": {}, "clientInfo": {"name": "transcript", "version": "1"}, "_meta": {"io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientCapabilities": {}, "io.modelcontextprotocol/clientInfo": {"name": "transcript", "version": "1"}}}}, {"jsonrpc": "2.0", "id": 2, "method": "ping", "params": {"_meta": {"io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientCapabilities": {}, "io.modelcontextprotocol/clientInfo": {"name": "transcript", "version": "1"}}}}, {"jsonrpc": "2.0", "id": 3, "method": "unknown/method", "params": {"_meta": {"io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientCapabilities": {}, "io.modelcontextprotocol/clientInfo": {"name": "transcript", "version": "1"}}}}]},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": 1, "error": {"code": -32601, "data": {"$exact": {"method": "initialize"}}}, "result": {"$absent": true}}, {"jsonrpc": "2.0", "id": 2, "error": {"code": -32601, "data": {"$exact": {"method": "ping"}}}, "result": {"$absent": true}}, {"jsonrpc": "2.0", "id": 3, "error": {"code": -32601, "data": {"$exact": {"method": "unknown/method"}}}, "result": {"$absent": true}}]}
+    },
+    {
+      "name": "no-session",
+      "covers": "a stateless request initializes nothing",
+      "input": {"json": [{"jsonrpc": "2.0", "id": 1, "method": "server/discover", "params": {"_meta": {"io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientCapabilities": {}, "io.modelcontextprotocol/clientInfo": {"name": "transcript", "version": "1"}}}}, {"jsonrpc": "2.0", "id": 2, "method": "unknown/method"}, {"jsonrpc": "2.0", "id": 3, "method": "initialize", "params": {"protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": {"name": "transcript", "version": "1"}}}]},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": 1, "result": {"supportedVersions": {"$exact": ["2026-07-28", "2025-11-25", "2025-06-18"]}, "capabilities": "$any", "instructions": "$any", "ttlMs": "$any", "cacheScope": "$any", "resultType": "complete", "_meta": {"io.modelcontextprotocol/serverInfo": {"name": "$any", "version": "$any"}}}, "error": {"$absent": true}}, {"jsonrpc": "2.0", "id": 2, "error": {"code": -32600, "data": {"$absent": true}}, "result": {"$absent": true}}, {"jsonrpc": "2.0", "id": 3, "result": {"protocolVersion": "2025-11-25", "capabilities": "$any", "serverInfo": {"name": "$any", "version": "$any"}, "instructions": "$any", "resultType": {"$absent": true}, "_meta": {"$absent": true}}, "error": {"$absent": true}}]}
+    },
+    {
+      "name": "both-eras-in-one-stream",
+      "covers": "a stateless request after initialize is answered in the stateless era",
+      "input": {"json": [{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": {"name": "transcript", "version": "1"}}}, {"jsonrpc": "2.0", "id": 2, "method": "server/discover", "params": {"_meta": {"io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientCapabilities": {}, "io.modelcontextprotocol/clientInfo": {"name": "transcript", "version": "1"}}}}, {"jsonrpc": "2.0", "id": 3, "method": "ping"}]},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": 1, "result": {"protocolVersion": "2025-11-25", "capabilities": "$any", "serverInfo": {"name": "$any", "version": "$any"}, "instructions": "$any", "resultType": {"$absent": true}, "_meta": {"$absent": true}}, "error": {"$absent": true}}, {"jsonrpc": "2.0", "id": 2, "result": {"supportedVersions": {"$exact": ["2026-07-28", "2025-11-25", "2025-06-18"]}, "capabilities": "$any", "instructions": "$any", "ttlMs": "$any", "cacheScope": "$any", "resultType": "complete", "_meta": {"io.modelcontextprotocol/serverInfo": {"name": "$any", "version": "$any"}}}, "error": {"$absent": true}}, {"jsonrpc": "2.0", "id": 3, "result": {"$exact": {}}, "error": {"$absent": true}}]}
+    },
+    {
+      "name": "unknown-revision",
+      "covers": "version_unsupported: a revision the server does not know",
+      "input": {"json": [{"jsonrpc": "2.0", "id": 1, "method": "server/discover", "params": {"_meta": {"io.modelcontextprotocol/protocolVersion": "2099-01-01", "io.modelcontextprotocol/clientCapabilities": {}}}}]},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": 1, "error": {"code": -32022, "data": {"$exact": {"supported": ["2026-07-28", "2025-11-25", "2025-06-18"], "requested": "2099-01-01"}}}, "result": {"$absent": true}}]}
+    },
+    {
+      "name": "unserved-older-revision",
+      "covers": "version_unsupported: an older revision, before any method check",
+      "input": {"json": [{"jsonrpc": "2.0", "id": 1, "method": "unknown/method", "params": {"_meta": {"io.modelcontextprotocol/protocolVersion": "2024-11-05"}}}]},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": 1, "error": {"code": -32022, "data": {"$exact": {"supported": ["2026-07-28", "2025-11-25", "2025-06-18"], "requested": "2024-11-05"}}}, "result": {"$absent": true}}]}
+    },
+    {
+      "name": "revision-not-a-string",
+      "covers": "meta_invalid: a protocol version that is a number",
+      "input": {"json": [{"jsonrpc": "2.0", "id": 1, "method": "server/discover", "params": {"_meta": {"io.modelcontextprotocol/protocolVersion": 42, "io.modelcontextprotocol/clientCapabilities": {}}}}]},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": 1, "error": {"code": -32602, "data": {"$exact": {"member": "io.modelcontextprotocol/protocolVersion"}}}, "result": {"$absent": true}}]}
+    },
+    {
+      "name": "revision-empty",
+      "covers": "meta_invalid: an empty protocol version",
+      "input": {"json": [{"jsonrpc": "2.0", "id": 1, "method": "server/discover", "params": {"_meta": {"io.modelcontextprotocol/protocolVersion": "", "io.modelcontextprotocol/clientCapabilities": {}}}}]},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": 1, "error": {"code": -32602, "data": {"$exact": {"member": "io.modelcontextprotocol/protocolVersion"}}}, "result": {"$absent": true}}]}
+    },
+    {
+      "name": "capabilities-missing",
+      "covers": "meta_invalid: a stateless request without client capabilities",
+      "input": {"json": [{"jsonrpc": "2.0", "id": 1, "method": "server/discover", "params": {"_meta": {"io.modelcontextprotocol/protocolVersion": "2026-07-28"}}}]},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": 1, "error": {"code": -32602, "data": {"$exact": {"member": "io.modelcontextprotocol/clientCapabilities"}}}, "result": {"$absent": true}}]}
+    },
+    {
+      "name": "capabilities-not-an-object",
+      "covers": "meta_invalid: client capabilities that are an array",
+      "input": {"json": [{"jsonrpc": "2.0", "id": 1, "method": "server/discover", "params": {"_meta": {"io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientCapabilities": []}}}]},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": 1, "error": {"code": -32602, "data": {"$exact": {"member": "io.modelcontextprotocol/clientCapabilities"}}}, "result": {"$absent": true}}]}
+    },
+    {
+      "name": "client-info-without-version",
+      "covers": "meta_invalid: clientInfo without a version",
+      "input": {"json": [{"jsonrpc": "2.0", "id": 1, "method": "server/discover", "params": {"_meta": {"io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientCapabilities": {}, "io.modelcontextprotocol/clientInfo": {"name": "transcript"}}}}]},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": 1, "error": {"code": -32602, "data": {"$exact": {"member": "io.modelcontextprotocol/clientInfo"}}}, "result": {"$absent": true}}]}
+    },
+    {
+      "name": "client-info-not-an-object",
+      "covers": "meta_invalid: clientInfo that is a string",
+      "input": {"json": [{"jsonrpc": "2.0", "id": 1, "method": "server/discover", "params": {"_meta": {"io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientCapabilities": {}, "io.modelcontextprotocol/clientInfo": "transcript"}}}]},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": 1, "error": {"code": -32602, "data": {"$exact": {"member": "io.modelcontextprotocol/clientInfo"}}}, "result": {"$absent": true}}]}
+    }
+  ]
+}
