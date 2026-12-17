@@ -14,7 +14,7 @@
 ## Rules for every area
 
 - **Contracts before code.** An area's contract and its cases merge before the code that passes them.
-- **Schemas first.** Every data file has a published JSON Schema (2020-12) and carries its own format version.
+- **Schemas first.** Every data file has a published JSON Schema (2020-12) and carries its own format version. A data file outside `fixtures/` whose first member is a relative `$schema` is validated against it by `make conventions`.
 - **Cases are the contract.** A corpus or fixture case's expected outcome is what every consumer's tests check. A consumer that fails a case has a bug; it never edits the case. Changing an expected outcome is a breaking change (`AGENTS.md` non-negotiable 1).
 - **Every fixture file is named** in its area's `README.md`, so a contract change shows what it moves; `make conventions` checks it.
 - **Fixture manifests** follow [`conventions/fixtures.schema.json`](conventions/fixtures.schema.json) and the rules in [`conventions/README.md`](conventions/README.md), and `make conventions` runs every schema-sample manifest. The design area's layering corpus is the exception: one case per file, in the shape [`design/README.md`](design/README.md) defines.

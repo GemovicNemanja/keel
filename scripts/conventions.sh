@@ -611,6 +611,20 @@ PERL
     while IFS= read -r line; do err "$line"; done <<< "$out"
     ok=1
   fi
+
+  # Data files (spec/README.md, schemas first): a JSON file in spec/ outside fixtures/ whose first
+  # member is a relative "$schema" validates against that schema, such as a crash-point registry.
+  local schema
+  while IFS= read -r -d '' file; do
+    [[ "$file" =~ ^spec/.*\.json$ && ! "$file" =~ /fixtures/ && ! "$file" =~ \.schema\.json$ ]] || continue
+    [ -f "$file" ] || continue
+    schema="$(perl -0ne 'print $1 if /\A\s*\{\s*"\$schema"\s*:\s*"([^"]+)"/' "$file")"
+    [[ -n "$schema" && ! "$schema" =~ :// ]] || continue
+    if ! out="$(scripts/schema-check.pl instance "$(dirname "$file")/$schema" "$file" 2>&1)"; then
+      while IFS= read -r line; do err "$line"; done <<< "$out"
+      ok=1
+    fi
+  done < "$list"
   return $ok
 }
 
