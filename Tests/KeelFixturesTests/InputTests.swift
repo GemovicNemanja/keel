@@ -83,6 +83,15 @@ import Testing
     }
   }
 
+  @Test func refusesAnEditLongerThanItsText() throws {
+    try Self.withManifest(files: ["files/a.txt": "ab"]) { manifest in
+      let input = try Self.input(
+        #"{"base": "files/a.txt", "edits": [{"replace": "abc", "with": "x"}]}"#)
+      #expect(
+        thrown { try manifest.bytes(of: input) } == .editNotUnique(replace: "abc", occurrences: 0))
+    }
+  }
+
   @Test func reportsTheOccurrencesOfAnEdit() throws {
     try Self.withManifest(files: ["files/a.txt": "x, x, x"]) { manifest in
       let input = try Self.input(
