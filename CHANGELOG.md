@@ -14,7 +14,7 @@ No release has been tagged.
 - `KeelJSONSchema` (macOS 15, Linux): `JSON` reads a JSON document (`init(parsing:)`, nesting at most 128
   deep) and is `Codable`; `JSONSchema` checks a schema of the subset in `spec/jsonschema/README.md` once,
   refusing an unknown keyword, a value of the wrong shape, a pattern that does not compile, a `$ref` that
-  names nothing and a reference cycle that never descends (`JSONSchemaError`, with a pointer into the
+  names nothing or no schema and a reference cycle that never descends (`JSONSchemaError`, with a pointer into the
   schema), and `validate(_:)` throws the first `JSONSchemaFailure`, its JSON pointer and keyword;
   `JSONSchemaBundler` bundles a schema and the definitions it reaches across documents keyed by path into
   one self-contained schema whose `$defs` names never collide.

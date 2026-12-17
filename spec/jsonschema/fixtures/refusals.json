@@ -159,6 +159,24 @@
       "expected": {"pointer": "/$ref"}
     },
     {
+      "name": "ref-into-data",
+      "covers": "a $ref that names a value inside a keyword's data, which is never checked as a schema",
+      "schema": {"$ref": "#/const", "const": {"properties": {"a": {"$ref": "#/const/properties/a"}}}},
+      "expected": {"pointer": "/$ref"}
+    },
+    {
+      "name": "ref-to-a-map-of-schemas",
+      "covers": "a $ref that names the map properties holds, not a schema in it",
+      "schema": {"$ref": "#/properties", "properties": {"type": {"type": "string"}}},
+      "expected": {"pointer": "/$ref"}
+    },
+    {
+      "name": "ref-into-a-list-of-names",
+      "covers": "a $ref that names an item of required",
+      "schema": {"$ref": "#/required/0", "required": ["a"]},
+      "expected": {"pointer": "/$ref"}
+    },
+    {
       "name": "pattern-does-not-compile",
       "covers": "a pattern that does not compile",
       "schema": {"pattern": "("},

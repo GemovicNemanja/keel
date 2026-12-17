@@ -6,7 +6,7 @@ It implements `spec/jsonschema/README.md` and its corpus, and the `KeelJSONSchem
 ## Purpose
 
 - Read JSON into `JSON`, refusing what is not one JSON value and nesting deeper than 128.
-- Check a schema once (`JSONSchema.init`): every keyword in the subset, every value of its shape, every `$ref` local and resolving, every pattern compiling, no reference cycle that never descends. Refusals are `JSONSchemaError` cases naming a JSON pointer into the schema.
+- Check a schema once (`JSONSchema.init`): every keyword in the subset, every value of its shape, every `$ref` local and naming a schema, every pattern compiling, no reference cycle that never descends. Refusals are `JSONSchemaError` cases naming a JSON pointer into the schema.
 - Validate an instance (`JSONSchema.validate`), throwing the first `JSONSchemaFailure` in the contract's order, with its pointer and the keyword that failed.
 - Bundle (`JSONSchemaBundler.bundle`) from documents keyed by path, resolving references relative to the document holding them.
 

@@ -9,8 +9,9 @@ public struct JSONSchema: Sendable {
   /// Checks `schema` and compiles its patterns. Throws, naming the member at fault by a JSON
   /// pointer into the schema, `unsupportedKeyword` for a keyword outside the subset,
   /// `invalidValue` for a keyword value of the wrong shape, `invalidPattern` for a pattern that
-  /// does not compile, `unresolvedReference` for a `$ref` that names nothing in the schema, and
-  /// `referenceCycle` for references that loop without descending into the instance.
+  /// does not compile, `unresolvedReference` for a `$ref` that names nothing in the schema or a
+  /// value in it that is not a schema, and `referenceCycle` for references that loop without
+  /// descending into the instance.
   public init(_ schema: JSON) throws(JSONSchemaError) {
     var check = Check(root: schema)
     try check.schema(schema, at: "")
@@ -82,9 +83,9 @@ private struct Check {
         if let member = members[name] { try schema(member, at: at + "/" + Pointer.escape(name)) }
       }
     case (.reference, .string(let reference)):
-      guard reference.hasPrefix("#"), root.value(at: reference.dropFirst()) != nil else {
-        throw .unresolvedReference(at: at)
-      }
+      guard reference.hasPrefix("#"), root.value(at: reference.dropFirst()) != nil,
+        Self.namesSchema(reference.dropFirst())
+      else { throw .unresolvedReference(at: at) }
     case (.pattern, .string(let source)):
       guard let compiled = Pattern(source) else { throw .invalidPattern(at: at) }
       patterns[source] = compiled
@@ -103,6 +104,23 @@ private struct Check {
     case (.array, .array), (.anything, _): return
     default: throw .invalidValue(at: at)
     }
+  }
+
+  // Whether a pointer to a value names a schema: the root, or a value a keyword holds as a schema.
+  // A value inside `const`, `required` or another keyword's data is never checked as a schema, so
+  // a reference into it could loop without the cycle check seeing it.
+  private static func namesSchema(_ pointer: Substring) -> Bool {
+    var holds = Shape.schema
+    for token in pointer.split(separator: "/", omittingEmptySubsequences: false).dropFirst() {
+      switch holds {
+      case .schema:
+        guard let name = Pointer.unescape(token), let shape = shapes[name] else { return false }
+        holds = shape
+      case .schemas, .schemaMap: holds = .schema
+      default: return false
+      }
+    }
+    return holds == .schema
   }
 
   private static func isNames(_ value: JSON) -> Bool {

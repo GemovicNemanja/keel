@@ -13,8 +13,9 @@ public enum JSONSchemaError: Error, Sendable, Equatable {
   case invalidValue(at: String)
   /// A `pattern` does not compile, at this JSON pointer into the schema.
   case invalidPattern(at: String)
-  /// A `$ref` names nothing: for a validated schema, at this JSON pointer into it; for a bundle,
-  /// at `<document>#<pointer>`, or the root reference itself.
+  /// A `$ref` names nothing, or, in a validated schema, a value that is not a schema: for a
+  /// validated schema, at this JSON pointer into it; for a bundle, at `<document>#<pointer>`, or
+  /// the root reference itself.
   case unresolvedReference(at: String)
   /// A reference cycle never descends into the instance; the `$ref` that closes it, at this JSON
   /// pointer into the schema.
