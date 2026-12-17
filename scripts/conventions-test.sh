@@ -228,6 +228,8 @@ plant "data file its schema refuses" "spec/sample/data.json#" \
 plant_data '{"$schema": "./thing.schema.json", "n": 1}'
 expect_pass "a data file its schema accepts" -- conventions
 reset_tree
+plant "design default its schema refuses" "spec/design/default.json#/radius/md" \
+  perl -0pi -e 's/"md": 6/"md": -6/' spec/design/default.json
 plant "product name in Swift" "a product name" \
   sh -c "printf 'let ${PRODUCT_IDENT} = 1\n' > Sources/$PKG/Paths.swift"
 plant "product name in a test" "a product name" \
