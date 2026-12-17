@@ -179,8 +179,10 @@ plant "large file" "larger than 512 KB" \
   sh -c 'head -c 600000 /dev/zero | tr "\0" "a" > docs/big.txt'
 plant "decision without index row" "has no row in the spec/decisions/README.md index" \
   sh -c 'mkdir -p spec/decisions && printf "# Decisions\n" > spec/decisions/README.md && printf "# 0001 A title\n" > spec/decisions/0001-a-title.md'
+# The index check matches rows to records by number, so the planted row names a number no record
+# in the copied tree takes.
 plant "index row without decision" "which has no file" \
-  sh -c 'mkdir -p spec/decisions && printf "# Decisions\n\n| [0002](0002-gone.md) | Gone |\n" > spec/decisions/README.md'
+  sh -c 'mkdir -p spec/decisions && printf "# Decisions\n\n| [9999](9999-gone.md) | Gone |\n" > spec/decisions/README.md'
 plant "fixture manifest not listed" "is not listed in spec/sample/README.md" \
   sh -c 'mkdir -p spec/sample/fixtures && echo "# Sample" > spec/sample/README.md && echo "{}" > spec/sample/fixtures/cases.json'
 plant "product name in Swift" "a product name" \
