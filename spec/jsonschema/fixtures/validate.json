@@ -612,6 +612,20 @@
       "expected": {"valid": false, "pointer": "/0/0/0"}
     },
     {
+      "name": "ref-to-a-property-schema",
+      "covers": "$ref to a schema properties holds, not only to a definition",
+      "schema": {"properties": {"a": {"type": "integer"}, "b": {"$ref": "#/properties/a"}}},
+      "input": {"json": {"b": "x"}},
+      "expected": {"valid": false, "pointer": "/b"}
+    },
+    {
+      "name": "ref-to-a-branch-schema",
+      "covers": "$ref to a schema in a list of branches",
+      "schema": {"anyOf": [{"type": "array"}, {"type": "string"}], "items": {"$ref": "#/anyOf/1"}},
+      "input": {"json": ["a", 1]},
+      "expected": {"valid": false, "pointer": "/1"}
+    },
+    {
       "name": "annotations-assert-nothing",
       "covers": "annotations",
       "schema": {"title": "t", "description": "d", "$comment": "c", "default": 5, "examples": ["x"], "deprecated": true, "$schema": "https://json-schema.org/draft/2020-12/schema"},

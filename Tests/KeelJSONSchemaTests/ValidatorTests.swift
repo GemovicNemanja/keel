@@ -54,6 +54,8 @@ import Testing
       (##"{"$ref": "#/$defs/none"}"##, .unresolvedReference(at: "/$ref")),
       (##"{"$ref": "other.json#/$defs/a"}"##, .unresolvedReference(at: "/$ref")),
       (##"{"$ref": 1}"##, .invalidValue(at: "/$ref")),
+      (##"{"$ref": "#/const/a", "const": {"a": {}}}"##, .unresolvedReference(at: "/$ref")),
+      (##"{"$ref": "#/$defs", "$defs": {}}"##, .unresolvedReference(at: "/$ref")),
       (##"{"oneOf": [{"$ref": "#"}]}"##, .referenceCycle(at: "/oneOf/0/$ref")),
       (##"{"not": {"$ref": "#"}}"##, .referenceCycle(at: "/not/$ref")),
     ]

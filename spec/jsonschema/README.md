@@ -18,7 +18,7 @@ A validator evaluates these keywords:
 | Any instance | `type` | A type name (`null`, `boolean`, `object`, `array`, `number`, `string`, `integer`), or a non-empty array of them |
 | | `const` | Any value |
 | | `enum` | An array |
-| References | `$ref` | `#` and a JSON pointer naming a place in the same schema |
+| References | `$ref` | `#` and a JSON pointer naming a schema in the same schema: the root, or a value a keyword holds as a schema |
 | | `$defs` | An object of schemas |
 | Combinations | `allOf`, `anyOf`, `oneOf` | A non-empty array of schemas |
 | | `not`, `if`, `then`, `else` | A schema |
@@ -40,7 +40,7 @@ A validator evaluates these keywords:
 
 A schema is an object of these keywords, or `true` (every instance is valid) or `false` (none is). Annotations assert nothing. `then` and `else` apply only beside `if`.
 
-- **Refused schemas.** A validator refuses a schema, before it validates any instance, when any schema in it uses another keyword, gives a keyword a value of another shape, holds a `$ref` that names nothing in the schema, holds a pattern that does not compile, or holds a reference cycle that never descends into the instance: following `$ref`, `allOf`, `anyOf`, `oneOf`, `not`, `if`, `then` and `else` from a `$ref` leads back to that `$ref`.
+- **Refused schemas.** A validator refuses a schema, before it validates any instance, when any schema in it uses another keyword, gives a keyword a value of another shape, holds a `$ref` that names nothing in the schema or a value in it that is not a schema (one inside `const` or `required`, or the map `properties` holds), holds a pattern that does not compile, or holds a reference cycle that never descends into the instance: following `$ref`, `allOf`, `anyOf`, `oneOf`, `not`, `if`, `then` and `else` from a `$ref` leads back to that `$ref`.
   The refusal names the member at fault by a JSON pointer into the schema: the unknown keyword, the keyword with the wrong value, the `pattern`, the `$ref`. For a cycle it is the `$ref` that closes it, walking the schema depth-first with members in the order of their names' UTF-8 bytes and items in order.
 - **Numbers.** An `integer` is a number with no fractional part, so `2.0` is one. Two numbers are equal when their values are, for `const`, `enum` and `uniqueItems`; two objects are equal when they have the same names with equal values.
 - **Strings.** A length counts Unicode code points. A pattern is an ECMA-262 regular expression that may match anywhere in the string unless anchored, and `$` matches only at the end of the string. Keep patterns to the syntax ECMA-262 shares with ICU and Perl.
