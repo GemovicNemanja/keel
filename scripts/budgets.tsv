@@ -6,7 +6,7 @@
 # product	source lines
 KeelFixtures	500
 KeelYAML	800
-KeelJSONSchema	500
+KeelJSONSchema	750
 KeelMCP	650
 KeelSettings	450
 KeelText	200
