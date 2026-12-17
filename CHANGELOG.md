@@ -9,6 +9,17 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
 
 ### Added
 
+- `KeelMCP` (macOS 15, Linux): `MCPServerConfiguration` holds a server's identity, instructions, handshake and
+  stateless protocol revisions and the cache hints of `server/discover`; `MCPServer.handle(line:)` answers one
+  JSON-RPC line in both eras (`initialize` with negotiation, `ping`, `server/discover`, calls before
+  `initialize`, `resultType` and the identity in a stateless result's `_meta`) and refuses every malformed
+  message with a registry fault; `MCPStdio.run` serves newline-delimited JSON-RPC one message at a time, holds
+  each line to a limit (`defaultMaximumLineBytes`, 16 MiB) and returns how it ended (`MCPStdio.Outcome`).
+- `spec/jsonrpc/`: the transport, message and era rules of an MCP server on standard input and output, the fault
+  registry `faults.json` with its schema, and the transcripts every server passes: framing, messages, the
+  handshake era and the stateless era.
+- Decision record 0008: `KeelMCP` is hand-rolled with no third-party dependency, and the official MCP Swift SDK
+  is only a test client, from a separate package.
 - `KeelDesignConfig` (macOS 15, Linux): `DesignConfiguration` reads a design configuration file
   (`init(data:)`, `init(contentsOf:)`) and refuses one only for the four refusal codes (`DesignFileError` and its
   `diagnostic`); `keelDefault` is `spec/design/default.json`, compiled in. `DesignResolver.resolve(_:over:)` merges
@@ -22,6 +33,13 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
 
 ### Added
 
+- `KeelYAML` (macOS 15, Linux): `YAMLReader(profile:maxDepth:)` reads one document of the strict subset
+  in `spec/yaml/README.md`, or a slice of a larger file with spans still counted in the whole file
+  (`read(_:in:)`), into a `YAMLNode` tree: `YAMLValue` (null, boolean, integer, number, string, sequence,
+  mapping of `YAMLEntry`) with the byte span of every node and key. It throws one `YAMLError`, the first
+  problem met, as a `YAMLErrorKind` of the closed set and the bytes it spans; the kind's raw value is
+  its name in the corpus. `YAMLProfile` sets the ten switches of a profile file. Passes the whole
+  `spec/yaml/` corpus under both profiles.
 - `KeelJSONSchema` (macOS 15, Linux): `JSON` reads a JSON document (`init(parsing:)`, nesting at most 128
   deep) and is `Codable`; `JSONSchema` checks a schema of the subset in `spec/jsonschema/README.md` once,
   refusing an unknown keyword, a value of the wrong shape, a pattern that does not compile, a `$ref` that

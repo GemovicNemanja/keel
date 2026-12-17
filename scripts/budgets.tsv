@@ -5,7 +5,7 @@
 # pull request that raises one says why in its Size section.
 # product	source lines
 KeelFixtures	500
-KeelYAML	800
+KeelYAML	1100
 KeelJSONSchema	750
 KeelMCP	650
 KeelSettings	450

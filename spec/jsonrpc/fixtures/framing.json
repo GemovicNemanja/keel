@@ -1,0 +1,73 @@
+{
+  "$schema": "../../conventions/fixtures.schema.json",
+  "formatVersion": 1,
+  "description": "Byte streams on standard input: line endings, blank lines, a last line without its LF and the line limit of 1024 bytes (spec/jsonrpc/README.md).",
+  "cases": [
+    {
+      "name": "crlf-line-endings",
+      "covers": "a CR before the LF is JSON whitespace",
+      "input": {"text": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}\r\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"ping\"}\r\n"},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": 1, "result": {"$exact": {}}, "error": {"$absent": true}}, {"jsonrpc": "2.0", "id": 2, "result": {"$exact": {}}, "error": {"$absent": true}}]}
+    },
+    {
+      "name": "blank-lines-ignored",
+      "covers": "a line of nothing but spaces, tabs and CRs gets no answer",
+      "input": {"text": "\n \t\r\n{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}\n\n"},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": 1, "result": {"$exact": {}}, "error": {"$absent": true}}]}
+    },
+    {
+      "name": "whitespace-around-a-message",
+      "covers": "spaces and tabs around a message are JSON whitespace",
+      "input": {"text": " \t{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}  \n"},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": 1, "result": {"$exact": {}}, "error": {"$absent": true}}]}
+    },
+    {
+      "name": "last-line-without-newline",
+      "covers": "at end of input a last line without its LF is handled",
+      "input": {"text": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"ping\"}"},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": 1, "result": {"$exact": {}}, "error": {"$absent": true}}, {"jsonrpc": "2.0", "id": 2, "result": {"$exact": {}}, "error": {"$absent": true}}]}
+    },
+    {
+      "name": "no-input",
+      "covers": "end of input before any message: nothing written, exit status 0",
+      "input": {"text": ""},
+      "expected": {"output": []}
+    },
+    {
+      "name": "several-messages-in-one-write",
+      "covers": "lines are answered one at a time, in arrival order",
+      "input": {"text": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"ping\"}\n{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"ping\"}\n"},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": 1, "result": {"$exact": {}}, "error": {"$absent": true}}, {"jsonrpc": "2.0", "id": 2, "result": {"$exact": {}}, "error": {"$absent": true}}, {"jsonrpc": "2.0", "id": 3, "result": {"$exact": {}}, "error": {"$absent": true}}]}
+    },
+    {
+      "name": "line-at-the-limit",
+      "covers": "the line limit: a line of exactly the limit is read",
+      "input": {"generate": {"prefix": {"text": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\",\"params\":{\"pad\":\""}, "repeat": "a", "suffix": {"text": "\"}}\n"}, "length": 1025, "sha256": "a2f78e9d5046db3cfa613c652a184cbe751e377dc1897490fe44e79d0c51c015"}},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": 1, "result": {"$exact": {}}, "error": {"$absent": true}}]}
+    },
+    {
+      "name": "line-over-the-limit",
+      "covers": "the line limit: one byte over is line_too_long, then reading goes on",
+      "input": {"generate": {"prefix": {"text": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\",\"params\":{\"pad\":\""}, "repeat": "a", "suffix": {"text": "\"}}\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"ping\"}\n"}, "length": 1067, "sha256": "536384a95af56a731e5fc164a43e53b25db938a2c6fcc4f694343e59642c3af7"}},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": null, "error": {"code": -32600, "data": {"$absent": true}}, "result": {"$absent": true}}, {"jsonrpc": "2.0", "id": 2, "result": {"$exact": {}}, "error": {"$absent": true}}]}
+    },
+    {
+      "name": "line-over-the-limit-at-end-of-input",
+      "covers": "the line limit: an over-long last line without its LF is answered once",
+      "input": {"generate": {"prefix": {"text": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\",\"params\":{\"pad\":\""}, "repeat": "a", "suffix": {"text": "\"}}"}, "length": 1034, "sha256": "23589b4ecb9c841e67f6b71a350bd17c2a854a3d39bff5459b30b96c17c1fdf2"}},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": null, "error": {"code": -32600, "data": {"$absent": true}}, "result": {"$absent": true}}]}
+    },
+    {
+      "name": "long-line-answered-once",
+      "covers": "the line limit: a line several times the limit is answered once",
+      "input": {"generate": {"prefix": {"text": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\",\"params\":{\"pad\":\""}, "repeat": "a", "suffix": {"text": "\"}}\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"ping\"}\n"}, "length": 5041, "sha256": "dc04a82bcddf4d53a1f3e17db2dab70d07ef7abcd6baccde66dbe1c33112e1cb"}},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": null, "error": {"code": -32600, "data": {"$absent": true}}, "result": {"$absent": true}}, {"jsonrpc": "2.0", "id": 2, "result": {"$exact": {}}, "error": {"$absent": true}}]}
+    },
+    {
+      "name": "cr-counts-toward-the-limit",
+      "covers": "the line limit counts a CR before the LF",
+      "input": {"generate": {"prefix": {"text": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\",\"params\":{\"pad\":\""}, "repeat": "a", "suffix": {"text": "\"}}\r\n{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"ping\",\"params\":{\"pad\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}}\r\n"}, "length": 2051, "sha256": "d2b71192ffb34154a72c2f4c791153195feef89ee3d875d29d348a86cd264049"}},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": 1, "result": {"$exact": {}}, "error": {"$absent": true}}, {"jsonrpc": "2.0", "id": null, "error": {"code": -32600, "data": {"$absent": true}}, "result": {"$absent": true}}]}
+    }
+  ]
+}
