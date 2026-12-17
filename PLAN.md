@@ -12,7 +12,7 @@
 3. The design system
 4. Versioning and consumption
 5. Quality
-6. Delivery plan: working rules, tickets K0 to K22, what a consumer needs when
+6. Delivery plan: working rules, tickets K0 to K23, what a consumer needs when
 7. Later
 8. Decisions and open questions
 
@@ -101,6 +101,7 @@ Origins follow the reuse study behind Keel, kept with the first consumer's plann
 | `spec/files/` | The atomic write, the temporary-name rule, the leftover sweep and the lock (`README.md`), and the write's crash points (`crash-points.json`) | K8 |
 | `spec/design/` | The design configuration contract (§3): `README.md`, `design.schema.json`, `default.json`, `examples/`, the layering corpus in `fixtures/` | K14 |
 | `spec/update/` | The updater's outcome codes, the product file's schema, the flag contract of each script | K20 |
+| `spec/state-register/` | The state register's schema and samples: what a product keeps outside the person's files, edits in other programs' files and registers with the system | K23 |
 | `spec/decisions/` | Keel's decision records, immutable once merged | K2 |
 
 Cases are seeded from the origins' own tests where they exist (fixture loader, invalid YAML, validator, MCP faults and negotiation, host edits); the first consumer's plan lists which. A corpus outcome is a contract: a consumer that fails a case has found a bug in itself, never a reason to edit the corpus. Changing an expected outcome is a breaking change (§4.3).
@@ -111,7 +112,7 @@ Vendored into each consumer by `tooling/sync.sh <version>`, which copies the too
 
 | Folder | Holds | Origin | Product file keys it reads |
 |---|---|---|---|
-| `tooling/repo/` | Hooks (refuse a commit on the protected branch, run `make check`, check the subject), the pull request template, CI workflow templates, the conventions runner over a per-repository rule file, `gh.sh`, `merge-pr.sh`, `size.sh` with `budgets.tsv` | Copy, merged from both founding consumers' scripts | Protected and integration branches (one consumer merges into `dev`, then `dev` into `main`; another merges straight into `main`), the GitHub account, the rule file |
+| `tooling/repo/` | Hooks (refuse a commit on the protected branch, run `make check`, check the subject), the pull request template, CI workflow templates, the conventions runner over a per-repository rule file, `gh.sh`, `merge-pr.sh`, `size.sh` with `budgets.tsv`; the shared rule texts (`rules/`) with the runner's `rule-text` and `state-register` verbs (K23) | Copy, merged from both founding consumers' scripts | Protected and integration branches (one consumer merges into `dev`, then `dev` into `main`; another merges straight into `main`), the GitHub account, the rule file |
 | `tooling/public/` | Public-mirror export, publish and check; leak scan; private blocks; derived `ARCHITECTURE.md` and `ENGINEERING.md` | Copy of the newest export, which rewrites spike links | Manifest, mirror URL, head files |
 | `tooling/release/` | Release build, signing with an explicit designated requirement, notarization, stapling, bundle checks, the zip and its `.sha256`, the signed `v<version>` tag naming the zip's hash, the GitHub Release | Copy, adapted | App name, bundle identifier, team, helpers and extensions to sign, where the version is read, mirror and releases URLs, tag trailers (`<Product>-Release`, `<Product>-Zip-SHA256`) |
 | `tooling/update/` | `auto-update.sh` (check, fetch one tag, verify it against the allowed signers, download, two hash checks, stage), `update.sh` (swap by rename, roll back, reopen, outcome file), `install.sh`, `uninstall.sh` | `auto-update.sh` and `install.sh` Copy; `update.sh` and `uninstall.sh` Port, keeping the generic part | The release keys above, cache and support folders, and the swap's **hooks**: before the swap, the health check that decides installed or rolled back, after a rollback; for uninstall, the product's own removals |
@@ -261,6 +262,7 @@ A consumer with a Rust core runs the YAML, JSON-RPC, JSON Schema and host suites
 | K5 | YAML rule table, profiles and corpus (`spec/yaml/`), with one profile from the first consumer's YAML subset and one from the Rust-core consumer's parser behaviour | K3 | Public API | The first consumer's format contract, signed off with it | Every rule has valid and invalid cases under each profile; the corpus loads with `KeelFixtures`; each profile is named by what it allows, never by a product |
 | K6 | `KeelYAML` with profiles | K4 K5 | Public API | The first consumer's parser | The whole corpus passes under each profile on Linux; spans point at the offending bytes; independent review has no high finding |
 | K7 | Repository tooling: `tooling/repo`, `tooling/public`, `tooling/sync.sh`, the product file's repository keys, merged from the founding consumers' scripts with the newer export | K1 | Rules | The first consumer's switch to vendored scripts; its public mirror | The first consumer's current `make public-check` output is reproduced byte for byte by the vendored copy in a disposable clone; a modified vendored file fails the hash check; the branch flow is a parameter |
+| K23 | The shared file-over-app rule: its text in `tooling/repo/rules/file-over-app.md`, product-neutral, for a consumer's `AGENTS.md` to carry byte for byte; `spec/state-register/` (the schema and samples of the state register a product may keep: entries classed rebuildable, disposable or authoritative with their reason, alteration, loss, decision record and writers; edits of other programs' files; system registrations); the conventions runner's `state-register` verb (the register's shape, allowed classes, decision records in the index, writers, and a `state:` tag naming an entry on every call a consumer's patterns file names) and `rule-text` verb (the block between its marker lines, verbatim); the invariant-test pattern in `tooling/README.md` | K1 K3 K7 | Rules, Public API | A consumer's adoption of the vendored tooling, which carries the rule and its register from the start | Each verb refuses each planted violation in `scripts/tooling-test.sh` (an untagged call, a tag naming no entry, a tag outside its entry's writers, a class not allowed, a record missing or without an index row, a block that differs by one byte); the tooling's reader agrees with the schema on every sample; the first consumer's register, written against the schema, passes `state-register` |
 
 **Core packages** (beside the first consumer's engine work)
 
@@ -295,7 +297,7 @@ A consumer with a Rust core runs the YAML, JSON-RPC, JSON Schema and host suites
 
 | ID | Ticket | Depends on | Gate | Needed by | Done when |
 |---|---|---|---|---|---|
-| K22 | Keel 1.0: public API review, deprecations removed, `CHANGELOG.md` and `README.md` complete | K0-K21, the first consumer's 1.0 and the second founding consumer both released on Keel | Public API | Later apps' adoption | The owner reviews the API listing; the API-break check runs against 1.0 from then on |
+| K22 | Keel 1.0: public API review, deprecations removed, `CHANGELOG.md` and `README.md` complete | K0-K21, K23, the first consumer's 1.0 and the second founding consumer both released on Keel | Public API | Later apps' adoption | The owner reviews the API listing; the API-break check runs against 1.0 from then on |
 
 ### 6.3 What a consumer needs when
 
@@ -305,6 +307,7 @@ Each Keel ticket lands and is tagged before the consumer change that needs it st
 |---|---|---|
 | Spec layout and fixture loader | K3; K4 | Its contracts load nothing yet; the loader's first real use is its parser |
 | Contracts: format, dashboards, tool surface, settings, store | K3, K5 | Spec-only Keel tickets, landed while the consumer sets up its repository |
+| Vendored tooling, with the file-over-app rule and its register | K7, K23 | Its rule file, register and patterns file are written while Keel's ticket is reviewed; nothing it writes yet keeps state outside its files |
 | Design gate | K14 | The gate waits for the canvas review anyway |
 | Spikes: agent hosts, the MCP SDK, the release pipeline | None; their results feed K18, K12 and K19 | Spikes prototype in the consumer; Keel builds the result |
 | Parser stages up to YAML | K4, K6 | The parser waits for its format sign-off, which gives Keel that time |
