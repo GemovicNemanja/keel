@@ -44,7 +44,7 @@ fi
 [ $# -ge 1 ] && [ $# -le 2 ] || usage
 VERSION="$1"
 printf '%s' "$VERSION" | grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+' || die "give the version as <major>.<minor>.<patch>, without the v"
-ROOT="$(cd "${2:-$(git rev-parse --show-toplevel)}" && pwd)" || die "no folder ${2:-}"
+ROOT="$(cd "${2:-$(git rev-parse --show-toplevel)}" && pwd -P)" || die "no folder ${2:-}"
 if [ -z "$FROM" ]; then
   # Only a Keel clone holds this script at tooling/sync.sh; a vendored copy names its source.
   top="$(git -C "$HERE" rev-parse --show-toplevel 2>/dev/null || true)"
@@ -56,7 +56,7 @@ TAG="v$VERSION"
   || die "$FROM holds no annotated tag $TAG; fetch Keel's tags, or name a released version"
 COMMIT="$(git -C "$FROM" rev-parse "$TAG^{commit}")"
 git -C "$FROM" cat-file -e "$COMMIT:tooling/sync.sh" 2>/dev/null || die "$TAG of $FROM holds no tooling/"
-[ "$(cd "$FROM" && pwd)" != "$ROOT" ] || die "the root is the Keel clone itself"
+[ "$(cd "$FROM" && pwd -P)" != "$ROOT" ] || die "the root is the Keel clone itself"
 
 stage="$(mktemp -d "${TMPDIR:-/tmp}/keel-sync.XXXXXX")"
 trap 'rm -rf "$stage"' EXIT

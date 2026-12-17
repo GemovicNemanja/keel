@@ -17,7 +17,7 @@
 set -euo pipefail
 export LC_ALL=C
 
-KEEL="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+KEEL="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 ROOT="${KEEL_ROOT:-$(git rev-parse --show-toplevel)}"
 cd "$ROOT"
 export KEEL_ROOT="$ROOT"
@@ -154,15 +154,15 @@ check_pr() {
 }
 
 check_files() {
-  local ok=0 list sums
+  local ok=0 list
   list="$(mktemp "${TMPDIR:-/tmp}/keel-conventions.XXXXXX")"
   trap 'rm -f "$list"' RETURN
   # Tracked files and the new ones git would add, so a check before the first `git add` sees them.
   git ls-files -z --cached --others --exclude-standard > "$list"
 
-  # A vendored copy is never edited: every file matches the hash list sync.sh wrote.
-  sums="$KEEL/SHA256SUMS"
-  if [ -f "$sums" ]; then
+  # A vendored copy is never edited: every file matches the hash list sync.sh wrote. Every copy but
+  # Keel's own tooling/ is a vendored one, so deleting the hash list never switches the check off.
+  if [ "$(cd "$KEEL" && pwd -P)" != "$(cd "$ROOT" && pwd -P)/tooling" ]; then
     KEEL="$KEEL" ROOT="$ROOT" perl -I"$KEEL/lib" -MKeelTooling -e '
       (my $dir = $ENV{KEEL}) =~ s{^\Q$ENV{ROOT}\E/}{};
       chdir $ENV{ROOT} or die;
@@ -193,12 +193,14 @@ my %file_checks = map { $_ => 1 } qw(json);
 
 my (@refuse, @caps, @line_caps, @safety, @require, @require_in, @symlinks);
 my ($size_cap, $size_in, $words, $allow, $single, $single_in, $decisions, $manifests);
+# The verbs read before the files are checked; each still needs its argument.
+my %read_before = (ids => "<pattern>", types => "<type>...", "types-table" => "<file>", check => "<script>");
 for my $rule (@$rules) {
   my ($verb, @args) = ($rule->{verb}, @{ $rule->{args} });
   my $where = $rule->{where};
   # A line short of its arguments is refused and skipped.
   my $need = sub { return 1 if @args >= $_[1]; refuse($where, "write $verb $_[0]"); return 0 };
-  if ($verb =~ /^(?:ids|types|types-table|check)$/) { next }
+  if ($read_before{$verb}) { $need->($read_before{$verb}, 1); next }
   elsif ($verb eq "require") { $need->("<path>...", 1) or next; push @require, @args }
   elsif ($verb eq "require-in") { $need->("<folder pattern> <name>", 2) or next; push @require_in, [@args] }
   elsif ($verb eq "symlink") { $need->("<name> <target>", 2) or next; push @symlinks, [@args] }
