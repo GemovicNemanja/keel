@@ -381,6 +381,13 @@
       "expected": {"valid": false, "pointer": "/b"}
     },
     {
+      "name": "additional-properties-failure-inside",
+      "covers": "additionalProperties as a schema reports wherever the failure inside it is",
+      "schema": {"additionalProperties": {"properties": {"y": {"type": "integer"}}}},
+      "input": {"json": {"x": {"y": "s"}}},
+      "expected": {"valid": false, "pointer": "/x/y"}
+    },
+    {
       "name": "property-names-pattern",
       "covers": "propertyNames: at the member",
       "schema": {"propertyNames": {"pattern": "^[a-z]+$"}},
