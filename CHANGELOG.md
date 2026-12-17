@@ -11,6 +11,14 @@ No release has been tagged.
 
 ### Added
 
+- `KeelDesignConfig` (macOS 15, Linux): `DesignConfiguration` reads a design configuration file
+  (`init(data:)`, `init(contentsOf:)`) and refuses one only for the four refusal codes (`DesignFileError` and its
+  `diagnostic`); `keelDefault` is `spec/design/default.json`, compiled in. `DesignResolver.resolve(_:over:)` merges
+  an app's file over the default key by key, validates every value, resolves aliases in the four appearances
+  (`DesignAppearance`) and returns a `ResolvedDesign` with every `DesignDiagnostic`; an invalid value keeps the
+  default's. `ResolvedDesign.tokens(_:)` gives one appearance's `DesignTokens`, typed and named after their key
+  paths (`color`, `data`, `type`, `space`, `radius`, `shadow`, `glass`), with `DesignColor` (its canonical `hex`),
+  `DesignShadow`, `DataHue` and `GlassSurface`. It passes every case in `spec/design/fixtures/`.
 - `KeelJSONSchema` (macOS 15, Linux): `JSON` reads a JSON document (`init(parsing:)`, nesting at most 128
   deep) and is `Codable`; `JSONSchema` checks a schema of the subset in `spec/jsonschema/README.md` once,
   refusing an unknown keyword, a value of the wrong shape, a pattern that does not compile, a `$ref` that
