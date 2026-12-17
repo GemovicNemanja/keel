@@ -11,6 +11,16 @@ No release has been tagged.
 
 ### Added
 
+- `KeelFixtures`, the first package (macOS 15, Linux): `SpecFolder` finds Keel's own spec folder in
+  the pinned checkout (`keel()`), the one enclosing a test file (`enclosing()`) or any folder given;
+  `Manifest` loads `<area>/fixtures/<group>.json` and refuses a missing manifest, one without cases
+  or one with a case lacking a unique `name` and a `covers`; `Case` builds its input bytes from the
+  `text`, `json`, `file`, `base` and `generate` forms and is named by its `name` in parameterised
+  tests; `Manifest.checkCases` reports every failing case at once; `JSONValue` reads JSON and its RFC
+  6901 pointers; `enumMatches` compares a code's string list with a schema's or registry's.
+- `spec/conventions/fixtures/inputs.json`: the input cases a fixture loader in any language passes,
+  with their stored files.
+- Decision record 0007: Swift tests read the corpora from the checkout, and nothing is copied.
 - `tooling/`: the scripts a repository vendors with `tooling/sync.sh <version>` into `scripts/keel/`, with a
   `SHA256SUMS` its checks verify: the conventions runner over a per-repository rule file, the git hooks,
   `gh.sh`, `merge-pr.sh`, `size.sh` and the pull request and workflow templates (`tooling/repo/`), and the
