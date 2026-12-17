@@ -188,6 +188,19 @@ import Testing
     #expect(design.value("color.surface", .light) == .string("#ffffffff"))
   }
 
+  @Test func aFailedContrastAliasKeepsTheDefaultsValueInThatAppearance() throws {
+    // A failed alias drops the override in that appearance (section 4), so the contrast appearance
+    // reads the default; a member that fails validation is absent, so it reads the override's base.
+    let (design, diagnostics) = try resolve(
+      ##""color": {"edge": {"dark-contrast": "{color.nothing}", "dark": "#111111"}}"##)
+    #expect(diagnostics.map(line) == ["error alias_unknown_target color.edge dark-contrast"])
+    #expect(design.value("color.edge", .dark) == .string("#111111ff"))
+    #expect(design.value("color.edge", .darkContrast) == .string("#313745ff"))
+    let (invalid, _) = try resolve(
+      ##""color": {"edge": {"dark-contrast": 12, "dark": "#111111"}}"##)
+    #expect(invalid.value("color.edge", .darkContrast) == .string("#111111ff"))
+  }
+
   @Test func anAliasFollowsADroppedTargetToTheDefault() throws {
     let (design, _) = try resolve(##""color": {"ink": "{color.body}", "body": "{color.nothing}"}"##)
     #expect(design.value("color.ink", .light) == .string("#334155ff"))

@@ -36,6 +36,7 @@ It implements `spec/design/README.md` sections 1 to 6 and its section 10.1 sketc
 - The key table (`Schema.leaves`) is written in Swift and tested against the schema; a key added to the schema fails `DefaultTests` until the table, a typed token and `TokensTests` name it.
 - Where the README names no code, these choices hold: a string that is neither a colour nor an alias at a colour key is `value_out_of_range`, a string that is not an alias at a number key is `type_mismatch`; a tint or shadow object with a member missing or extra is `type_mismatch`; an empty appearance object is `type_mismatch`; a bad appearance member drops that member only, with its `appearance`.
 - A failed alias drops the override's value in one appearance, so a plain value that fails everywhere gives one diagnostic, not four: diagnostics are unique.
+- That drop takes the whole override at that key in that appearance: a failed `dark-contrast` alias reads the default, even when the override sets a valid `dark`. A `dark-contrast` member that fails validation is absent instead, so it reads the override's `dark`. `ValidationTests` pins both.
 
 ## When to update this file
 
