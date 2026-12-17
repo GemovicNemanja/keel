@@ -19,10 +19,12 @@ conventions: ## Check rule files, caps, identifiers, product and domain words, b
 	scripts/conventions.sh
 
 # The convention checks are tested against a throwaway git repository: each check gets a planted
-# violation and must refuse it. The schema checker is tested on schemas and documents it writes.
-test-scripts: ## Test the convention checks and the schema checker
+# violation and must refuse it. The schema checker is tested on schemas and documents it writes. The
+# tooling consumers vendor is tested in throwaway repositories with stand-ins for gh and gitleaks.
+test-scripts: ## Test the convention checks, the schema checker and the vendored tooling
 	scripts/conventions-test.sh
 	scripts/schema-check-test.sh
+	scripts/tooling-test.sh
 
 check: conventions fmt-check lint test api-break ## Run every check that Linux CI runs, cheapest first
 
