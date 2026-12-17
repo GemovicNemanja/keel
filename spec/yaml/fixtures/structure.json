@@ -377,6 +377,11 @@
       "name": "two-levels-under-a-limit-of-one", "covers": "depth", "maxDepth": 1,
       "input": {"text": "a: [1]\n"},
       "expected": {"error": {"kind": "depth_exceeded", "span": {"start": 3, "end": 4}}}
+    },
+    {
+      "name": "empty-first-key-past-the-limit", "covers": "depth", "maxDepth": 1,
+      "input": {"text": "a:\n  : x\n"},
+      "expected": {"error": {"kind": "depth_exceeded", "span": {"start": 5, "end": 6}}}
     }
   ]
 }
