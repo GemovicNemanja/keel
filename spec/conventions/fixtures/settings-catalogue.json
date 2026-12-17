@@ -1,0 +1,464 @@
+{
+  "$schema": "../fixtures.schema.json",
+  "formatVersion": 1,
+  "description": "Settings catalogues: each entry's members, the type kinds, and how class, combine rule, default and stricter values fit together.",
+  "schema": "../settings-catalogue.schema.json",
+  "cases": [
+    {
+      "name": "every-kind",
+      "covers": "an entry of each type kind, each combine rule and both classes",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "The keys of a settings file.",
+          "keys": [
+            {
+              "key": "notifications.enabled",
+              "class": "preference",
+              "combine": "most_specific",
+              "type": { "kind": "boolean" },
+              "default": true,
+              "scopes": ["global", "item"],
+              "comment": {
+                "what": "Whether finished work posts a notification.",
+                "example": "false, when you watch the menu instead.",
+                "why": "a notification is the only sign of work that finished while you were away."
+              },
+              "test": "notificationsEnabledIsHonoured"
+            },
+            {
+              "key": "history.days_kept",
+              "class": "preference",
+              "combine": "smallest",
+              "type": { "kind": "integer", "minimum": 1, "maximum": 3650 },
+              "default": 90,
+              "scopes": ["global", "item"],
+              "comment": {
+                "what": "How many days of history are kept.",
+                "example": "30, to keep less on this Mac.",
+                "why": "a season of history is enough to compare with, and small enough to search fast."
+              },
+              "test": "historyDaysKeptIsHonoured"
+            },
+            {
+              "key": "display.scale",
+              "class": "preference",
+              "combine": "most_specific",
+              "type": { "kind": "number", "minimum": 0.5, "maximum": 2 },
+              "default": 1,
+              "scopes": ["global"],
+              "comment": { "what": "How large charts are drawn.", "example": "1.5, on a large display.", "why": "1 matches the system's text size." },
+              "test": "displayScaleIsHonoured"
+            },
+            {
+              "key": "display.title",
+              "class": "preference",
+              "combine": "most_specific",
+              "type": { "kind": "text", "maxLength": 40, "pattern": "^[^\\n]*$" },
+              "default": "",
+              "scopes": ["global"],
+              "comment": { "what": "The title shown above the summary.", "example": "Today, to name the view.", "why": "an empty title keeps the view quiet." },
+              "test": "displayTitleIsHonoured"
+            },
+            {
+              "key": "display.order",
+              "class": "preference",
+              "combine": "most_specific",
+              "type": { "kind": "list", "items": { "kind": "enum", "values": ["name", "recent", "size"] }, "maxItems": 3 },
+              "default": ["recent", "name"],
+              "scopes": ["global"],
+              "comment": { "what": "How lists are sorted, first key first.", "example": "[name], to sort by name only.", "why": "recent work is what you look for most." },
+              "test": "displayOrderIsHonoured",
+              "former": ["display.sort", "list.order"]
+            },
+            {
+              "key": "access.agents_may_write",
+              "class": "protected",
+              "combine": "strictest",
+              "type": { "kind": "boolean" },
+              "default": false,
+              "stricter": false,
+              "scopes": ["global", "agent"],
+              "comment": {
+                "what": "Whether agents may change files.",
+                "example": "true, once you trust the agents you connected.",
+                "why": "reading is safe to allow at once; writing waits until you say so."
+              },
+              "test": "agentsMayWriteIsHonoured"
+            },
+            {
+              "key": "access.agent_level",
+              "class": "protected",
+              "combine": "strictest",
+              "type": { "kind": "enum", "values": ["none", "read", "write"] },
+              "default": "read",
+              "stricter": ["none", "read", "write"],
+              "scopes": ["global", "agent"],
+              "comment": { "what": "What agents may do.", "example": "none, to keep agents out.", "why": "reading lets agents answer questions without changing anything." },
+              "test": "agentLevelIsHonoured"
+            },
+            {
+              "key": "access.writes_per_minute",
+              "class": "protected",
+              "combine": "strictest",
+              "type": { "kind": "integer", "minimum": 0, "maximum": 600 },
+              "default": 60,
+              "stricter": "lower",
+              "scopes": ["global", "agent"],
+              "comment": { "what": "How many writes an agent may make each minute.", "example": "10, for a cautious start.", "why": "60 is more than a person's own pace and far below a runaway loop's." },
+              "test": "writesPerMinuteIsHonoured"
+            }
+          ]
+        }
+      },
+      "expected": { "valid": true }
+    },
+    {
+      "name": "class-unknown",
+      "covers": "the class is preference or protected",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "An unknown class.",
+          "keys": [
+            {
+              "key": "notifications.enabled",
+              "class": "advanced",
+              "combine": "most_specific",
+              "type": { "kind": "boolean" },
+              "default": true,
+              "scopes": ["global"],
+              "comment": { "what": "What.", "example": "Example.", "why": "why." },
+              "test": "notificationsEnabledIsHonoured"
+            }
+          ]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/keys/0/class" }
+    },
+    {
+      "name": "protected-not-strictest",
+      "covers": "a protected key combines by strictest",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "A protected key combined by scope.",
+          "keys": [
+            {
+              "key": "access.agents_may_write",
+              "class": "protected",
+              "combine": "most_specific",
+              "type": { "kind": "boolean" },
+              "default": false,
+              "scopes": ["global"],
+              "comment": { "what": "What.", "example": "Example.", "why": "why." },
+              "test": "agentsMayWriteIsHonoured"
+            }
+          ]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/keys/0/combine" }
+    },
+    {
+      "name": "strictest-preference",
+      "covers": "only a protected key combines by strictest",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "A preference combined by strictest.",
+          "keys": [
+            {
+              "key": "notifications.enabled",
+              "class": "preference",
+              "combine": "strictest",
+              "type": { "kind": "boolean" },
+              "default": true,
+              "stricter": false,
+              "scopes": ["global"],
+              "comment": { "what": "What.", "example": "Example.", "why": "why." },
+              "test": "notificationsEnabledIsHonoured"
+            }
+          ]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/keys/0/class" }
+    },
+    {
+      "name": "strictest-without-stricter",
+      "covers": "a strictest key says which values are stricter",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "No stricter direction.",
+          "keys": [
+            {
+              "key": "access.agents_may_write",
+              "class": "protected",
+              "combine": "strictest",
+              "type": { "kind": "boolean" },
+              "default": false,
+              "scopes": ["global"],
+              "comment": { "what": "What.", "example": "Example.", "why": "why." },
+              "test": "agentsMayWriteIsHonoured"
+            }
+          ]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/keys/0" }
+    },
+    {
+      "name": "stricter-on-a-preference",
+      "covers": "only a strictest key has a stricter direction",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "A stricter direction where it means nothing.",
+          "keys": [
+            {
+              "key": "notifications.enabled",
+              "class": "preference",
+              "combine": "most_specific",
+              "type": { "kind": "boolean" },
+              "default": true,
+              "stricter": false,
+              "scopes": ["global"],
+              "comment": { "what": "What.", "example": "Example.", "why": "why." },
+              "test": "notificationsEnabledIsHonoured"
+            }
+          ]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/keys/0" }
+    },
+    {
+      "name": "stricter-number-sideways",
+      "covers": "a stricter number is lower or higher",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "An unknown direction.",
+          "keys": [
+            {
+              "key": "access.writes_per_minute",
+              "class": "protected",
+              "combine": "strictest",
+              "type": { "kind": "integer", "minimum": 0 },
+              "default": 60,
+              "stricter": "smaller",
+              "scopes": ["global"],
+              "comment": { "what": "What.", "example": "Example.", "why": "why." },
+              "test": "writesPerMinuteIsHonoured"
+            }
+          ]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/keys/0/stricter" }
+    },
+    {
+      "name": "smallest-boolean",
+      "covers": "only numbers combine by smallest",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "A boolean combined by smallest.",
+          "keys": [
+            {
+              "key": "notifications.enabled",
+              "class": "preference",
+              "combine": "smallest",
+              "type": { "kind": "boolean" },
+              "default": true,
+              "scopes": ["global"],
+              "comment": { "what": "What.", "example": "Example.", "why": "why." },
+              "test": "notificationsEnabledIsHonoured"
+            }
+          ]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/keys/0/type/kind" }
+    },
+    {
+      "name": "default-of-another-type",
+      "covers": "the default has the key's type",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "A boolean key with a text default.",
+          "keys": [
+            {
+              "key": "notifications.enabled",
+              "class": "preference",
+              "combine": "most_specific",
+              "type": { "kind": "boolean" },
+              "default": "yes",
+              "scopes": ["global"],
+              "comment": { "what": "What.", "example": "Example.", "why": "why." },
+              "test": "notificationsEnabledIsHonoured"
+            }
+          ]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/keys/0/default" }
+    },
+    {
+      "name": "enum-with-one-value",
+      "covers": "an enum offers at least two values",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "A choice of one.",
+          "keys": [
+            {
+              "key": "display.mode",
+              "class": "preference",
+              "combine": "most_specific",
+              "type": { "kind": "enum", "values": ["compact"] },
+              "default": "compact",
+              "scopes": ["global"],
+              "comment": { "what": "What.", "example": "Example.", "why": "why." },
+              "test": "displayModeIsHonoured"
+            }
+          ]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/keys/0/type/values" }
+    },
+    {
+      "name": "integer-with-a-pattern",
+      "covers": "each kind takes only its own bounds",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "A pattern on a number.",
+          "keys": [
+            {
+              "key": "history.days_kept",
+              "class": "preference",
+              "combine": "most_specific",
+              "type": { "kind": "integer", "pattern": "^[0-9]+$" },
+              "default": 90,
+              "scopes": ["global"],
+              "comment": { "what": "What.", "example": "Example.", "why": "why." },
+              "test": "historyDaysKeptIsHonoured"
+            }
+          ]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/keys/0/type/pattern" }
+    },
+    {
+      "name": "list-of-booleans",
+      "covers": "a list holds text or enum values",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "A list of booleans.",
+          "keys": [
+            {
+              "key": "display.flags",
+              "class": "preference",
+              "combine": "most_specific",
+              "type": { "kind": "list", "items": { "kind": "boolean" } },
+              "default": [],
+              "scopes": ["global"],
+              "comment": { "what": "What.", "example": "Example.", "why": "why." },
+              "test": "displayFlagsIsHonoured"
+            }
+          ]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/keys/0/type/items/kind" }
+    },
+    {
+      "name": "comment-without-why",
+      "covers": "the comment block says what, an example and why",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "A comment without its reason.",
+          "keys": [
+            {
+              "key": "notifications.enabled",
+              "class": "preference",
+              "combine": "most_specific",
+              "type": { "kind": "boolean" },
+              "default": true,
+              "scopes": ["global"],
+              "comment": { "what": "What.", "example": "Example." },
+              "test": "notificationsEnabledIsHonoured"
+            }
+          ]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/keys/0/comment" }
+    },
+    {
+      "name": "no-test",
+      "covers": "every key names the test that honours it",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "A key without code behind it.",
+          "keys": [
+            {
+              "key": "notifications.enabled",
+              "class": "preference",
+              "combine": "most_specific",
+              "type": { "kind": "boolean" },
+              "default": true,
+              "scopes": ["global"],
+              "comment": { "what": "What.", "example": "Example.", "why": "why." }
+            }
+          ]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/keys/0" }
+    },
+    {
+      "name": "key-with-capitals",
+      "covers": "a key is dot-separated lowercase words",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "A camel-case key.",
+          "keys": [
+            {
+              "key": "notifications.whenDone",
+              "class": "preference",
+              "combine": "most_specific",
+              "type": { "kind": "boolean" },
+              "default": true,
+              "scopes": ["global"],
+              "comment": { "what": "What.", "example": "Example.", "why": "why." },
+              "test": "whenDoneIsHonoured"
+            }
+          ]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/keys/0/key" }
+    },
+    {
+      "name": "no-scopes",
+      "covers": "at least one scope may set the key",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "A key nothing may set.",
+          "keys": [
+            {
+              "key": "notifications.enabled",
+              "class": "preference",
+              "combine": "most_specific",
+              "type": { "kind": "boolean" },
+              "default": true,
+              "scopes": [],
+              "comment": { "what": "What.", "example": "Example.", "why": "why." },
+              "test": "notificationsEnabledIsHonoured"
+            }
+          ]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/keys/0/scopes" }
+    }
+  ]
+}

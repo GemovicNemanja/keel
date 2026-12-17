@@ -4,6 +4,7 @@
 
 | Area | What it holds |
 |---|---|
+| [`conventions/`](conventions/README.md) | The shapes every consumer's contracts share: fixture manifests, diagnostics, settings catalogue entries, tool surfaces, error registries and crash points, with their schema samples. |
 | [`design/`](design/README.md) | The design configuration: its format, schema, default file, examples and layering corpus. |
 | [`decisions/`](decisions/README.md) | Decision records, immutable once merged. |
 
@@ -15,5 +16,6 @@
 - **Schemas first.** Every data file has a published JSON Schema (2020-12) and carries its own format version.
 - **Cases are the contract.** A corpus or fixture case's expected outcome is what every consumer's tests check. A consumer that fails a case has a bug; it never edits the case. Changing an expected outcome is a breaking change (`AGENTS.md` non-negotiable 1).
 - **Every fixture file is named** in its area's `README.md`, so a contract change shows what it moves; `make conventions` checks it.
+- **Fixture manifests** follow [`conventions/fixtures.schema.json`](conventions/fixtures.schema.json) and the rules in [`conventions/README.md`](conventions/README.md), and `make conventions` runs every schema-sample manifest. The design area's layering corpus is the exception: one case per file, in the shape [`design/README.md`](design/README.md) defines.
 - **Versioning.** A change that makes a valid data file invalid, or changes what it means, raises that file's format version and comes with a case proving a file of the old version still reads.
 - **Neutral names.** No product's name appears in a schema, a data file, a case or a table here (`AGENTS.md` non-negotiable 2).

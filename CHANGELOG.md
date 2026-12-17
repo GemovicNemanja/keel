@@ -8,3 +8,9 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
 ## Unreleased
 
 No release has been tagged.
+
+### Added
+
+- `spec/conventions/`: the JSON Schemas a consumer's contracts share, for fixture manifests, diagnostics
+  and their code registry, settings catalogue entries, MCP tool surfaces, error registries and crash
+  points, each with valid and invalid samples that `make conventions` validates.

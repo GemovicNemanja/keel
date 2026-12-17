@@ -1,0 +1,129 @@
+{
+  "$schema": "../fixtures.schema.json",
+  "formatVersion": 1,
+  "description": "Diagnostics: code and severity, every way to say where, and fixes.",
+  "schema": "../diagnostic.schema.json",
+  "cases": [
+    {
+      "name": "code-and-severity-only",
+      "covers": "the two required members",
+      "input": { "json": { "code": "file_too_large", "severity": "error" } },
+      "expected": { "valid": true }
+    },
+    {
+      "name": "every-location",
+      "covers": "file, span, pointer, line and column together, with a message",
+      "input": {
+        "json": {
+          "code": "value_out_of_range",
+          "severity": "warning",
+          "message": "This value is above the largest one allowed.",
+          "file": "items/first.md",
+          "span": { "start": 41, "end": 44 },
+          "pointer": "/limits/0/most",
+          "line": 4,
+          "column": 9
+        }
+      },
+      "expected": { "valid": true }
+    },
+    {
+      "name": "info-with-a-line",
+      "covers": "the info severity, and a line without a column",
+      "input": { "json": { "code": "key_renamed", "severity": "info", "line": 12 } },
+      "expected": { "valid": true }
+    },
+    {
+      "name": "a-safe-fix",
+      "covers": "a fix with its safety and its edits",
+      "input": {
+        "json": {
+          "code": "key_renamed",
+          "severity": "warning",
+          "file": "settings.yaml",
+          "span": { "start": 120, "end": 131 },
+          "fix": {
+            "safety": "safe",
+            "edits": [
+              { "span": { "start": 120, "end": 131 }, "text": "display.order" },
+              { "span": { "start": 200, "end": 200 }, "text": "" }
+            ]
+          }
+        }
+      },
+      "expected": { "valid": true }
+    },
+    {
+      "name": "severity-unknown",
+      "covers": "the severity is error, warning or info",
+      "input": { "json": { "code": "file_too_large", "severity": "fatal" } },
+      "expected": { "valid": false, "pointer": "/severity" }
+    },
+    {
+      "name": "code-with-capitals",
+      "covers": "a code is lowercase words joined by underscores",
+      "input": { "json": { "code": "FileTooLarge", "severity": "error" } },
+      "expected": { "valid": false, "pointer": "/code" }
+    },
+    {
+      "name": "column-without-line",
+      "covers": "a column comes with its line",
+      "input": { "json": { "code": "file_too_large", "severity": "error", "column": 3 } },
+      "expected": { "valid": false, "pointer": "" }
+    },
+    {
+      "name": "span-without-end",
+      "covers": "a span has both offsets",
+      "input": { "json": { "code": "file_too_large", "severity": "error", "span": { "start": 3 } } },
+      "expected": { "valid": false, "pointer": "/span" }
+    },
+    {
+      "name": "negative-offset",
+      "covers": "byte offsets are at least 0",
+      "input": { "json": { "code": "file_too_large", "severity": "error", "span": { "start": -1, "end": 3 } } },
+      "expected": { "valid": false, "pointer": "/span/start" }
+    },
+    {
+      "name": "line-zero",
+      "covers": "lines count from 1",
+      "input": { "json": { "code": "file_too_large", "severity": "error", "line": 0 } },
+      "expected": { "valid": false, "pointer": "/line" }
+    },
+    {
+      "name": "absolute-file",
+      "covers": "the file is relative to the consumer's root",
+      "input": { "json": { "code": "file_too_large", "severity": "error", "file": "/srv/items/first.md" } },
+      "expected": { "valid": false, "pointer": "/file" }
+    },
+    {
+      "name": "pointer-without-a-leading-slash",
+      "covers": "the pointer is a JSON pointer",
+      "input": { "json": { "code": "file_too_large", "severity": "error", "pointer": "limits/0" } },
+      "expected": { "valid": false, "pointer": "/pointer" }
+    },
+    {
+      "name": "fix-without-edits",
+      "covers": "a fix holds at least one edit",
+      "input": { "json": { "code": "key_renamed", "severity": "warning", "fix": { "safety": "safe", "edits": [] } } },
+      "expected": { "valid": false, "pointer": "/fix/edits" }
+    },
+    {
+      "name": "fix-safety-unknown",
+      "covers": "a fix is safe or offered",
+      "input": {
+        "json": {
+          "code": "key_renamed",
+          "severity": "warning",
+          "fix": { "safety": "automatic", "edits": [{ "span": { "start": 1, "end": 2 }, "text": "x" }] }
+        }
+      },
+      "expected": { "valid": false, "pointer": "/fix/safety" }
+    },
+    {
+      "name": "unknown-member",
+      "covers": "a diagnostic has only the members the schema names",
+      "input": { "json": { "code": "file_too_large", "severity": "error", "details": { "bytes": 3 } } },
+      "expected": { "valid": false, "pointer": "/details" }
+    }
+  ]
+}

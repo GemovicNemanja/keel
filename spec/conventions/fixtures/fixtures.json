@@ -1,0 +1,216 @@
+{
+  "$schema": "../fixtures.schema.json",
+  "formatVersion": 1,
+  "description": "Fixture manifests: the members of a manifest and a case, every input form, and schema-sample manifests.",
+  "schema": "../fixtures.schema.json",
+  "cases": [
+    {
+      "name": "minimal-manifest",
+      "covers": "the required members of a manifest and a case",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "One case.",
+          "cases": [{ "name": "empty-input", "covers": "an empty file", "input": { "text": "" }, "expected": { "diagnostics": [] } }]
+        }
+      },
+      "expected": { "valid": true }
+    },
+    {
+      "name": "every-input-form",
+      "covers": "the text, json, file, base and generate forms",
+      "input": {
+        "json": {
+          "$schema": "../../conventions/fixtures.schema.json",
+          "formatVersion": 1,
+          "description": "One case per input form.",
+          "cases": [
+            { "name": "text", "covers": "text", "input": { "text": "a: 1\n" }, "expected": true },
+            { "name": "json", "covers": "json", "input": { "json": { "a": [1, null] } }, "expected": true },
+            { "name": "file", "covers": "file", "input": { "file": "files/crlf/first.md" }, "expected": true },
+            {
+              "name": "base-and-edits",
+              "covers": "base",
+              "input": { "base": "files/first.md", "edits": [{ "replace": "a: 1", "with": "a: 2" }, { "replace": "b", "with": "" }] },
+              "expected": true
+            },
+            {
+              "name": "generated",
+              "covers": "generate",
+              "input": {
+                "generate": {
+                  "prefix": { "text": "items:\n" },
+                  "repeat": "- x\n",
+                  "suffix": { "base": "files/tail.md", "edits": [{ "replace": "end", "with": "stop" }] },
+                  "length": 1048576,
+                  "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+                }
+              },
+              "expected": true
+            }
+          ]
+        }
+      },
+      "expected": { "valid": true }
+    },
+    {
+      "name": "area-members",
+      "covers": "a case with inputs under a name of the area's own, and no input member",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "Cases with several files.",
+          "cases": [
+            {
+              "name": "two-files",
+              "covers": "a rule across files",
+              "files": [{ "text": "a" }, { "text": "b" }],
+              "expected": { "diagnostics": [{ "code": "name_taken", "severity": "error" }] }
+            }
+          ]
+        }
+      },
+      "expected": { "valid": true }
+    },
+    {
+      "name": "schema-sample-manifest",
+      "covers": "a manifest that names a schema, with a valid and an invalid case",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "Samples of a schema.",
+          "schema": "../thing.schema.json#/$defs/part",
+          "cases": [
+            { "name": "good", "covers": "a valid part", "input": { "json": { "a": 1 } }, "expected": { "valid": true } },
+            { "name": "bad", "covers": "an invalid part", "input": { "json": { "a": "x" } }, "expected": { "valid": false, "pointer": "/a" } }
+          ]
+        }
+      },
+      "expected": { "valid": true }
+    },
+    {
+      "name": "format-version-missing",
+      "covers": "a manifest carries its format version",
+      "input": { "json": { "description": "No version.", "cases": [{ "name": "a", "covers": "b", "expected": null }] } },
+      "expected": { "valid": false, "pointer": "" }
+    },
+    {
+      "name": "no-cases",
+      "covers": "a manifest holds at least one case",
+      "input": { "json": { "formatVersion": 1, "description": "Empty.", "cases": [] } },
+      "expected": { "valid": false, "pointer": "/cases" }
+    },
+    {
+      "name": "unknown-manifest-member",
+      "covers": "a manifest has only the members the schema names",
+      "input": {
+        "json": { "formatVersion": 1, "description": "An extra member.", "notes": "x", "cases": [{ "name": "a", "covers": "b", "expected": null }] }
+      },
+      "expected": { "valid": false, "pointer": "/notes" }
+    },
+    {
+      "name": "case-name-with-capitals",
+      "covers": "a case name is lowercase words joined by hyphens",
+      "input": { "json": { "formatVersion": 1, "description": "A capital.", "cases": [{ "name": "Empty", "covers": "b", "expected": null }] } },
+      "expected": { "valid": false, "pointer": "/cases/0/name" }
+    },
+    {
+      "name": "case-without-covers",
+      "covers": "a case names the rule it proves",
+      "input": { "json": { "formatVersion": 1, "description": "No covers.", "cases": [{ "name": "a", "expected": null }] } },
+      "expected": { "valid": false, "pointer": "/cases/0" }
+    },
+    {
+      "name": "two-input-forms",
+      "covers": "an input takes exactly one form",
+      "input": {
+        "json": { "formatVersion": 1, "description": "Two forms.", "cases": [{ "name": "a", "covers": "b", "input": { "text": "x", "file": "files/x" }, "expected": null }] }
+      },
+      "expected": { "valid": false, "pointer": "/cases/0/input" }
+    },
+    {
+      "name": "stored-file-outside-files",
+      "covers": "a stored file sits under files/",
+      "input": {
+        "json": { "formatVersion": 1, "description": "A parent path.", "cases": [{ "name": "a", "covers": "b", "input": { "file": "files/../x.md" }, "expected": null }] }
+      },
+      "expected": { "valid": false, "pointer": "/cases/0/input" }
+    },
+    {
+      "name": "edit-replacing-nothing",
+      "covers": "an edit replaces non-empty text",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "An empty replace.",
+          "cases": [{ "name": "a", "covers": "b", "input": { "base": "files/x.md", "edits": [{ "replace": "", "with": "y" }] }, "expected": null }]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/cases/0/input" }
+    },
+    {
+      "name": "generate-with-a-short-digest",
+      "covers": "a generated input records its full SHA-256",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "A short digest.",
+          "cases": [{ "name": "a", "covers": "b", "input": { "generate": { "repeat": "x", "length": 10, "sha256": "abc" } }, "expected": null }]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/cases/0/input" }
+    },
+    {
+      "name": "schema-that-is-not-a-schema-file",
+      "covers": "a schema-sample manifest names a .schema.json file",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "Not a schema file.",
+          "schema": "../thing.json",
+          "cases": [{ "name": "a", "covers": "b", "input": { "json": 1 }, "expected": { "valid": true } }]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/schema" }
+    },
+    {
+      "name": "invalid-sample-without-a-pointer",
+      "covers": "an invalid sample says where it fails",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "No pointer.",
+          "schema": "../thing.schema.json",
+          "cases": [{ "name": "a", "covers": "b", "input": { "json": 1 }, "expected": { "valid": false } }]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/cases/0/expected" }
+    },
+    {
+      "name": "valid-sample-with-a-pointer",
+      "covers": "a valid sample has no failure pointer",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "A pointer on a valid sample.",
+          "schema": "../thing.schema.json",
+          "cases": [{ "name": "a", "covers": "b", "input": { "json": 1 }, "expected": { "valid": true, "pointer": "" } }]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/cases/0/expected" }
+    },
+    {
+      "name": "sample-with-a-text-input",
+      "covers": "a schema sample is a JSON document",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "A text sample.",
+          "schema": "../thing.schema.json",
+          "cases": [{ "name": "a", "covers": "b", "input": { "text": "1" }, "expected": { "valid": true } }]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/cases/0/input/text" }
+    }
+  ]
+}

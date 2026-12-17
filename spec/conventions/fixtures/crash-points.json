@@ -1,0 +1,127 @@
+{
+  "$schema": "../fixtures.schema.json",
+  "formatVersion": 1,
+  "description": "Crash point registries: the members every point carries and the shape of its name.",
+  "schema": "../crash-points.schema.json",
+  "cases": [
+    {
+      "name": "one-point",
+      "covers": "a registry with one point",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "Where saving a file may be killed.",
+          "points": [
+            {
+              "point": "save.after_temporary_write",
+              "operation": "save",
+              "after": "the new bytes were written and synced to a temporary file beside the target",
+              "finds": "the target unchanged and a temporary file",
+              "settles": "the temporary file removed",
+              "holds": "the target holds its old bytes, whole"
+            }
+          ]
+        }
+      },
+      "expected": { "valid": true }
+    },
+    {
+      "name": "several-operations",
+      "covers": "points of several operations",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "Where saving and undoing may be killed.",
+          "points": [
+            {
+              "point": "save.after_rename",
+              "operation": "save",
+              "after": "the temporary file was renamed over the target",
+              "finds": "the target with its new bytes and no journal line for them",
+              "settles": "the journal line written from the target's bytes",
+              "holds": "every change on disk has its journal line"
+            },
+            {
+              "point": "undo.before_rename",
+              "operation": "undo",
+              "after": "the earlier bytes were written to a temporary file",
+              "finds": "the target unchanged and a temporary file",
+              "settles": "nothing",
+              "holds": "the change is still undoable once"
+            }
+          ]
+        }
+      },
+      "expected": { "valid": true }
+    },
+    {
+      "name": "point-without-step",
+      "covers": "a point is named <operation>.<step>",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "A point named by its operation alone.",
+          "points": [
+            { "point": "save", "operation": "save", "after": "a step", "finds": "a state", "settles": "nothing", "holds": "an invariant" }
+          ]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/points/0/point" }
+    },
+    {
+      "name": "settles-missing",
+      "covers": "every point says what recovery settles",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "A point that leaves recovery out.",
+          "points": [
+            { "point": "save.after_rename", "operation": "save", "after": "a step", "finds": "a state", "holds": "an invariant" }
+          ]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/points/0" }
+    },
+    {
+      "name": "operation-with-a-dot",
+      "covers": "an operation is one lowercase word with underscores",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "An operation with a dot.",
+          "points": [
+            { "point": "save.after_rename", "operation": "file.save", "after": "a step", "finds": "a state", "settles": "nothing", "holds": "an invariant" }
+          ]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/points/0/operation" }
+    },
+    {
+      "name": "empty-invariant",
+      "covers": "every member's text is non-empty",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "A point with no invariant.",
+          "points": [
+            { "point": "save.after_rename", "operation": "save", "after": "a step", "finds": "a state", "settles": "nothing", "holds": "" }
+          ]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/points/0/holds" }
+    },
+    {
+      "name": "format-version-missing",
+      "covers": "the registry carries its format version",
+      "input": {
+        "json": {
+          "description": "A registry without its version.",
+          "points": [
+            { "point": "save.after_rename", "operation": "save", "after": "a step", "finds": "a state", "settles": "nothing", "holds": "an invariant" }
+          ]
+        }
+      },
+      "expected": { "valid": false, "pointer": "" }
+    }
+  ]
+}

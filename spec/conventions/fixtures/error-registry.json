@@ -1,0 +1,132 @@
+{
+  "$schema": "../fixtures.schema.json",
+  "formatVersion": 1,
+  "description": "Error registries: each code's members, and the details schema.",
+  "schema": "../error-registry.schema.json",
+  "cases": [
+    {
+      "name": "one-code",
+      "covers": "a registry with one code and no details",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "The errors of a tool surface.",
+          "codes": [
+            {
+              "code": "not_found",
+              "meaning": "The named item does not exist, or the caller cannot see it.",
+              "message": "Nothing by that name exists.",
+              "retryable": false
+            }
+          ]
+        }
+      },
+      "expected": { "valid": true }
+    },
+    {
+      "name": "codes-with-details",
+      "covers": "a code whose details have a schema",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "The errors of a tool surface.",
+          "codes": [
+            {
+              "code": "revision_conflict",
+              "meaning": "The file changed after the caller read it.",
+              "message": "The file changed since you read it; read it again and repeat the change.",
+              "retryable": false,
+              "details": {
+                "type": "object",
+                "required": ["current_revision"],
+                "properties": { "current_revision": { "type": "string" } },
+                "additionalProperties": false
+              }
+            },
+            {
+              "code": "write_overtaken",
+              "meaning": "Another write to the same file finished first.",
+              "message": "Another change finished first; repeat the same call.",
+              "retryable": true
+            }
+          ]
+        }
+      },
+      "expected": { "valid": true }
+    },
+    {
+      "name": "retryable-missing",
+      "covers": "every code says whether it is retryable",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "A code without retryable.",
+          "codes": [{ "code": "not_found", "meaning": "Missing.", "message": "Nothing by that name exists." }]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/codes/0" }
+    },
+    {
+      "name": "retryable-as-text",
+      "covers": "retryable is a boolean",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "retryable as a word.",
+          "codes": [{ "code": "not_found", "meaning": "Missing.", "message": "Nothing by that name exists.", "retryable": "no" }]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/codes/0/retryable" }
+    },
+    {
+      "name": "details-not-an-object",
+      "covers": "details are an object",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "Details as a string.",
+          "codes": [
+            {
+              "code": "not_found",
+              "meaning": "Missing.",
+              "message": "Nothing by that name exists.",
+              "retryable": false,
+              "details": { "type": "string" }
+            }
+          ]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/codes/0/details/type" }
+    },
+    {
+      "name": "code-with-a-hyphen",
+      "covers": "a code is lowercase words joined by underscores",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "A hyphenated code.",
+          "codes": [{ "code": "not-found", "meaning": "Missing.", "message": "Nothing by that name exists.", "retryable": false }]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/codes/0/code" }
+    },
+    {
+      "name": "no-codes",
+      "covers": "a registry holds at least one code",
+      "input": { "json": { "formatVersion": 1, "description": "Empty.", "codes": [] } },
+      "expected": { "valid": false, "pointer": "/codes" }
+    },
+    {
+      "name": "empty-message",
+      "covers": "every code carries a sentence",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "An empty message.",
+          "codes": [{ "code": "not_found", "meaning": "Missing.", "message": "", "retryable": false }]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/codes/0/message" }
+    }
+  ]
+}

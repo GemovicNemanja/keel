@@ -15,13 +15,14 @@ setup: ## Install the repository's git hooks (once per clone)
 	git config core.hooksPath .githooks
 	@echo "git hooks installed from .githooks"
 
-conventions: ## Check rule files, caps, emoji, identifiers, product and domain words, budgets, links, the floor
+conventions: ## Check rule files, caps, identifiers, product and domain words, budgets, links, schema samples, the floor
 	scripts/conventions.sh
 
 # The convention checks are tested against a throwaway git repository: each check gets a planted
-# violation and must refuse it.
-test-scripts: ## Test the convention checks
+# violation and must refuse it. The schema checker is tested on schemas and documents it writes.
+test-scripts: ## Test the convention checks and the schema checker
 	scripts/conventions-test.sh
+	scripts/schema-check-test.sh
 
 check: conventions fmt-check lint test api-break ## Run every check that Linux CI runs, cheapest first
 
