@@ -1,0 +1,671 @@
+{
+  "formatVersion": 1,
+  "description": "Validator cases: a schema of the subset, an instance, and whether it is valid or the JSON pointer where it fails (spec/jsonschema/README.md).",
+  "cases": [
+    {
+      "name": "arguments-valid",
+      "covers": "an object meeting every keyword of a typical argument schema",
+      "schema": {"type": "object", "required": ["name"], "properties": {"name": {"$ref": "#/$defs/name"}, "count": {"type": "integer", "minimum": 1, "maximum": 3}, "tags": {"type": "array", "uniqueItems": true, "items": {"type": "string"}}, "mode": {"oneOf": [{"const": "a"}, {"type": "null"}]}}, "additionalProperties": false, "$defs": {"name": {"type": "string", "pattern": "^[a-z]+$", "maxLength": 4}}},
+      "input": {"json": {"name": "abc"}},
+      "expected": {"valid": true}
+    },
+    {
+      "name": "arguments-integer-written-with-a-fraction",
+      "covers": "integer: 2.0 is an integer",
+      "schema": {"type": "object", "required": ["name"], "properties": {"name": {"$ref": "#/$defs/name"}, "count": {"type": "integer", "minimum": 1, "maximum": 3}, "tags": {"type": "array", "uniqueItems": true, "items": {"type": "string"}}, "mode": {"oneOf": [{"const": "a"}, {"type": "null"}]}}, "additionalProperties": false, "$defs": {"name": {"type": "string", "pattern": "^[a-z]+$", "maxLength": 4}}},
+      "input": {"json": {"name": "abc", "count": 2.0}},
+      "expected": {"valid": true}
+    },
+    {
+      "name": "arguments-null-branch",
+      "covers": "oneOf: exactly one branch matches",
+      "schema": {"type": "object", "required": ["name"], "properties": {"name": {"$ref": "#/$defs/name"}, "count": {"type": "integer", "minimum": 1, "maximum": 3}, "tags": {"type": "array", "uniqueItems": true, "items": {"type": "string"}}, "mode": {"oneOf": [{"const": "a"}, {"type": "null"}]}}, "additionalProperties": false, "$defs": {"name": {"type": "string", "pattern": "^[a-z]+$", "maxLength": 4}}},
+      "input": {"json": {"name": "abc", "mode": null}},
+      "expected": {"valid": true}
+    },
+    {
+      "name": "arguments-missing-required",
+      "covers": "required: reported at the object",
+      "schema": {"type": "object", "required": ["name"], "properties": {"name": {"$ref": "#/$defs/name"}, "count": {"type": "integer", "minimum": 1, "maximum": 3}, "tags": {"type": "array", "uniqueItems": true, "items": {"type": "string"}}, "mode": {"oneOf": [{"const": "a"}, {"type": "null"}]}}, "additionalProperties": false, "$defs": {"name": {"type": "string", "pattern": "^[a-z]+$", "maxLength": 4}}},
+      "input": {"json": {}},
+      "expected": {"valid": false, "pointer": ""}
+    },
+    {
+      "name": "arguments-wrong-type-through-ref",
+      "covers": "$ref: the failure inside the definition, at the member",
+      "schema": {"type": "object", "required": ["name"], "properties": {"name": {"$ref": "#/$defs/name"}, "count": {"type": "integer", "minimum": 1, "maximum": 3}, "tags": {"type": "array", "uniqueItems": true, "items": {"type": "string"}}, "mode": {"oneOf": [{"const": "a"}, {"type": "null"}]}}, "additionalProperties": false, "$defs": {"name": {"type": "string", "pattern": "^[a-z]+$", "maxLength": 4}}},
+      "input": {"json": {"name": 7}},
+      "expected": {"valid": false, "pointer": "/name"}
+    },
+    {
+      "name": "arguments-too-long",
+      "covers": "maxLength",
+      "schema": {"type": "object", "required": ["name"], "properties": {"name": {"$ref": "#/$defs/name"}, "count": {"type": "integer", "minimum": 1, "maximum": 3}, "tags": {"type": "array", "uniqueItems": true, "items": {"type": "string"}}, "mode": {"oneOf": [{"const": "a"}, {"type": "null"}]}}, "additionalProperties": false, "$defs": {"name": {"type": "string", "pattern": "^[a-z]+$", "maxLength": 4}}},
+      "input": {"json": {"name": "abcde"}},
+      "expected": {"valid": false, "pointer": "/name"}
+    },
+    {
+      "name": "arguments-pattern",
+      "covers": "pattern: case matters",
+      "schema": {"type": "object", "required": ["name"], "properties": {"name": {"$ref": "#/$defs/name"}, "count": {"type": "integer", "minimum": 1, "maximum": 3}, "tags": {"type": "array", "uniqueItems": true, "items": {"type": "string"}}, "mode": {"oneOf": [{"const": "a"}, {"type": "null"}]}}, "additionalProperties": false, "$defs": {"name": {"type": "string", "pattern": "^[a-z]+$", "maxLength": 4}}},
+      "input": {"json": {"name": "ABC"}},
+      "expected": {"valid": false, "pointer": "/name"}
+    },
+    {
+      "name": "arguments-above-maximum",
+      "covers": "maximum",
+      "schema": {"type": "object", "required": ["name"], "properties": {"name": {"$ref": "#/$defs/name"}, "count": {"type": "integer", "minimum": 1, "maximum": 3}, "tags": {"type": "array", "uniqueItems": true, "items": {"type": "string"}}, "mode": {"oneOf": [{"const": "a"}, {"type": "null"}]}}, "additionalProperties": false, "$defs": {"name": {"type": "string", "pattern": "^[a-z]+$", "maxLength": 4}}},
+      "input": {"json": {"name": "abc", "count": 4}},
+      "expected": {"valid": false, "pointer": "/count"}
+    },
+    {
+      "name": "arguments-fraction-is-no-integer",
+      "covers": "type integer refuses 1.5",
+      "schema": {"type": "object", "required": ["name"], "properties": {"name": {"$ref": "#/$defs/name"}, "count": {"type": "integer", "minimum": 1, "maximum": 3}, "tags": {"type": "array", "uniqueItems": true, "items": {"type": "string"}}, "mode": {"oneOf": [{"const": "a"}, {"type": "null"}]}}, "additionalProperties": false, "$defs": {"name": {"type": "string", "pattern": "^[a-z]+$", "maxLength": 4}}},
+      "input": {"json": {"name": "abc", "count": 1.5}},
+      "expected": {"valid": false, "pointer": "/count"}
+    },
+    {
+      "name": "arguments-repeated-tag",
+      "covers": "uniqueItems: at the repeated item",
+      "schema": {"type": "object", "required": ["name"], "properties": {"name": {"$ref": "#/$defs/name"}, "count": {"type": "integer", "minimum": 1, "maximum": 3}, "tags": {"type": "array", "uniqueItems": true, "items": {"type": "string"}}, "mode": {"oneOf": [{"const": "a"}, {"type": "null"}]}}, "additionalProperties": false, "$defs": {"name": {"type": "string", "pattern": "^[a-z]+$", "maxLength": 4}}},
+      "input": {"json": {"name": "abc", "tags": ["x", "x"]}},
+      "expected": {"valid": false, "pointer": "/tags/1"}
+    },
+    {
+      "name": "arguments-no-branch",
+      "covers": "oneOf: no branch matches, at the member",
+      "schema": {"type": "object", "required": ["name"], "properties": {"name": {"$ref": "#/$defs/name"}, "count": {"type": "integer", "minimum": 1, "maximum": 3}, "tags": {"type": "array", "uniqueItems": true, "items": {"type": "string"}}, "mode": {"oneOf": [{"const": "a"}, {"type": "null"}]}}, "additionalProperties": false, "$defs": {"name": {"type": "string", "pattern": "^[a-z]+$", "maxLength": 4}}},
+      "input": {"json": {"name": "abc", "mode": "b"}},
+      "expected": {"valid": false, "pointer": "/mode"}
+    },
+    {
+      "name": "arguments-unknown-member",
+      "covers": "additionalProperties false: at the member",
+      "schema": {"type": "object", "required": ["name"], "properties": {"name": {"$ref": "#/$defs/name"}, "count": {"type": "integer", "minimum": 1, "maximum": 3}, "tags": {"type": "array", "uniqueItems": true, "items": {"type": "string"}}, "mode": {"oneOf": [{"const": "a"}, {"type": "null"}]}}, "additionalProperties": false, "$defs": {"name": {"type": "string", "pattern": "^[a-z]+$", "maxLength": 4}}},
+      "input": {"json": {"name": "abc", "approve": true}},
+      "expected": {"valid": false, "pointer": "/approve"}
+    },
+    {
+      "name": "conditional-then-holds",
+      "covers": "if and then",
+      "schema": {"type": "object", "dependentRequired": {"a": ["b"]}, "if": {"properties": {"kind": {"const": "x"}}, "required": ["kind"]}, "then": {"required": ["x"]}, "else": {"not": {"required": ["x"]}}},
+      "input": {"json": {"kind": "x", "x": 1}},
+      "expected": {"valid": true}
+    },
+    {
+      "name": "conditional-then-fails",
+      "covers": "then: reported where it fails",
+      "schema": {"type": "object", "dependentRequired": {"a": ["b"]}, "if": {"properties": {"kind": {"const": "x"}}, "required": ["kind"]}, "then": {"required": ["x"]}, "else": {"not": {"required": ["x"]}}},
+      "input": {"json": {"kind": "x"}},
+      "expected": {"valid": false, "pointer": ""}
+    },
+    {
+      "name": "conditional-else-fails",
+      "covers": "else with not: at the object",
+      "schema": {"type": "object", "dependentRequired": {"a": ["b"]}, "if": {"properties": {"kind": {"const": "x"}}, "required": ["kind"]}, "then": {"required": ["x"]}, "else": {"not": {"required": ["x"]}}},
+      "input": {"json": {"kind": "y", "x": 1}},
+      "expected": {"valid": false, "pointer": ""}
+    },
+    {
+      "name": "dependent-missing",
+      "covers": "dependentRequired: at the object",
+      "schema": {"type": "object", "dependentRequired": {"a": ["b"]}, "if": {"properties": {"kind": {"const": "x"}}, "required": ["kind"]}, "then": {"required": ["x"]}, "else": {"not": {"required": ["x"]}}},
+      "input": {"json": {"a": 1}},
+      "expected": {"valid": false, "pointer": ""}
+    },
+    {
+      "name": "dependent-present",
+      "covers": "dependentRequired satisfied",
+      "schema": {"type": "object", "dependentRequired": {"a": ["b"]}, "if": {"properties": {"kind": {"const": "x"}}, "required": ["kind"]}, "then": {"required": ["x"]}, "else": {"not": {"required": ["x"]}}},
+      "input": {"json": {"a": 1, "b": 2}},
+      "expected": {"valid": true}
+    },
+    {
+      "name": "lookahead-relative-path",
+      "covers": "pattern: leading negative lookaheads",
+      "schema": {"type": "string", "pattern": "^(?!/)(?!(.*/)?\\.{1,2}(/|$))[^\\u0000]+$"},
+      "input": {"json": "notes/weekly.md"},
+      "expected": {"valid": true}
+    },
+    {
+      "name": "lookahead-absolute-path",
+      "covers": "pattern: a negative lookahead refuses",
+      "schema": {"type": "string", "pattern": "^(?!/)(?!(.*/)?\\.{1,2}(/|$))[^\\u0000]+$"},
+      "input": {"json": "/top/notes.md"},
+      "expected": {"valid": false, "pointer": ""}
+    },
+    {
+      "name": "lookahead-parent-step",
+      "covers": "pattern: a lookahead with $ inside",
+      "schema": {"type": "string", "pattern": "^(?!/)(?!(.*/)?\\.{1,2}(/|$))[^\\u0000]+$"},
+      "input": {"json": "../up.md"},
+      "expected": {"valid": false, "pointer": ""}
+    },
+    {
+      "name": "lookahead-current-step",
+      "covers": "pattern: a lookahead in the middle of the path",
+      "schema": {"type": "string", "pattern": "^(?!/)(?!(.*/)?\\.{1,2}(/|$))[^\\u0000]+$"},
+      "input": {"json": "a/./b.md"},
+      "expected": {"valid": false, "pointer": ""}
+    },
+    {
+      "name": "lookahead-trailing-parent",
+      "covers": "pattern: $ inside a lookahead at the end",
+      "schema": {"type": "string", "pattern": "^(?!/)(?!(.*/)?\\.{1,2}(/|$))[^\\u0000]+$"},
+      "input": {"json": "a/.."},
+      "expected": {"valid": false, "pointer": ""}
+    },
+    {
+      "name": "lookahead-dots-in-a-name",
+      "covers": "pattern: dots inside a name are allowed",
+      "schema": {"type": "string", "pattern": "^(?!/)(?!(.*/)?\\.{1,2}(/|$))[^\\u0000]+$"},
+      "input": {"json": "a/..b.md"},
+      "expected": {"valid": true}
+    },
+    {
+      "name": "pattern-unanchored-match",
+      "covers": "pattern: matches anywhere unless anchored",
+      "schema": {"pattern": "\\.md$"},
+      "input": {"json": "x.md"},
+      "expected": {"valid": true}
+    },
+    {
+      "name": "pattern-unanchored-miss",
+      "covers": "pattern",
+      "schema": {"pattern": "\\.md$"},
+      "input": {"json": "x.txt"},
+      "expected": {"valid": false, "pointer": ""}
+    },
+    {
+      "name": "pattern-dollar-before-final-line-feed",
+      "covers": "pattern: $ matches only at the end of the string",
+      "schema": {"pattern": "^a$"},
+      "input": {"json": "a\n"},
+      "expected": {"valid": false, "pointer": ""}
+    },
+    {
+      "name": "pattern-ignores-non-strings",
+      "covers": "pattern applies only to strings",
+      "schema": {"pattern": "^a$"},
+      "input": {"json": 5},
+      "expected": {"valid": true}
+    },
+    {
+      "name": "type-integer-accepts-integral-number",
+      "covers": "type integer",
+      "schema": {"type": "integer"},
+      "input": {"json": 2.0},
+      "expected": {"valid": true}
+    },
+    {
+      "name": "type-integer-refuses-fraction",
+      "covers": "type integer",
+      "schema": {"type": "integer"},
+      "input": {"json": 0.5},
+      "expected": {"valid": false, "pointer": ""}
+    },
+    {
+      "name": "type-number-accepts-integer",
+      "covers": "type number",
+      "schema": {"type": "number"},
+      "input": {"json": 3},
+      "expected": {"valid": true}
+    },
+    {
+      "name": "type-list-accepts-null",
+      "covers": "type as a list",
+      "schema": {"type": ["string", "null"]},
+      "input": {"json": null},
+      "expected": {"valid": true}
+    },
+    {
+      "name": "type-list-refuses-other",
+      "covers": "type as a list",
+      "schema": {"type": ["string", "null"]},
+      "input": {"json": 1},
+      "expected": {"valid": false, "pointer": ""}
+    },
+    {
+      "name": "type-boolean-refuses-number",
+      "covers": "type boolean",
+      "schema": {"type": "boolean"},
+      "input": {"json": 0},
+      "expected": {"valid": false, "pointer": ""}
+    },
+    {
+      "name": "type-object-refuses-array",
+      "covers": "type object",
+      "schema": {"type": "object"},
+      "input": {"json": []},
+      "expected": {"valid": false, "pointer": ""}
+    },
+    {
+      "name": "type-array-refuses-object",
+      "covers": "type array",
+      "schema": {"type": "array"},
+      "input": {"json": {}},
+      "expected": {"valid": false, "pointer": ""}
+    },
+    {
+      "name": "type-null-refuses-false",
+      "covers": "type null",
+      "schema": {"type": "null"},
+      "input": {"json": false},
+      "expected": {"valid": false, "pointer": ""}
+    },
+    {
+      "name": "type-string-refuses-number",
+      "covers": "type string",
+      "schema": {"type": "string"},
+      "input": {"json": 1},
+      "expected": {"valid": false, "pointer": ""}
+    },
+    {
+      "name": "const-compares-numbers-by-value",
+      "covers": "const: numbers equal by value inside arrays and objects",
+      "schema": {"const": {"a": [1, 2.5]}},
+      "input": {"json": {"a": [1.0, 2.5]}},
+      "expected": {"valid": true}
+    },
+    {
+      "name": "const-string-is-no-number",
+      "covers": "const",
+      "schema": {"const": 1},
+      "input": {"json": "1"},
+      "expected": {"valid": false, "pointer": ""}
+    },
+    {
+      "name": "enum-member",
+      "covers": "enum",
+      "schema": {"enum": ["a", 1, null]},
+      "input": {"json": null},
+      "expected": {"valid": true}
+    },
+    {
+      "name": "enum-no-member",
+      "covers": "enum",
+      "schema": {"enum": ["a", 1, null]},
+      "input": {"json": "b"},
+      "expected": {"valid": false, "pointer": ""}
+    },
+    {
+      "name": "all-of-every-branch",
+      "covers": "allOf: at the object",
+      "schema": {"allOf": [{"type": "object"}, {"required": ["a"]}]},
+      "input": {"json": {}},
+      "expected": {"valid": false, "pointer": ""}
+    },
+    {
+      "name": "all-of-reports-inside",
+      "covers": "allOf: wherever the failure inside it is",
+      "schema": {"allOf": [{"properties": {"a": {"type": "string"}}}]},
+      "input": {"json": {"a": 1}},
+      "expected": {"valid": false, "pointer": "/a"}
+    },
+    {
+      "name": "any-of-one-branch",
+      "covers": "anyOf",
+      "schema": {"anyOf": [{"type": "string"}, {"type": "integer"}]},
+      "input": {"json": 3},
+      "expected": {"valid": true}
+    },
+    {
+      "name": "any-of-reports-at-instance",
+      "covers": "anyOf: at the instance, never inside a branch",
+      "schema": {"anyOf": [{"type": "string"}, {"properties": {"a": {"type": "string"}}, "required": ["a"]}]},
+      "input": {"json": {"a": 1}},
+      "expected": {"valid": false, "pointer": ""}
+    },
+    {
+      "name": "one-of-two-branches",
+      "covers": "oneOf: more than one branch matches",
+      "schema": {"oneOf": [{"type": "integer"}, {"minimum": 0}]},
+      "input": {"json": 1},
+      "expected": {"valid": false, "pointer": ""}
+    },
+    {
+      "name": "one-of-exactly-one",
+      "covers": "oneOf",
+      "schema": {"oneOf": [{"type": "integer"}, {"minimum": 0}]},
+      "input": {"json": -1},
+      "expected": {"valid": true}
+    },
+    {
+      "name": "not-at-member",
+      "covers": "not: at the instance it applies to",
+      "schema": {"properties": {"a": {"not": {"type": "string"}}}},
+      "input": {"json": {"a": "x"}},
+      "expected": {"valid": false, "pointer": "/a"}
+    },
+    {
+      "name": "then-reports-inside",
+      "covers": "then: wherever the failure inside it is",
+      "schema": {"if": {"required": ["a"]}, "then": {"properties": {"a": {"type": "integer"}}}},
+      "input": {"json": {"a": "x"}},
+      "expected": {"valid": false, "pointer": "/a"}
+    },
+    {
+      "name": "then-without-if",
+      "covers": "then applies only beside if",
+      "schema": {"then": false},
+      "input": {"json": 1},
+      "expected": {"valid": true}
+    },
+    {
+      "name": "properties-nested",
+      "covers": "properties: the pointer descends",
+      "schema": {"properties": {"a": {"properties": {"b": {"type": "integer"}}}}},
+      "input": {"json": {"a": {"b": "x"}}},
+      "expected": {"valid": false, "pointer": "/a/b"}
+    },
+    {
+      "name": "pointer-escapes-slash",
+      "covers": "pointer: / in a name is ~1",
+      "schema": {"properties": {"a/b": {"type": "integer"}}},
+      "input": {"json": {"a/b": "x"}},
+      "expected": {"valid": false, "pointer": "/a~1b"}
+    },
+    {
+      "name": "pointer-escapes-tilde",
+      "covers": "pointer: ~ in a name is ~0",
+      "schema": {"properties": {"m~n": {"type": "integer"}}},
+      "input": {"json": {"m~n": "x"}},
+      "expected": {"valid": false, "pointer": "/m~0n"}
+    },
+    {
+      "name": "additional-properties-schema",
+      "covers": "additionalProperties as a schema, for members properties does not name",
+      "schema": {"properties": {"a": true}, "additionalProperties": {"type": "integer"}},
+      "input": {"json": {"a": "x", "b": "y"}},
+      "expected": {"valid": false, "pointer": "/b"}
+    },
+    {
+      "name": "property-names-pattern",
+      "covers": "propertyNames: at the member",
+      "schema": {"propertyNames": {"pattern": "^[a-z]+$"}},
+      "input": {"json": {"ok": 1, "Bad": 2}},
+      "expected": {"valid": false, "pointer": "/Bad"}
+    },
+    {
+      "name": "property-names-length",
+      "covers": "propertyNames: maxLength of a name",
+      "schema": {"propertyNames": {"maxLength": 2}},
+      "input": {"json": {"abc": 1}},
+      "expected": {"valid": false, "pointer": "/abc"}
+    },
+    {
+      "name": "max-properties",
+      "covers": "maxProperties: at the object",
+      "schema": {"maxProperties": 1},
+      "input": {"json": {"a": 1, "b": 2}},
+      "expected": {"valid": false, "pointer": ""}
+    },
+    {
+      "name": "min-properties",
+      "covers": "minProperties: at the object",
+      "schema": {"minProperties": 1},
+      "input": {"json": {}},
+      "expected": {"valid": false, "pointer": ""}
+    },
+    {
+      "name": "properties-false",
+      "covers": "a false schema under properties",
+      "schema": {"properties": {"a": false}},
+      "input": {"json": {"a": 1}},
+      "expected": {"valid": false, "pointer": "/a"}
+    },
+    {
+      "name": "items-each",
+      "covers": "items: at the item",
+      "schema": {"items": {"type": "integer"}},
+      "input": {"json": [1, "x"]},
+      "expected": {"valid": false, "pointer": "/1"}
+    },
+    {
+      "name": "items-false-empty",
+      "covers": "items false accepts an empty array",
+      "schema": {"items": false},
+      "input": {"json": []},
+      "expected": {"valid": true}
+    },
+    {
+      "name": "items-false",
+      "covers": "items false: at the first item",
+      "schema": {"items": false},
+      "input": {"json": [1]},
+      "expected": {"valid": false, "pointer": "/0"}
+    },
+    {
+      "name": "contains-none",
+      "covers": "contains: at the array",
+      "schema": {"contains": {"type": "string"}},
+      "input": {"json": [1, 2]},
+      "expected": {"valid": false, "pointer": ""}
+    },
+    {
+      "name": "contains-one",
+      "covers": "contains",
+      "schema": {"contains": {"type": "string"}},
+      "input": {"json": [1, "x"]},
+      "expected": {"valid": true}
+    },
+    {
+      "name": "contains-empty",
+      "covers": "contains refuses an empty array",
+      "schema": {"contains": {"type": "string"}},
+      "input": {"json": []},
+      "expected": {"valid": false, "pointer": ""}
+    },
+    {
+      "name": "min-items",
+      "covers": "minItems: at the array",
+      "schema": {"minItems": 1},
+      "input": {"json": []},
+      "expected": {"valid": false, "pointer": ""}
+    },
+    {
+      "name": "max-items",
+      "covers": "maxItems: at the array",
+      "schema": {"maxItems": 1},
+      "input": {"json": [1, 2]},
+      "expected": {"valid": false, "pointer": ""}
+    },
+    {
+      "name": "unique-items-first-repeat",
+      "covers": "uniqueItems: the first item equal to an earlier one",
+      "schema": {"uniqueItems": true},
+      "input": {"json": ["a", "b", "b", "a"]},
+      "expected": {"valid": false, "pointer": "/2"}
+    },
+    {
+      "name": "unique-items-numbers-by-value",
+      "covers": "uniqueItems: objects with equal numbers are equal",
+      "schema": {"uniqueItems": true},
+      "input": {"json": [{"a": 1}, {"a": 1.0}]},
+      "expected": {"valid": false, "pointer": "/1"}
+    },
+    {
+      "name": "unique-items-string-and-number",
+      "covers": "uniqueItems: a string is no number",
+      "schema": {"uniqueItems": true},
+      "input": {"json": ["1", 1]},
+      "expected": {"valid": true}
+    },
+    {
+      "name": "length-counts-code-points",
+      "covers": "maxLength counts one precomposed letter once",
+      "schema": {"maxLength": 1},
+      "input": {"json": "\u00e9"},
+      "expected": {"valid": true}
+    },
+    {
+      "name": "length-counts-combining-mark",
+      "covers": "maxLength counts a combining mark as its own code point",
+      "schema": {"maxLength": 1},
+      "input": {"json": "e\u0301"},
+      "expected": {"valid": false, "pointer": ""}
+    },
+    {
+      "name": "length-counts-supplementary-once",
+      "covers": "maxLength counts a code point outside the BMP once",
+      "schema": {"maxLength": 1},
+      "input": {"json": "\ud834\udd1e"},
+      "expected": {"valid": true}
+    },
+    {
+      "name": "min-length",
+      "covers": "minLength",
+      "schema": {"minLength": 2},
+      "input": {"json": "a"},
+      "expected": {"valid": false, "pointer": ""}
+    },
+    {
+      "name": "minimum",
+      "covers": "minimum",
+      "schema": {"minimum": 1},
+      "input": {"json": 0},
+      "expected": {"valid": false, "pointer": ""}
+    },
+    {
+      "name": "maximum-fraction",
+      "covers": "maximum with a fraction",
+      "schema": {"maximum": 1.5},
+      "input": {"json": 1.75},
+      "expected": {"valid": false, "pointer": ""}
+    },
+    {
+      "name": "exclusive-minimum",
+      "covers": "exclusiveMinimum",
+      "schema": {"exclusiveMinimum": 0},
+      "input": {"json": 0},
+      "expected": {"valid": false, "pointer": ""}
+    },
+    {
+      "name": "exclusive-maximum",
+      "covers": "exclusiveMaximum",
+      "schema": {"exclusiveMaximum": 1},
+      "input": {"json": 1},
+      "expected": {"valid": false, "pointer": ""}
+    },
+    {
+      "name": "exclusive-bounds-between",
+      "covers": "exclusiveMinimum and exclusiveMaximum",
+      "schema": {"exclusiveMinimum": 0, "exclusiveMaximum": 1},
+      "input": {"json": 0.5},
+      "expected": {"valid": true}
+    },
+    {
+      "name": "numbers-ignore-strings",
+      "covers": "number keywords apply only to numbers",
+      "schema": {"minimum": 1},
+      "input": {"json": "x"},
+      "expected": {"valid": true}
+    },
+    {
+      "name": "false-schema",
+      "covers": "a false schema refuses every instance",
+      "schema": false,
+      "input": {"json": 1},
+      "expected": {"valid": false, "pointer": ""}
+    },
+    {
+      "name": "true-schema",
+      "covers": "a true schema accepts every instance",
+      "schema": true,
+      "input": {"json": {"a": [1]}},
+      "expected": {"valid": true}
+    },
+    {
+      "name": "empty-schema",
+      "covers": "an empty schema accepts every instance",
+      "schema": {},
+      "input": {"json": null},
+      "expected": {"valid": true}
+    },
+    {
+      "name": "ref-with-sibling",
+      "covers": "$ref beside other keywords: both apply",
+      "schema": {"$defs": {"s": {"type": "string"}}, "$ref": "#/$defs/s", "maxLength": 1},
+      "input": {"json": "ab"},
+      "expected": {"valid": false, "pointer": ""}
+    },
+    {
+      "name": "ref-escaped-name",
+      "covers": "$ref to a definition whose name holds a slash",
+      "schema": {"$defs": {"a/b": {"type": "integer"}}, "$ref": "#/$defs/a~1b"},
+      "input": {"json": "x"},
+      "expected": {"valid": false, "pointer": ""}
+    },
+    {
+      "name": "ref-recursive-descending",
+      "covers": "$ref to the root, descending into the instance",
+      "schema": {"type": "object", "properties": {"next": {"$ref": "#"}, "v": {"type": "integer"}}},
+      "input": {"json": {"next": {"next": {"v": "x"}}}},
+      "expected": {"valid": false, "pointer": "/next/next/v"}
+    },
+    {
+      "name": "ref-recursive-arrays",
+      "covers": "$ref through items",
+      "schema": {"type": "array", "items": {"$ref": "#"}},
+      "input": {"json": [[[1]]]},
+      "expected": {"valid": false, "pointer": "/0/0/0"}
+    },
+    {
+      "name": "annotations-assert-nothing",
+      "covers": "annotations",
+      "schema": {"title": "t", "description": "d", "$comment": "c", "default": 5, "examples": ["x"], "deprecated": true, "$schema": "https://json-schema.org/draft/2020-12/schema"},
+      "input": {"json": "anything"},
+      "expected": {"valid": true}
+    },
+    {
+      "name": "order-ref-before-siblings",
+      "covers": "order: $ref before the keywords beside it",
+      "schema": {"$defs": {"i": {"required": ["a"]}}, "$ref": "#/$defs/i", "properties": {"b": {"type": "string"}}},
+      "input": {"json": {"b": 1}},
+      "expected": {"valid": false, "pointer": ""}
+    },
+    {
+      "name": "order-required-before-members",
+      "covers": "order: required before any member",
+      "schema": {"required": ["a"], "properties": {"b": {"type": "integer"}}},
+      "input": {"json": {"b": "x"}},
+      "expected": {"valid": false, "pointer": ""}
+    },
+    {
+      "name": "order-members-by-name",
+      "covers": "order: members by the UTF-8 bytes of their names",
+      "schema": {"additionalProperties": {"type": "integer"}},
+      "input": {"json": {"b": "x", "a": "y"}},
+      "expected": {"valid": false, "pointer": "/a"}
+    },
+    {
+      "name": "order-capitals-first",
+      "covers": "order: an upper-case name before a lower-case one",
+      "schema": {"additionalProperties": {"type": "integer"}},
+      "input": {"json": {"a": "y", "B": "x"}},
+      "expected": {"valid": false, "pointer": "/B"}
+    },
+    {
+      "name": "order-unique-before-items",
+      "covers": "order: uniqueItems before items",
+      "schema": {"uniqueItems": true, "items": {"type": "integer"}},
+      "input": {"json": ["x", "x"]},
+      "expected": {"valid": false, "pointer": "/1"}
+    },
+    {
+      "name": "order-combinations-before-members",
+      "covers": "order: allOf before the members",
+      "schema": {"allOf": [{"required": ["z"]}], "properties": {"a": {"type": "integer"}}},
+      "input": {"json": {"a": "x"}},
+      "expected": {"valid": false, "pointer": ""}
+    },
+    {
+      "name": "order-items-in-order",
+      "covers": "order: items in order",
+      "schema": {"items": {"type": "integer"}},
+      "input": {"json": ["x", "y"]},
+      "expected": {"valid": false, "pointer": "/0"}
+    }
+  ]
+}
