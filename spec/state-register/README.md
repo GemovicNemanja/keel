@@ -5,7 +5,9 @@ one state register: every piece of state it holds outside the person's files, ev
 program it changes, and everything it registers with the operating system, each with the decision
 record that chose it. Its shape is [`state-register.schema.json`](state-register.schema.json),
 format version 1; what each member means is in the schema's descriptions. The conventions runner's
-`state-register` verb checks a register and the code it covers (`tooling/README.md`).
+`state-register` verb checks a register and the code it covers (`tooling/README.md`). The register is
+optional: a product without one is not out of compliance, and its rule file's `state-register none`
+line says so.
 
 | File | What it is |
 |---|---|

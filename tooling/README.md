@@ -63,7 +63,7 @@ matches within one path part, `**` across parts and `?` one character. A list of
 | `single-home` | `<file> <pattern>...` | In the matching files, a fact the file's `<pattern><tab><home>` lines give one home, outside that home |
 | `decisions` | `<folder>` | A record `NNNN-<title>.md` without a row in the folder's `README.md`, and a row without a record |
 | `manifests` | `<folder>` | A fixture manifest `<folder><area>/fixtures/<name>.json` that the area's `README.md` does not name |
-| `state-register` | `<register> <decisions folder> <patterns file> <code pattern>...` | A register its schema refuses, and what the schema cannot say (`spec/state-register/README.md`): a name used twice, a class outside `allowedClasses`, a `where` at an undeclared place, a `record` that is not a decision record with an index row, a `spec` that does not exist, a writer that matches no file. In the code the patterns select: a tag naming no entry, a tag in a file its entry's `writers` do not match, and a line matching a pattern of the patterns file without a tag |
+| `state-register` | `<register> <decisions folder> <patterns file> <code pattern>...`, or `none` | With `none`, nothing: it notes that the repository keeps no register. Otherwise a register its schema refuses, and what the schema cannot say (`spec/state-register/README.md`): a name used twice, a class outside `allowedClasses`, a `where` at an undeclared place, a `record` that is not a decision record with an index row, a `spec` that does not exist, a writer that matches no file. In the code the patterns select: a tag naming no entry, a tag in a file its entry's `writers` do not match, and a line matching a pattern of the patterns file without a tag |
 | `rule-text` | `<file> <name>` | A `<file>` without exactly one block from `<!-- <name>: begin -->` to `<!-- <name>: end -->`, or whose block differs by any byte from `repo/rules/<name>.md` |
 | `check` | `<script>` | Whatever the repository's own executable check refuses; it runs from the root with the file list, NUL-separated, on standard input |
 
@@ -88,20 +88,22 @@ into its `AGENTS.md` and adds `rule-text AGENTS.md <name>` to its rule file, whi
 difference. A Keel release that changes a rule's text fails each repository's check until it copies
 the new block, in the pull request that vendors the release, under that repository's own gates.
 
-`file-over-app` is the rule that the person's files are complete without the app. A product that
-lists its state outside the files keeps a state register (`spec/state-register/`) and adds a
-`state-register` line to its rule file, with three inputs it supplies: its decisions folder, a
-patterns file, and the code to scan. The patterns file holds
-one Perl regular expression a line, `#` starting a comment line, each matching a call that creates
-persistent state in one of the product's languages: a preferences store, a database open, a keychain
-item, a support or caches folder, a shared container. Each such call carries a tag in a comment,
-`// state: <name>` (or after `#`, `--`, `/*` or `<!--`), on its own line or alone on the line above.
-Any comment that starts with `state:` is read as a tag.
+`file-over-app` is the rule that the person's files are complete without the app. A state register
+(`spec/state-register/`) is optional: a product without one writes `state-register none` in its rule
+file, which passes and says so in the output. A product that keeps one adds a `state-register` line
+naming it, with three inputs it supplies: its decisions folder, a patterns file, and the code to
+scan, and the line enforces all of it. The patterns file holds one Perl regular expression a line,
+`#` starting a comment line, each matching a call that creates persistent state in one of the
+product's languages: a preferences store, a database open, a keychain item, a support or caches
+folder, a shared container. Each such call carries a tag in a comment, `// state: <name>` (or after
+`#`, `--`, `/*` or `<!--`), on its own line or alone on the line above. Any comment that starts with
+`state:` is read as a tag.
 
 ## The invariant test
 
 The check sees only calls in the product's own code. Each product also writes one test, in its own
-language and test style, that reads the register, so a new entry fails the test until it has a case.
+language and test style, over every piece of state it keeps outside the files. A product with a
+register reads it in the test, so a new entry fails the test until it has a case.
 It runs against a disposable folder of the person's files and disposable local state (a temporary
 support folder, a stand-in for the keychain), never the real ones.
 
@@ -111,18 +113,19 @@ support folder, a stand-in for the keychain), never the real ones.
 2. **Inventory.** List everything the run left outside the person's files under the product's state
    roots (its support, caches and shared container folders, its defaults domain, the keychain items
    of its services in the stand-in, every file of another program it changed) and fail on anything
-   no register entry names. This catches state added through an API no pattern names.
-3. **Check every entry.** Starting from the recorded state, delete the state each entry names; an
+   the product has not classed (in its register, when it keeps one). This catches state added
+   through an API no pattern names.
+3. **Check every piece.** Starting from the recorded state, delete each piece; with a register, an
    entry without a case fails the test.
    - *rebuildable*: rebuild, then compare with the recorded observation; they are equal.
    - *disposable*: restart, then assert that no definition or value is lost, that nothing is looser
      (no new grant, nothing runs or applies that could not before), and that the loss is shown where
-     the entry's `onLoss` says.
-   - *authoritative*: delete it, and separately alter it where `altered` says detected; assert that
-     the product fails closed or shows the loss, and that nothing runs or reads as a success.
+     the product says (a register entry's `onLoss`).
+   - *authoritative*: delete it, and separately alter it where its alteration is detected; assert
+     that the product fails closed or shows the loss, and that nothing runs or reads as a success.
 4. **Files alone.** Copy only the person's files to fresh local state. Every definition and value
    reads as before, every trust decision is absent, and nothing is written into the copied files
    except what the format allows.
 5. **Uninstall.** Run the product's uninstall and its most destructive cleanup against the
    disposable folder. Every person's file is byte-identical afterwards, and in another program's file
-   only what the register's `elsewhere` entry names has changed.
+   only the entries the product added have changed (a register's `elsewhere` entry names them).

@@ -228,6 +228,11 @@ for my $rule (@$rules) {
   elsif ($verb eq "single-home") { $need->("<file> <pattern>...", 2) or next; $single = shift @args; $single_in = KeelTooling::selector(@args) }
   elsif ($verb eq "decisions") { $need->("<folder>/", 1) or next; $decisions = $args[0] =~ s{/?$}{/}r }
   elsif ($verb eq "manifests") { $need->("<folder>/", 1) or next; $manifests = $args[0] =~ s{/?$}{/}r }
+  elsif ($verb eq "state-register" && @args && $args[0] eq "none") {
+    # The shared rule makes a register optional: a product that keeps none says so here.
+    if (@args > 1) { refuse($where, "write state-register none alone, or state-register <register> <decisions folder> <patterns file> <code pattern>..."); next }
+    print STDERR "conventions: $where: note: this repository keeps no state register, which the shared file-over-app rule allows; the state-register check has nothing to enforce\n";
+  }
   elsif ($verb eq "state-register") {
     $need->("<register> <decisions folder> <patterns file> <code pattern>...", 4) or next;
     my ($register, $records, $patterns) = splice @args, 0, 3;
