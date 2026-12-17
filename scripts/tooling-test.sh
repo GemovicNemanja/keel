@@ -166,6 +166,8 @@ cmp -s "$WORK/vendored" "$WORK/listed" || fail "SHA256SUMS lists every vendored 
 cmp -s "$SRC/tooling/repo/conventions.sh" scripts/keel/repo/conventions.sh || fail "the vendored runner is the release's"
 [ -x scripts/keel/public/export.sh ] || fail "a vendored script keeps its mode"
 expect_pass "a vendored copy verifies" -- scripts/keel/sync.sh --verify
+expect_refusal "a vendored copy with an edited file" "scripts/keel/repo/gh.sh differs from the vendored copy" -- \
+  sh -c 'echo "# edited" >> scripts/keel/repo/gh.sh && scripts/keel/sync.sh --verify'
 expect_refusal "vendoring into the Keel clone" "the root is the Keel clone itself" -- "$KEEL/tooling/sync.sh" 0.1.0 "$KEEL"
 expect_refusal "a lightweight tag" "no annotated tag v0.2.0" -- "$KEEL/tooling/sync.sh" 0.2.0 "$APP"
 expect_refusal "an unknown version" "no annotated tag v9.9.9" -- "$KEEL/tooling/sync.sh" 9.9.9 "$APP"
@@ -324,6 +326,14 @@ expect_pass "a pull request into the protected branch" -- pr "feat: add more" "$
 expect_refusal "a pull request into another branch" "pull requests go into main, not dev" -- pr "feat: add more" "$BODY" feat/topic dev
 expect_refusal "a body without its sections" "needs a '## Test plan' section" -- pr "feat: add more" $'## Summary\n\n## Why\n' feat/topic main
 expect_pass "a dependabot pull request without the sections" -- pr "chore: bump it" "Bumps it." dependabot/actions/x main
+git checkout --quiet -b feat/bad-subject
+echo "bad" >> docs/other.txt
+commit "Add it."
+BAD_SHA="$(git rev-parse HEAD)"
+git checkout --quiet main
+expect_refusal "a commit subject in the pull request" "'Add it.': write <type>(<optional-scope>): <summary>" -- \
+  env PR_TITLE="feat: add it" PR_BODY="$BODY" HEAD_REF=feat/bad-subject BASE_REF=main BASE_SHA="$BASE_SHA" HEAD_SHA="$BAD_SHA" \
+  scripts/keel/repo/conventions.sh pr
 write_product dev
 expect_pass "a topic branch into the integration branch" -- pr "feat: add more" "$BODY" feat/topic dev
 expect_refusal "a topic branch into the protected branch" "only dev may be merged into main" -- pr "feat: add more" "$BODY" feat/topic main
@@ -366,6 +376,15 @@ expect_refusal "a gated merge without sign-off" "needs the owner's sign-off" -- 
   env FAKE_PR="$(pr_view main fix/merged needs-signoff)" scripts/keel/repo/merge-pr.sh 7
 expect_refusal "a merge with a failing check" "check 'linux' is fail" -- \
   env FAKE_PR="$(pr_view main fix/merged)" FAKE_CHECKS=$'fail\tlinux' scripts/keel/repo/merge-pr.sh 7
+pr_raw() { printf '%s\t%s\tmain\tfix/merged\t%s\t%s\t' "$1" "$2" "$(git rev-parse main)" "$3"; }
+expect_refusal "a closed pull request" "pull request #7 is CLOSED" -- env FAKE_PR="$(pr_raw CLOSED false CLEAN)" scripts/keel/repo/merge-pr.sh 7
+expect_refusal "a draft" "pull request #7 is a draft" -- env FAKE_PR="$(pr_raw OPEN true CLEAN)" scripts/keel/repo/merge-pr.sh 7
+expect_refusal "a pull request GitHub can't merge" "is not mergeable (DIRTY)" -- \
+  env FAKE_PR="$(pr_raw OPEN false DIRTY)" scripts/keel/repo/merge-pr.sh 7
+expect_refusal "a pull request without checks" "pull request #7 has no checks" -- \
+  env FAKE_PR="$(pr_view main fix/merged)" FAKE_CHECKS="" scripts/keel/repo/merge-pr.sh 7
+expect_refusal "a pull request whose checks were all skipped" "no check of pull request #7 passed" -- \
+  env FAKE_PR="$(pr_view main fix/merged)" FAKE_CHECKS=$'skipping\tlinux' scripts/keel/repo/merge-pr.sh 7
 expect_pass "a merge deletes its topic branch" "deleted origin/fix/merged" -- env FAKE_PR="$(pr_view main fix/merged)" scripts/keel/repo/merge-pr.sh 7
 cases=$((cases + 1))
 grep -q "pr merge 7 --merge --match-head-commit $(git rev-parse main)" "$FAKE_LOG" || fail "the merge is a merge commit pinned to the checked head"
@@ -373,6 +392,10 @@ write_product dev
 git push --quiet origin main:refs/heads/dev
 expect_refusal "a topic branch merged into the protected branch" "only dev goes there" -- \
   env FAKE_PR="$(pr_view main feat/topic)" scripts/keel/repo/merge-pr.sh 8
+expect_refusal "the protected branch merged into the integration branch" "merges main into dev" -- \
+  env FAKE_PR="$(pr_view dev main)" scripts/keel/repo/merge-pr.sh 8
+expect_refusal "a merge into a third branch" "targets next, not dev or main" -- \
+  env FAKE_PR="$(pr_view next feat/topic)" scripts/keel/repo/merge-pr.sh 8
 expect_pass "a promotion keeps the integration branch" -- env FAKE_PR="$(pr_view main dev)" scripts/keel/repo/merge-pr.sh 8
 cases=$((cases + 1))
 git ls-remote --exit-code origin refs/heads/dev >/dev/null || fail "the integration branch stays after its promotion"
@@ -567,6 +590,9 @@ expect_pass "the secret scan of a clean tree" "may be published" -- scripts/keel
 expect_refusal "publishing without a version" "give --version" -- scripts/keel/public/publish.sh
 expect_refusal "publishing to the origin" "the remote is this repository's own origin" -- \
   scripts/keel/public/publish.sh --version 1.0.0 --remote "$WORK/origin.git"
+perl -0pi -e 's/,\s*"author"[^}]*\}//' example.keel.json
+expect_refusal "publishing without an author" "names no public.author" -- scripts/keel/public/publish.sh --version 1.0.0
+write_product
 expect_pass "a publish without --push commits in a clone" "nothing was pushed" -- scripts/keel/public/publish.sh --version 1.0.0
 cases=$((cases + 1))
 [ -z "$(git --git-dir="$MIRROR" for-each-ref)" ] || fail "a publish without --push leaves the mirror alone"
