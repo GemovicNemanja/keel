@@ -1,0 +1,14 @@
+# The secret scan check.sh --secrets runs over a tree it is about to publish, when the product file
+# names no configuration of its own: gitleaks's own rules, with the fake credentials that tests and
+# fixtures hold on purpose set aside by path. A real secret has no business in either place, so a
+# test or fixture that needs one uses a fake value. A repository whose tests hold fake values
+# elsewhere names its own configuration (public.gitleaks), which may extend this one.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "The fake credentials of tests and fixtures"
+paths = [
+  '''(^|/)fixtures/''',
+  '''(^|/)[Tt]ests/''',
+]
