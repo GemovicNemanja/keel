@@ -7,8 +7,6 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
 
 ## Unreleased
 
-No release has been tagged.
-
 ### Added
 
 - `KeelDesignConfig` (macOS 15, Linux): `DesignConfiguration` reads a design configuration file
@@ -19,6 +17,11 @@ No release has been tagged.
   default's. `ResolvedDesign.tokens(_:)` gives one appearance's `DesignTokens`, typed and named after their key
   paths (`color`, `data`, `type`, `space`, `radius`, `shadow`, `glass`), with `DesignColor` (its canonical `hex`),
   `DesignShadow`, `DataHue` and `GlassSurface`. It passes every case in `spec/design/fixtures/`.
+
+## 0.1.0 - 2026-12-17
+
+### Added
+
 - `KeelJSONSchema` (macOS 15, Linux): `JSON` reads a JSON document (`init(parsing:)`, nesting at most 128
   deep) and is `Codable`; `JSONSchema` checks a schema of the subset in `spec/jsonschema/README.md` once,
   refusing an unknown keyword, a value of the wrong shape, a pattern that does not compile, a `$ref` that
