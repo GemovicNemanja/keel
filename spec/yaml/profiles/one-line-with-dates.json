@@ -2,7 +2,7 @@
   "$schema": "../profile.schema.json",
   "formatVersion": 1,
   "name": "one-line-with-dates",
-  "description": "Every construct on one line and every value explicit: no null, no multi-line flow collections, no multi-line plain or quoted scalars, no folded scalars and no keep chomping; plain dates and date-times read as strings; a colon inside a flow collection's plain scalar refused; a leading byte-order mark skipped; each kind of refusal reported under its own error kind.",
+  "description": "Every construct on one line and every value explicit: no null, no multi-line flow collections, no multi-line plain or quoted scalars, no folded scalars, no keep chomping and no exponents; plain dates and date-times read as strings; a colon inside a flow collection's plain scalar refused; a leading byte-order mark skipped; each kind of refusal reported under its own error kind.",
   "rules": {
     "byte-order-mark": "skip",
     "null": "refuse",
