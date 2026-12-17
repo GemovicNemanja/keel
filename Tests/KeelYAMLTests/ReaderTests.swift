@@ -143,12 +143,17 @@ import Testing
     ("a: |+\n\n\n", "\n\n"), ("a: |\n\n\n", ""),
     ("a: |\n  x\n    \n  y\n", "x\n  \ny\n"), ("a: >\n  x\n    \n  y\n", "x\n  \ny\n"),
     ("a: |\n  x\n  \n  y\n", "x\n\ny\n"), ("a: >\n  x\n  \n  y\n", "x\ny\n"),
-    ("a: |\n  x\n \t\n  y\n", "x\n\ny\n"), ("a: |-\n  x\n    \n", "x\n  "),
+    ("a: |\n  x\n \t\n", "x\n"), ("a: |-\n  x\n    \n", "x\n  "),
     ("a: |+\n  x\n   \n\n", "x\n \n\n"),
   ])
   func blockScalarEdges(text: String, value: String) throws {
     let string = try Self.string(text)
     #expect(string == value)
+  }
+
+  @Test func aTabShortOfTheIndentationEndsTheBlockScalar() throws {
+    let error = try Self.failure("a: |\n  x\n \t\n  y\n")
+    #expect(error?.kind == .syntax)
   }
 
   @Test func aLineOfSpacesPastTheIndentationEndsTheBlockScalarSpan() throws {
