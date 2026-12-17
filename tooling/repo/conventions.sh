@@ -439,7 +439,7 @@ for my $num (sort keys %index_links) {
   refuse($index_links{$num}, "the index names record $num, which has no file") unless $decision_files{$num};
 }
 
-# The state register (tooling/README.md, The state register): its shape, then what the schema cannot
+# The state register (spec/state-register/README.md): its shape, then what the schema cannot
 # say, then every call-site tag and every line that creates persistent state in the code it covers.
 my $TAG = qr{(?://+|#+|--|/\*+|<!--)\s*state:\s*(.*?)\s*(?:\*+/|-->)?\s*$};
 for my $r (@registers) {
