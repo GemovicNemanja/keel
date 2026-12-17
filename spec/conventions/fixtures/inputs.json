@@ -1,0 +1,169 @@
+{
+  "$schema": "../fixtures.schema.json",
+  "formatVersion": 1,
+  "description": "Building a case's input bytes from the text, file, base and generate forms, and the inputs a loader refuses (README.md, Input cases).",
+  "cases": [
+    {
+      "name": "text-utf8",
+      "covers": "text is the string's UTF-8 bytes, a NUL and non-ASCII letters included",
+      "input": { "text": "café\u0000\n" },
+      "expected": { "text": "café\u0000\n" }
+    },
+    {
+      "name": "text-empty",
+      "covers": "an empty text is no bytes",
+      "input": { "text": "" },
+      "expected": { "text": "" }
+    },
+    {
+      "name": "file-as-stored",
+      "covers": "a stored file keeps its byte-order mark, its CRLF and its missing final newline",
+      "input": { "file": "files/as-stored.txt" },
+      "expected": { "text": "﻿one\r\ntwo" }
+    },
+    {
+      "name": "file-not-utf8",
+      "covers": "a stored file is read as bytes, whatever they are",
+      "input": { "file": "files/not-utf8.bin" },
+      "expected": { "length": 4, "sha256": "6e153708ea1302ccc480999bda6939c7aef6dd60531b7acfff00e81bde4986ab" }
+    },
+    {
+      "name": "base-edits-in-order",
+      "covers": "each edit applies to the text the edit before it left",
+      "input": {
+        "base": "files/base.txt",
+        "edits": [{ "replace": "alpha: one", "with": "alpha: two" }, { "replace": "alpha: two", "with": "alpha: 2" }]
+      },
+      "expected": { "text": "alpha: 2\nbeta: two\n" }
+    },
+    {
+      "name": "base-edit-removes",
+      "covers": "an edit may replace text with nothing",
+      "input": { "base": "files/base.txt", "edits": [{ "replace": "beta: two\n", "with": "" }] },
+      "expected": { "text": "alpha: one\n" }
+    },
+    {
+      "name": "edit-not-found",
+      "covers": "an edit whose replace does not occur is refused",
+      "input": { "base": "files/base.txt", "edits": [{ "replace": "gamma", "with": "delta" }] },
+      "expected": { "refused": true }
+    },
+    {
+      "name": "edit-occurs-twice",
+      "covers": "an edit whose replace occurs more than once is refused, never applied to one of them",
+      "input": { "base": "files/base.txt", "edits": [{ "replace": "a: ", "with": "a = " }] },
+      "expected": { "refused": true }
+    },
+    {
+      "name": "edit-on-bytes-not-utf8",
+      "covers": "an edit applies to text, so a base that is not UTF-8 is refused",
+      "input": { "base": "files/not-utf8.bin", "edits": [{ "replace": "A", "with": "B" }] },
+      "expected": { "refused": true }
+    },
+    {
+      "name": "stored-file-missing",
+      "covers": "a stored file that does not exist is refused",
+      "input": { "file": "files/missing.txt" },
+      "expected": { "refused": true }
+    },
+    {
+      "name": "generate-exact",
+      "covers": "prefix, then the repeat, then suffix, exactly length bytes",
+      "input": {
+        "generate": {
+          "prefix": { "text": "a" },
+          "repeat": "b",
+          "suffix": { "text": "c" },
+          "length": 3,
+          "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        }
+      },
+      "expected": { "text": "abc" }
+    },
+    {
+      "name": "generate-cut",
+      "covers": "the last copy of the repeat is cut so the input is exactly length bytes",
+      "input": {
+        "generate": {
+          "prefix": { "text": "a" },
+          "repeat": "xyz",
+          "suffix": { "text": "c" },
+          "length": 7,
+          "sha256": "97bd4398b7d2eeb69b91ade37eeb3c74fac53a832673858f9a472b96e24de611"
+        }
+      },
+      "expected": { "text": "axyzxyc" }
+    },
+    {
+      "name": "generate-repeat-only",
+      "covers": "prefix and suffix are optional",
+      "input": {
+        "generate": { "repeat": "ab", "length": 5, "sha256": "f9b8d87e305fcf0125d889e2e40ea64b446b4c09d9459358c7d64a4a2fefcabe" }
+      },
+      "expected": { "text": "ababa" }
+    },
+    {
+      "name": "generate-empty",
+      "covers": "a length of zero is no bytes",
+      "input": {
+        "generate": { "repeat": "x", "length": 0, "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" }
+      },
+      "expected": { "text": "" }
+    },
+    {
+      "name": "generate-file-prefix",
+      "covers": "a prefix may be a stored file",
+      "input": {
+        "generate": {
+          "prefix": { "file": "files/tail.txt" },
+          "repeat": "-",
+          "length": 8,
+          "sha256": "375ffa74fccc111cd2797c130d0fcb463de695ebecf733ea5ca6a8a8399f1520"
+        }
+      },
+      "expected": { "text": "end\n----" }
+    },
+    {
+      "name": "generate-large",
+      "covers": "an input larger than a stored file may be, with an edited suffix",
+      "input": {
+        "generate": {
+          "prefix": { "text": "items:\n" },
+          "repeat": "- x\n",
+          "suffix": { "base": "files/tail.txt", "edits": [{ "replace": "end", "with": "stop" }] },
+          "length": 70000,
+          "sha256": "dde0fa5c10e4843ecbb4f5342a16bda1ef79201b0ab78e4aa461b9a61ab87b55"
+        }
+      },
+      "expected": { "length": 70000, "sha256": "dde0fa5c10e4843ecbb4f5342a16bda1ef79201b0ab78e4aa461b9a61ab87b55" }
+    },
+    {
+      "name": "generate-digest-mismatch",
+      "covers": "a generated input whose bytes do not hash to its sha256 is refused",
+      "input": {
+        "generate": {
+          "prefix": { "text": "a" },
+          "repeat": "b",
+          "suffix": { "text": "c" },
+          "length": 3,
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "expected": { "refused": true }
+    },
+    {
+      "name": "generate-shorter-than-parts",
+      "covers": "a length below the prefix and suffix together is refused",
+      "input": {
+        "generate": {
+          "prefix": { "text": "abc" },
+          "repeat": "b",
+          "suffix": { "text": "c" },
+          "length": 2,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "expected": { "refused": true }
+    }
+  ]
+}

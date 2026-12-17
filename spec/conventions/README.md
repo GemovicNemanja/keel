@@ -11,7 +11,7 @@ The shapes every consumer's contracts share: fixture manifests, diagnostics and 
 | [`surface.schema.json`](surface.schema.json) | An MCP tool surface: each tool and the operation behind it, and the operations kept off it. |
 | [`error-registry.schema.json`](error-registry.schema.json) | A registry of the error codes a surface returns. |
 | [`crash-points.schema.json`](crash-points.schema.json) | The points at which a process may be killed, and what recovery guarantees at each. |
-| `fixtures/` | Schema samples, valid and invalid, for every schema here (Schema samples, below). |
+| `fixtures/` | Schema samples, valid and invalid, for every schema here (Schema samples, below), and the input cases (Input cases, below) with the stored files under `fixtures/files/` they read. |
 
 Every file these schemas describe carries `formatVersion`, which this document defines as `1`; a diagnostic is not a file and travels inside one. The `spec/README.md` rules on versioning apply.
 
@@ -25,6 +25,16 @@ An area's fixtures are manifests that validate against `fixtures.schema.json`, o
 - **Store small, generate large.** A stored file is at most 64 KiB; a larger input is generated.
 - **Versions.** A case records its format version the way real data does, so cases for every version a consumer accepts sit side by side.
 - **Harmless and fake.** No real names, paths, secrets or personal data, in inputs or outcomes.
+
+## Input cases
+
+`fixtures/inputs.json` is the conformance corpus for a loader: how it builds a case's input bytes from the `text`, `file`, `base` and `generate` forms, and which inputs it refuses. Keel's `KeelFixtures` passes it; a loader in another language runs it too. Each case's `expected` is exactly one of:
+
+- `{ "text": <string> }`: the bytes are that string's UTF-8 bytes.
+- `{ "length": <integer>, "sha256": <hex> }`: the bytes number `length` and hash to that lowercase SHA-256, for bytes that are long or not UTF-8.
+- `{ "refused": true }`: the loader refuses the input and names the case, since the manifest is wrong.
+
+The `json` form has no cases here: its bytes are the loader's own serialization of the value, which a test about content compares as a value.
 
 ## Schema samples
 
