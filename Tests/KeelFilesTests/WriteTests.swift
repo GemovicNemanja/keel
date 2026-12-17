@@ -289,7 +289,7 @@ import Testing
     #expect(try scratch.names("root") == [])
   }
 
-  @Test(arguments: [ENOTSUP, EOPNOTSUPP, ENOSYS])
+  @Test(arguments: [ENOTSUP, EOPNOTSUPP, ENOSYS, EPERM])
   func aVolumeWithoutHardLinksGetsTheRename(_ code: Int32) throws {
     let scratch = try Scratch()
     var points: [CrashPoint] = []
