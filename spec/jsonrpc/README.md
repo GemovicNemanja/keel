@@ -19,7 +19,7 @@ How an MCP server on standard input and output reads messages, answers them in b
 - **One at a time.** The server handles lines in the order they arrive, and writes every answer to a line before it handles the next. Each message it writes is one line of compact JSON ended by an LF. Standard output carries nothing else; a server's logs go to standard error.
 - **End of input.** When standard input ends, the server handles a last line that has no LF like any other, writes its answers, and stops with exit status 0, having answered every request it read.
 - **A closed output.** When a write fails because the client closed its end, the server stops at once with exit status 0 and handles nothing more.
-- **Read failures.** When reading standard input fails for any other reason than an interrupted call, the server stops with an exit status other than 0.
+- **Other failures.** When reading standard input fails for any other reason than an interrupted call, or writing standard output fails for any other reason than a closed output, the server stops with an exit status other than 0.
 
 ## Messages
 
