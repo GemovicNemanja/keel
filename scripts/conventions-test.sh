@@ -18,6 +18,15 @@ mkdir -p "$REPO"
   | (cd "$SRC" && perl -0ne 'chomp; print "$_\0" if -e || -l') \
   | (cd "$SRC" && tar -cf - --null -T -) | (cd "$REPO" && tar -xf -)
 cd "$REPO"
+# The pre-commit hook runs this test with GIT_DIR, GIT_INDEX_FILE and the like pointing at the
+# repository being committed, where `git init` and `git config` below would rewrite its
+# configuration and index. Every git command here acts on the copy only: those variables go, and
+# the test stops before writing anything while git still sees a repository around the copy.
+unset $(git rev-parse --local-env-vars)
+if git rev-parse --git-dir >/dev/null 2>&1; then
+  echo "conventions-test: FAIL git sees a repository around the throwaway copy; refusing to write to it" >&2
+  exit 1
+fi
 git init --quiet -b main
 git config user.name "Conventions Test"
 git config user.email "test@example.invalid"
@@ -169,8 +178,10 @@ plant "large file" "larger than 512 KB" \
   sh -c 'head -c 600000 /dev/zero | tr "\0" "a" > docs/big.txt'
 plant "decision without index row" "has no row in the spec/decisions/README.md index" \
   sh -c 'mkdir -p spec/decisions && printf "# Decisions\n" > spec/decisions/README.md && printf "# 0001 A title\n" > spec/decisions/0001-a-title.md'
+# The index check matches rows to records by number, so the planted row names a number no record
+# in the copied tree takes.
 plant "index row without decision" "which has no file" \
-  sh -c 'mkdir -p spec/decisions && printf "# Decisions\n\n| [0002](0002-gone.md) | Gone |\n" > spec/decisions/README.md'
+  sh -c 'mkdir -p spec/decisions && printf "# Decisions\n\n| [9999](9999-gone.md) | Gone |\n" > spec/decisions/README.md'
 plant "fixture manifest not listed" "is not listed in spec/sample/README.md" \
   sh -c 'mkdir -p spec/sample/fixtures && echo "# Sample" > spec/sample/README.md && echo "{}" > spec/sample/fixtures/cases.json'
 plant "product name in Swift" "a product name" \
