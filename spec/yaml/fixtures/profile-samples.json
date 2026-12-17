@@ -1,0 +1,142 @@
+{
+  "$schema": "../../conventions/fixtures.schema.json",
+  "formatVersion": 1,
+  "description": "Schema samples of a profile: every switch set to one of its options, and nothing else.",
+  "schema": "../profile.schema.json",
+  "cases": [
+    {
+      "name": "every-switch-set",
+      "covers": "a profile that sets every switch",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "name": "every-construct",
+          "description": "Accepts every switchable construct.",
+          "rules": {
+            "byte-order-mark": "skip",
+            "null": "accept",
+            "exponents": "accept",
+            "plain-dates": "accept",
+            "flow-plain-colon": "accept",
+            "multi-line-flow": "accept",
+            "multi-line-scalars": "accept",
+            "folded-scalars": "accept",
+            "keep-chomping": "accept",
+            "error-kinds": "split"
+          }
+        }
+      },
+      "expected": {
+        "valid": true
+      }
+    },
+    {
+      "name": "switch-missing",
+      "covers": "a profile must set every switch",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "name": "every-construct",
+          "description": "Accepts every switchable construct.",
+          "rules": {
+            "byte-order-mark": "skip",
+            "exponents": "accept",
+            "plain-dates": "accept",
+            "flow-plain-colon": "accept",
+            "multi-line-flow": "accept",
+            "multi-line-scalars": "accept",
+            "folded-scalars": "accept",
+            "keep-chomping": "accept",
+            "error-kinds": "split"
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "pointer": "/rules"
+      }
+    },
+    {
+      "name": "unknown-option",
+      "covers": "each switch takes only its own options",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "name": "every-construct",
+          "description": "Accepts every switchable construct.",
+          "rules": {
+            "byte-order-mark": "skip",
+            "null": "warn",
+            "exponents": "accept",
+            "plain-dates": "accept",
+            "flow-plain-colon": "accept",
+            "multi-line-flow": "accept",
+            "multi-line-scalars": "accept",
+            "folded-scalars": "accept",
+            "keep-chomping": "accept",
+            "error-kinds": "split"
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "pointer": "/rules/null"
+      }
+    },
+    {
+      "name": "unknown-switch",
+      "covers": "a profile names no switch the rule table lacks",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "name": "every-construct",
+          "description": "Accepts every switchable construct.",
+          "rules": {
+            "byte-order-mark": "skip",
+            "null": "accept",
+            "exponents": "accept",
+            "plain-dates": "accept",
+            "flow-plain-colon": "accept",
+            "multi-line-flow": "accept",
+            "multi-line-scalars": "accept",
+            "folded-scalars": "accept",
+            "keep-chomping": "accept",
+            "error-kinds": "split",
+            "anchors": "accept"
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "pointer": "/rules/anchors"
+      }
+    },
+    {
+      "name": "name-not-lowercase-words",
+      "covers": "a profile name is lowercase words joined by hyphens",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "name": "Every Construct",
+          "description": "Accepts every switchable construct.",
+          "rules": {
+            "byte-order-mark": "skip",
+            "null": "accept",
+            "exponents": "accept",
+            "plain-dates": "accept",
+            "flow-plain-colon": "accept",
+            "multi-line-flow": "accept",
+            "multi-line-scalars": "accept",
+            "folded-scalars": "accept",
+            "keep-chomping": "accept",
+            "error-kinds": "split"
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "pointer": "/name"
+      }
+    }
+  ]
+}
