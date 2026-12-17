@@ -59,6 +59,13 @@
       "expected": {"schema": {"properties": {"p": {"$ref": "#/$defs/id"}, "q": {"$ref": "#/$defs/id"}}, "$defs": {"id": {"type": "string", "minLength": 1}}}}
     },
     {
+      "name": "same-content-beside-a-different-one",
+      "covers": "when one definition of a name differs, those with the same content are not one either",
+      "documents": {"r.schema.json": {"properties": {"p": {"$ref": "x.schema.json#/$defs/id"}, "q": {"$ref": "y.schema.json#/$defs/id"}, "s": {"$ref": "z.schema.json#/$defs/id"}}}, "x.schema.json": {"$defs": {"id": {"type": "string"}}}, "y.schema.json": {"$defs": {"id": {"type": "string"}}}, "z.schema.json": {"$defs": {"id": {"type": "integer"}}}},
+      "root": "r.schema.json",
+      "expected": {"schema": {"properties": {"p": {"$ref": "#/$defs/id"}, "q": {"$ref": "#/$defs/y_id"}, "s": {"$ref": "#/$defs/z_id"}}, "$defs": {"id": {"type": "string"}, "y_id": {"type": "string"}, "z_id": {"type": "integer"}}}}
+    },
+    {
       "name": "same-text-with-references-is-two",
       "covers": "the same text holding a reference that names different definitions stays two",
       "documents": {"r.schema.json": {"properties": {"a": {"$ref": "x.schema.json#/$defs/v"}, "b": {"$ref": "y.schema.json#/$defs/v"}}}, "x.schema.json": {"$defs": {"v": {"items": {"$ref": "#/$defs/w"}}, "w": {"type": "string"}}}, "y.schema.json": {"$defs": {"v": {"items": {"$ref": "#/$defs/w"}}, "w": {"type": "integer"}}}},
