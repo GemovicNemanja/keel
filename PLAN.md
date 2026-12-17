@@ -61,7 +61,7 @@ Keel is the shared base of the owner's Mac apps: a public repository of Swift pa
 
 ### 2.1 The packages
 
-One SwiftPM package at the repository root (`Package.swift`, tools version 6.0, Swift 6 language mode with strict concurrency, `platforms: [.macOS(.v15)]`), with **one library product per target**. A consumer builds only the products it names. Keel has no third-party dependency, so a consumer inherits none (if the MCP SDK decision picks the official MCP Swift SDK, that becomes the one exception, §8.2).
+One SwiftPM package at the repository root (`Package.swift`, tools version 6.0, Swift 6 language mode with strict concurrency, `platforms: [.macOS(.v15)]`), with **one library product per target**. A consumer builds only the products it names. Keel has no third-party dependency, so a consumer inherits none; record 0008 keeps the official MCP Swift SDK out of the package graph and uses it only as a test client.
 
 Origins follow the reuse study behind Keel, kept with the first consumer's planning: **Copy** (existing Swift; names and constants change, logic does not), **Port** (an existing Rust implementation's design and test cases rewritten in Swift), **New**. The file-for-file notes for each Copy and Port are kept in the first consumer's plan. Sizes are estimates of Swift source lines; the tickets confirm them in `scripts/budgets.tsv`.
 
@@ -269,7 +269,7 @@ A consumer with a Rust core runs the YAML, JSON-RPC, JSON Schema and host suites
 | K9 | `KeelWatch`: FSEvents stream, flag table, debounce, lost-event rescan, periodic stat check, wake hook | K8 | Public API | The first consumer's index and watcher | The flag-table and debounce cases pass with a stand-in stream; the `MacOS…` suite sees a write, a rename and a dropped-events rescan in a temporary folder |
 | K10 | `KeelSettings`: catalogue model, combine rules, comment-preserving line edits | K4 K6 | Public API | The first consumer's settings | Every combine rule has cases; a write-back keeps every other byte, comments included, across the origin's write-back cases |
 | K11 | `KeelJSONSchema` and `KeelText`, with `spec/jsonschema/` | K4 | Public API | The first consumer's schema operations and MCP server | Every validator case reports its pointer; bundled schemas have no `$defs` collision; the escaper's fixtures neutralise every control, format and bidirectional character; the diff stays within its bound |
-| K12 | `KeelMCP` (1): `spec/jsonrpc/` and the transport: stdio loop, both eras, faults, `ping`, negotiation, call-before-initialize | K11, the MCP SDK decision (§8.2) | Public API | The first consumer's MCP server and CLI | Every transcript of both eras passes; EOF and a broken pipe exit 0; logs reach stderr only; startup within the first consumer's budget, stated in the pull request; independent review |
+| K12 | `KeelMCP` (1): `spec/jsonrpc/` and the transport: stdio loop, both eras, faults, `ping`, negotiation, call-before-initialize | K11, the MCP SDK decision (record 0008) | Public API | The first consumer's MCP server and CLI | Every transcript of both eras passes; EOF and a broken pipe exit 0; logs reach stderr only; startup within the first consumer's budget, stated in the pull request; independent review |
 | K13 | `KeelMCP` (2): registry-driven `tools/list` with annotations and cursors, validation before dispatch, `structuredContent` mirroring, guidance assembly with caps | K12 | Public API | The first consumer's MCP tools and guidance | The tool and guidance transcripts pass with a test registry; an over-cap section fails its bound test; independent review |
 
 **App packages** (ready before the first consumer's interface work)
@@ -361,7 +361,7 @@ Decision record 0001 states them in Keel's own words; later records refine or su
 
 ### 8.2 Open questions
 
-1. **`KeelMCP` or the official MCP Swift SDK.** A spike in the first consumer compares a hand-rolled server with the SDK; its result becomes a Keel decision record before K12. The default is `KeelMCP`. If the SDK wins, `KeelMCP` keeps validation, bundling and guidance and wraps the SDK, and the SDK becomes Keel's one dependency.
+1. **`KeelMCP` or the official MCP Swift SDK.** Closed by record 0008 ([`spec/decisions/0008-mcp-hand-rolled.md`](spec/decisions/0008-mcp-hand-rolled.md)): the comparison in the first consumer kept the default. `KeelMCP` is hand-rolled with no third-party dependency, and the SDK is only a test client, from a package outside Keel's own.
 2. **The host walk.** Whether Claude Code keeps a direct edit of its configuration file is confirmed by the owner's host walk in the first consumer; its finding is recorded in `spec/hosts/clients.md` and a decision record before K18.
 3. **The release trial.** Developer ID signing, notarization and a signed tag served from a disposable repository are tried in the first consumer; the result becomes a decision record before K19.
 4. **Packaging the corpora for SwiftPM.** Closed by record 0007 ([`spec/decisions/0007-corpora-from-the-checkout.md`](spec/decisions/0007-corpora-from-the-checkout.md)): `KeelFixtures` reads `spec/` from the pinned checkout, found from its own source location, and copies nothing.
