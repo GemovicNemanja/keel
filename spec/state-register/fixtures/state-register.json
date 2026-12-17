@@ -1,0 +1,417 @@
+{
+  "$schema": "../../conventions/fixtures.schema.json",
+  "formatVersion": 1,
+  "description": "State registers: the allowed classes, the places, entries of each class, and edits elsewhere and in the system.",
+  "schema": "../state-register.schema.json",
+  "cases": [
+    {
+      "name": "rebuildable-and-disposable",
+      "covers": "a register that allows two classes, with an entry of each",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "allowedClasses": ["rebuildable", "disposable"],
+          "places": { "support": "The app's folder in Application Support" },
+          "entries": [
+            {
+              "name": "index",
+              "where": "<support>/index/<folder-key>/index-v*.sqlite",
+              "class": "rebuildable",
+              "reason": ["cache"],
+              "altered": "rebuilt",
+              "onLoss": "Rebuilt from the files by the next scan",
+              "record": "spec/decisions/0002-files-hold-the-truth.md",
+              "writers": ["Sources/Store/Index/"]
+            },
+            {
+              "name": "window layout",
+              "where": "<support>/layout.json",
+              "class": "disposable",
+              "reason": ["bookkeeping"],
+              "altered": "not detected: spec/threat-model.md section 2",
+              "onLoss": "Windows open at their default size",
+              "record": "spec/decisions/0003-local-state.md",
+              "writers": []
+            }
+          ]
+        }
+      },
+      "expected": { "valid": true }
+    },
+    {
+      "name": "every-member",
+      "covers": "an authoritative entry with a spec, an edit elsewhere and a system registration",
+      "input": {
+        "json": {
+          "$schema": "../state-register.schema.json",
+          "formatVersion": 1,
+          "allowedClasses": ["rebuildable", "disposable", "authoritative"],
+          "places": {
+            "support": "The app's folder in Application Support",
+            "home": "The person's home folder"
+          },
+          "entries": [
+            {
+              "name": "approvals",
+              "where": "<support>/approvals.db",
+              "class": "authoritative",
+              "reason": ["trust", "history"],
+              "altered": "detected: the app stops running anything and says why",
+              "onLoss": "Nothing runs until the person approves it again; the lost history is shown as lost",
+              "record": "spec/decisions/0004-approvals.md",
+              "spec": "spec/storage/approvals.md",
+              "writers": ["Sources/Approvals/", "Sources/Store/Open.swift"]
+            }
+          ],
+          "elsewhere": [
+            {
+              "name": "host configuration",
+              "where": "<home>/.config/example-host/servers.json",
+              "what": "One server entry the product adds on connect and removes on disconnect",
+              "backup": "A copy beside it before the first change; a change that would not parse is not written",
+              "uninstall": "The product's entry is removed; every other byte stays",
+              "record": "spec/decisions/0005-host-entries.md",
+              "writers": ["Sources/Hosts/"]
+            }
+          ],
+          "system": [
+            {
+              "name": "login item",
+              "what": "Registered while the person's setting is on",
+              "uninstall": "Unregistered",
+              "record": "spec/decisions/0006-login-item.md",
+              "writers": ["Sources/Edge/LoginItem.swift"]
+            }
+          ]
+        }
+      },
+      "expected": { "valid": true }
+    },
+    {
+      "name": "nothing-outside-the-files",
+      "covers": "a register with no entries and no places",
+      "input": { "json": { "formatVersion": 1, "allowedClasses": ["rebuildable"], "places": {}, "entries": [] } },
+      "expected": { "valid": true }
+    },
+    {
+      "name": "missing-entries",
+      "covers": "entries is required",
+      "input": { "json": { "formatVersion": 1, "allowedClasses": ["rebuildable"], "places": {} } },
+      "expected": { "valid": false, "pointer": "" }
+    },
+    {
+      "name": "newer-format-version",
+      "covers": "formatVersion is 1",
+      "input": { "json": { "formatVersion": 2, "allowedClasses": ["rebuildable"], "places": {}, "entries": [] } },
+      "expected": { "valid": false, "pointer": "/formatVersion" }
+    },
+    {
+      "name": "no-allowed-class",
+      "covers": "allowedClasses names at least one class",
+      "input": { "json": { "formatVersion": 1, "allowedClasses": [], "places": {}, "entries": [] } },
+      "expected": { "valid": false, "pointer": "/allowedClasses" }
+    },
+    {
+      "name": "unknown-allowed-class",
+      "covers": "allowedClasses names only the three classes",
+      "input": { "json": { "formatVersion": 1, "allowedClasses": ["permanent"], "places": {}, "entries": [] } },
+      "expected": { "valid": false, "pointer": "/allowedClasses/0" }
+    },
+    {
+      "name": "place-name-out-of-shape",
+      "covers": "a place is named in lowercase letters, digits and hyphens",
+      "input": { "json": { "formatVersion": 1, "allowedClasses": ["rebuildable"], "places": { "Support": "The support folder" }, "entries": [] } },
+      "expected": { "valid": false, "pointer": "/places/Support" }
+    },
+    {
+      "name": "place-description-not-text",
+      "covers": "a place's description is text, never a number",
+      "input": { "json": { "formatVersion": 1, "allowedClasses": ["rebuildable"], "places": { "support": 1 }, "entries": [] } },
+      "expected": { "valid": false, "pointer": "/places/support" }
+    },
+    {
+      "name": "unknown-class",
+      "covers": "an entry's class is one of the three",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "allowedClasses": ["rebuildable"],
+          "places": { "support": "The support folder" },
+          "entries": [
+            {
+              "name": "index",
+              "where": "<support>/index.sqlite",
+              "class": "permanent",
+              "reason": ["cache"],
+              "altered": "rebuilt",
+              "onLoss": "Rebuilt",
+              "record": "spec/decisions/0002-files-hold-the-truth.md",
+              "writers": []
+            }
+          ]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/entries/0/class" }
+    },
+    {
+      "name": "no-reason",
+      "covers": "an entry gives at least one reason",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "allowedClasses": ["rebuildable"],
+          "places": { "support": "The support folder" },
+          "entries": [
+            {
+              "name": "index",
+              "where": "<support>/index.sqlite",
+              "class": "rebuildable",
+              "reason": [],
+              "altered": "rebuilt",
+              "onLoss": "Rebuilt",
+              "record": "spec/decisions/0002-files-hold-the-truth.md",
+              "writers": []
+            }
+          ]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/entries/0/reason" }
+    },
+    {
+      "name": "authoritative-cache",
+      "covers": "an authoritative entry's reasons are trust, secret or history",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "allowedClasses": ["authoritative"],
+          "places": { "support": "The support folder" },
+          "entries": [
+            {
+              "name": "index",
+              "where": "<support>/index.sqlite",
+              "class": "authoritative",
+              "reason": ["trust", "cache"],
+              "altered": "detected: the app stops",
+              "onLoss": "Nothing runs",
+              "record": "spec/decisions/0002-files-hold-the-truth.md",
+              "writers": []
+            }
+          ]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/entries/0/reason/1" }
+    },
+    {
+      "name": "altered-without-its-form",
+      "covers": "altered is rebuilt, detected: or not detected:",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "allowedClasses": ["disposable"],
+          "places": { "support": "The support folder" },
+          "entries": [
+            {
+              "name": "layout",
+              "where": "<support>/layout.json",
+              "class": "disposable",
+              "reason": ["bookkeeping"],
+              "altered": "nobody would",
+              "onLoss": "Default sizes",
+              "record": "spec/decisions/0003-local-state.md",
+              "writers": []
+            }
+          ]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/entries/0/altered" }
+    },
+    {
+      "name": "absolute-where",
+      "covers": "where starts at a place, never at an absolute path",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "allowedClasses": ["disposable"],
+          "places": { "support": "The support folder" },
+          "entries": [
+            {
+              "name": "layout",
+              "where": "/var/tmp/layout.json",
+              "class": "disposable",
+              "reason": ["bookkeeping"],
+              "altered": "rebuilt",
+              "onLoss": "Default sizes",
+              "record": "spec/decisions/0003-local-state.md",
+              "writers": []
+            }
+          ]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/entries/0/where" }
+    },
+    {
+      "name": "where-climbs-out",
+      "covers": "no part of where is . or ..",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "allowedClasses": ["disposable"],
+          "places": { "support": "The support folder" },
+          "entries": [
+            {
+              "name": "layout",
+              "where": "<support>/../layout.json",
+              "class": "disposable",
+              "reason": ["bookkeeping"],
+              "altered": "rebuilt",
+              "onLoss": "Default sizes",
+              "record": "spec/decisions/0003-local-state.md",
+              "writers": []
+            }
+          ]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/entries/0/where" }
+    },
+    {
+      "name": "name-out-of-shape",
+      "covers": "a name is lowercase words",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "allowedClasses": ["disposable"],
+          "places": { "support": "The support folder" },
+          "entries": [
+            {
+              "name": "Window_Layout",
+              "where": "<support>/layout.json",
+              "class": "disposable",
+              "reason": ["bookkeeping"],
+              "altered": "rebuilt",
+              "onLoss": "Default sizes",
+              "record": "spec/decisions/0003-local-state.md",
+              "writers": []
+            }
+          ]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/entries/0/name" }
+    },
+    {
+      "name": "entry-without-writers",
+      "covers": "writers is required, even when empty",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "allowedClasses": ["disposable"],
+          "places": { "support": "The support folder" },
+          "entries": [
+            {
+              "name": "layout",
+              "where": "<support>/layout.json",
+              "class": "disposable",
+              "reason": ["bookkeeping"],
+              "altered": "rebuilt",
+              "onLoss": "Default sizes",
+              "record": "spec/decisions/0003-local-state.md"
+            }
+          ]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/entries/0" }
+    },
+    {
+      "name": "absolute-writer",
+      "covers": "a writer is a path inside the repository",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "allowedClasses": ["disposable"],
+          "places": { "support": "The support folder" },
+          "entries": [
+            {
+              "name": "layout",
+              "where": "<support>/layout.json",
+              "class": "disposable",
+              "reason": ["bookkeeping"],
+              "altered": "rebuilt",
+              "onLoss": "Default sizes",
+              "record": "spec/decisions/0003-local-state.md",
+              "writers": ["/opt/layout.swift"]
+            }
+          ]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/entries/0/writers/0" }
+    },
+    {
+      "name": "unknown-entry-member",
+      "covers": "an entry holds only the members of the format",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "allowedClasses": ["disposable"],
+          "places": { "support": "The support folder" },
+          "entries": [
+            {
+              "name": "layout",
+              "where": "<support>/layout.json",
+              "class": "disposable",
+              "reason": ["bookkeeping"],
+              "altered": "rebuilt",
+              "onLoss": "Default sizes",
+              "record": "spec/decisions/0003-local-state.md",
+              "writers": [],
+              "owner": "the app"
+            }
+          ]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/entries/0/owner" }
+    },
+    {
+      "name": "elsewhere-without-backup",
+      "covers": "an edit of another program's file says what is kept before it",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "allowedClasses": ["rebuildable"],
+          "places": { "home": "The person's home folder" },
+          "entries": [],
+          "elsewhere": [
+            {
+              "name": "host configuration",
+              "where": "<home>/.config/example-host/servers.json",
+              "what": "One server entry",
+              "uninstall": "The entry is removed",
+              "record": "spec/decisions/0005-host-entries.md",
+              "writers": []
+            }
+          ]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/elsewhere/0" }
+    },
+    {
+      "name": "system-without-uninstall",
+      "covers": "a system registration says what uninstalling does to it",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "allowedClasses": ["rebuildable"],
+          "places": {},
+          "entries": [],
+          "system": [
+            {
+              "name": "login item",
+              "what": "Registered while the setting is on",
+              "record": "spec/decisions/0006-login-item.md",
+              "writers": []
+            }
+          ]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/system/0" }
+    }
+  ]
+}

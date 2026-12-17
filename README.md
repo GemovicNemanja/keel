@@ -33,7 +33,8 @@ building the rest. [`PLAN.md`](PLAN.md) is the authority on what is built, in wh
 | `KeelSnapshots` | Offscreen rendering of views for snapshot tests | macOS 15 |
 
 Besides the packages, `spec/` holds the contracts and conformance corpora that apps in any
-language can run, and `tooling/` the repository, release and update scripts apps vendor.
+language can run, and `tooling/` the repository, release and update scripts apps vendor, with the
+shared rule texts their checks hold them to.
 
 ## How an app adopts Keel
 

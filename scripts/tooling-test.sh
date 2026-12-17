@@ -107,12 +107,37 @@ while read -r outcome name; do
   [ "$got" = "$outcome" ] || fail "the product reader finds the schema sample $name $got, the schema $outcome"
 done < "$samples/list"
 
+# --- The state register's reader, over its schema's samples -----------------------------------
+cases=$((cases + 1))
+registers="$WORK/registers"
+mkdir -p "$registers"
+perl -MJSON::PP -e '
+  my $m = JSON::PP->new->decode(do { local $/; open my $f, "<", $ARGV[0] or die; <$f> });
+  for my $c (@{ $m->{cases} }) {
+    open my $o, ">", "$ARGV[1]/$c->{name}.json" or die;
+    print $o JSON::PP->new->canonical->encode($c->{input}{json});
+    print(($c->{expected}{valid} ? "valid" : "invalid") . " $c->{name}\n");
+  }' "$SRC/spec/state-register/fixtures/state-register.json" "$registers" > "$registers/list"
+while read -r outcome name; do
+  if perl -I"$KEEL/tooling/lib" -MKeelTooling -e 'KeelTooling::state_register($ARGV[0])' "$registers/$name.json" 2>/dev/null; then
+    got=valid
+  else
+    got=invalid
+  fi
+  [ "$got" = "$outcome" ] || fail "the register reader finds the schema sample $name $got, the schema $outcome"
+done < "$registers/list"
+
 mkdir -p "$WORK/two" && echo '{}' > "$WORK/two/a.keel.json" && echo '{}' > "$WORK/two/b.keel.json"
 expect_refusal "two product files" "holds 2 product files" -- env KEEL_ROOT="$WORK/two" "$KEEL/tooling/product.sh" check
 mkdir -p "$WORK/none"
 expect_refusal "no product file" "no product file" -- env KEEL_ROOT="$WORK/none" "$KEEL/tooling/product.sh" check
 expect_refusal "a product file that is no JSON" "is not valid JSON" -- \
   sh -c "mkdir -p '$WORK/bad' && echo '{' > '$WORK/bad/x.keel.json' && KEEL_ROOT='$WORK/bad' '$KEEL/tooling/product.sh' check"
+mkdir -p "$WORK/number"
+printf '{"formatVersion":1,"name":"Example","repository":{"account":7,"branches":{"protected":"main"},"rules":"r"}}\n' \
+  > "$WORK/number/x.keel.json"
+expect_refusal "a number where the product file needs a string" "at /repository/account: write a string" -- \
+  env KEEL_ROOT="$WORK/number" "$KEEL/tooling/product.sh" check
 
 # --- A repository that vendors the tooling ----------------------------------------------------
 APP="$WORK/app"
@@ -292,6 +317,106 @@ plant "an unknown check" '"tabs" is no check' sh -c 'echo "refuse tabs **" >> sc
 plant "a rule line without its arguments" "write cap <number> <pattern>..." sh -c 'echo "cap 5" >> scripts/conventions.rules'
 plant "a check line without its script" "write check <script>" sh -c 'echo "check" >> scripts/conventions.rules'
 plant "a missing rule file" "the rule file scripts/conventions.rules is missing" rm scripts/conventions.rules
+
+# The state register and the shared rule texts, on a branch of their own so the trees later cases
+# compare stay as they are.
+git checkout --quiet -b chore/state
+sed -n '/file-over-app: begin/,/file-over-app: end/p' scripts/keel/repo/rules/file-over-app.md > "$WORK/block"
+{ printf '# Rules\n\n## Principles\n\n'; cat "$WORK/block"; printf '\nMore rules.\n'; } > AGENTS.md
+cat > spec/state.json <<'EOF'
+{
+  "formatVersion": 1,
+  "allowedClasses": ["rebuildable", "disposable"],
+  "places": { "support": "The app's support folder" },
+  "entries": [
+    {
+      "name": "index",
+      "where": "<support>/index.db",
+      "class": "rebuildable",
+      "reason": ["cache"],
+      "altered": "rebuilt",
+      "onLoss": "Rebuilt from the files",
+      "record": "spec/decisions/0001-first.md",
+      "spec": "docs/guide.md",
+      "writers": ["modules/core/Store.swift"]
+    }
+  ],
+  "system": [
+    { "name": "login item", "what": "Registered", "uninstall": "Unregistered", "record": "spec/decisions/0001-first.md", "writers": [] }
+  ]
+}
+EOF
+printf '# Calls that create persistent state.\n\\bopenStore\\(\n' > scripts/state-patterns.txt
+printf '/// Opens the index.\n// state: index\nfunc open() { openStore("index.db") }\nfunc close() { openStore("index.db") }  // state: index\n' \
+  > modules/core/Store.swift
+printf 'state-register spec/state.json spec/decisions/ scripts/state-patterns.txt modules/** ! **/Tests/**\nrule-text AGENTS.md file-over-app\n' \
+  >> scripts/conventions.rules
+commit "chore: register the state"
+expect_pass "a register, its tags and the shared rule pass" -- conventions
+
+STATE_CALL='func again() { openStore("x") }'
+second_record() {
+  echo "# 0002 Second" > spec/decisions/0002-second.md
+  perl -pi -e 's{"record": "spec/decisions/0001-first.md",$}{"record": "spec/decisions/0002-second.md",}' spec/state.json
+}
+plant "an untagged call that creates state" "modules/core/Store.swift:5: creates persistent state without a state: <entry> tag" \
+  sh -c "echo '$STATE_CALL' >> modules/core/Store.swift"
+plant "a tag naming no entry" 'the tag names "thumbnails", which spec/state.json does not list' \
+  sh -c "printf '// state: thumbnails\n%s\n' '$STATE_CALL' >> modules/core/Store.swift"
+plant "a tag outside its entry's writers" 'writes "index", but none of its writers in spec/state.json matches modules/core/Other.swift' \
+  sh -c "printf '// state: index\n%s\n' '$STATE_CALL' > modules/core/Other.swift"
+plant "a tag naming an entry without writers" 'writes "login item", but none of its writers' \
+  sh -c "printf '%s  // state: login item\n' '$STATE_CALL' >> modules/core/Store.swift"
+expect_pass "an untagged call outside the code the register covers" -- \
+  sh -c "echo '$STATE_CALL' > modules/core/Tests/StoreTests.swift && scripts/keel/repo/conventions.sh"
+reset_tree
+plant "a class the register does not allow" "the class authoritative is not in allowedClasses" \
+  perl -pi -e 's/"class": "rebuildable"/"class": "authoritative"/; s/"cache"/"trust"/' spec/state.json
+plant "an authoritative entry kept as a cache" "an authoritative entry's reasons are trust, secret or history" \
+  perl -pi -e 's/"class": "rebuildable"/"class": "authoritative"/' spec/state.json
+plant "a record that does not exist" "the record spec/decisions/0009-gone.md is no decision record in spec/decisions/" \
+  perl -pi -e 's{"record": "spec/decisions/0001-first.md",$}{"record": "spec/decisions/0009-gone.md",}' spec/state.json
+plant "a record outside the decisions folder" "the record docs/guide.md is no decision record in spec/decisions/" \
+  perl -pi -e 's{"record": "spec/decisions/0001-first.md",$}{"record": "docs/guide.md",}' spec/state.json
+plant "a record without an index row" "the record spec/decisions/0002-second.md has no row" second_record
+plant "a place the register does not declare" "where starts at <caches>, which places does not declare" \
+  perl -pi -e 's/<support>/<caches>/' spec/state.json
+plant "two entries with one name" '"index" names another entry too' \
+  perl -pi -e 's/"login item"/"index"/' spec/state.json
+plant "a writer that matches no file" "the writer modules/core/Gone.swift matches no file" \
+  perl -pi -e 's{modules/core/Store.swift}{modules/core/Gone.swift}' spec/state.json
+plant "a spec that does not exist" "the spec docs/gone.md does not exist" \
+  perl -pi -e 's{"spec": "docs/guide.md"}{"spec": "docs/gone.md"}' spec/state.json
+plant "a register out of shape" 'spec/state.json at /entries/0: needs "onLoss"' \
+  perl -ni -e 'print unless /"onLoss"/' spec/state.json
+plant "a missing register" "the state register spec/state.json is missing" rm spec/state.json
+plant "a missing patterns file" "the patterns file scripts/state-patterns.txt is missing" rm scripts/state-patterns.txt
+plant "a pattern that does not compile" "scripts/state-patterns.txt:3: not a Perl pattern" \
+  sh -c 'echo "openStore(" >> scripts/state-patterns.txt'
+plant "a state-register line without its arguments" "write state-register <register> <decisions folder>" \
+  sh -c 'echo "state-register spec/state.json" >> scripts/conventions.rules'
+plant "a register present but no JSON" "spec/state.json is not valid JSON" sh -c 'echo "{" > spec/state.json'
+# The register is optional: a repository that keeps none says so and passes, with a note.
+expect_pass "a repository that keeps no register" "this repository keeps no state register" -- \
+  sh -c 'rm spec/state.json && perl -pi -e "s/^state-register .*/state-register none/" scripts/conventions.rules &&
+    scripts/keel/repo/conventions.sh'
+reset_tree
+plant "a state-register none line with more arguments" "write state-register none alone" \
+  perl -pi -e 's/^state-register .*/state-register none spec\/state.json/' scripts/conventions.rules
+plant "a shared rule block that differs by one byte" "AGENTS.md:6: differs from the shared rule file-over-app" \
+  perl -pi -e 's/^(\*\*File over app\.\*\* The person)/$1s/' AGENTS.md
+plant "a shared rule block with a line added" \
+  "differs from the shared rule file-over-app; copy the block from scripts/keel/repo/rules/file-over-app.md byte for byte" \
+  perl -pi -e 'print "An extra line.\n" if /file-over-app: end/' AGENTS.md
+plant "a shared rule block without its end" 'holds no block from "<!-- file-over-app: begin -->" to "<!-- file-over-app: end -->"' \
+  perl -ni -e 'print unless /file-over-app: end/' AGENTS.md
+plant "a shared rule block given twice" "holds the file-over-app block more than once" \
+  sh -c "cat '$WORK/block' >> AGENTS.md"
+plant "a file without the shared rule" "AGENTS.md: missing; the rule file requires the shared rule file-over-app" rm AGENTS.md
+plant "an unknown shared rule" '"no-such-rule" is no shared rule of this tooling' \
+  sh -c 'echo "rule-text AGENTS.md no-such-rule" >> scripts/conventions.rules'
+git checkout --quiet main
+git branch --quiet -D chore/state
 
 # Commit subjects, messages and branches.
 expect_pass "a subject" -- conventions subject "feat(core): add a thing"
