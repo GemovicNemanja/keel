@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Keel product file, format version 1",
+  "description": "The one <name>.keel.json at the root of a repository that vendors Keel's tooling: the values the scripts under tooling/ read instead of a literal. Rules a schema cannot express (exactly one product file, defaults, how each script uses a key) are in README.md.",
+  "type": "object",
+  "required": ["formatVersion", "name", "repository"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "formatVersion": { "const": 1 },
+    "name": {
+      "description": "The product's name as people read it, in mirror commit subjects and the default trailer.",
+      "type": "string",
+      "pattern": "^[A-Z][A-Za-z0-9]*$",
+      "maxLength": 40
+    },
+    "repository": {
+      "description": "The keys tooling/repo reads.",
+      "type": "object",
+      "required": ["account", "branches", "rules"],
+      "additionalProperties": false,
+      "properties": {
+        "account": {
+          "description": "The GitHub login every gh command runs as.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9](-?[A-Za-z0-9])*$",
+          "maxLength": 39
+        },
+        "branches": {
+          "description": "The branch flow. Without integration, topic branches merge into protected; with it, topic branches merge into integration and only integration merges into protected.",
+          "type": "object",
+          "required": ["protected"],
+          "additionalProperties": false,
+          "properties": {
+            "protected": { "$ref": "#/$defs/branch" },
+            "integration": { "$ref": "#/$defs/branch" }
+          }
+        },
+        "rules": {
+          "description": "The conventions rule file tooling/repo/conventions.sh runs, relative to the root.",
+          "$ref": "#/$defs/path"
+        }
+      }
+    },
+    "public": {
+      "description": "The keys tooling/public reads, for a repository with a public mirror.",
+      "type": "object",
+      "required": ["manifest", "mirror"],
+      "additionalProperties": false,
+      "properties": {
+        "manifest": { "description": "The export manifest.", "$ref": "#/$defs/path" },
+        "heads": { "description": "The folder of each derived document's <out>.head; the manifest's folder when absent.", "$ref": "#/$defs/path" },
+        "overlay": { "description": "The folder laid on top of the exported tree; public when absent.", "$ref": "#/$defs/path" },
+        "mirror": { "description": "The public repository's git URL, which publish.sh pushes to.", "type": "string", "pattern": "^(https://|git@|ssh://|file://|/)\\S+$" },
+        "issues": {
+          "description": "The private repository's issue URL prefix; a link to one of its issues becomes plain words.",
+          "type": "string",
+          "pattern": "^https://\\S+/issues$"
+        },
+        "otherRepositories": {
+          "description": "Names whose possessive, such as \"<Name>'s PLAN.md\", cites a document of another repository, left as it is.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[A-Z][A-Za-z0-9]*$" }
+        },
+        "unlinked": {
+          "description": "Folders the mirror leaves out: a Markdown link into one keeps its text and loses its target.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/folder" }
+        },
+        "mentions": {
+          "description": "Mentions of what the mirror leaves out, refused in the exported tree except under the listed folders.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["pattern"],
+            "additionalProperties": false,
+            "properties": {
+              "pattern": { "$ref": "#/$defs/pattern" },
+              "allowedIn": { "type": "array", "items": { "$ref": "#/$defs/folder" } }
+            }
+          }
+        },
+        "words": {
+          "description": "Private addresses and names, refused in the exported tree in any case.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/pattern" }
+        },
+        "emailDomains": {
+          "description": "Email domains the exported tree may name, beside the reserved example domains and GitHub's no-reply addresses.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[a-z0-9-]+(\\.[a-z0-9-]+)+$" }
+        },
+        "records": { "description": "The folder of immutable records, which may cite a section the derived documents leave out.", "$ref": "#/$defs/folder" },
+        "changelog": { "description": "The change log the exported tree must hold, with one \"## <major>.<minor>.<patch> - <YYYY-MM-DD>\" section per version, newest first.", "$ref": "#/$defs/path" },
+        "gitleaks": { "description": "The gitleaks configuration of the secret scan; tooling/public/gitleaks.toml when absent.", "$ref": "#/$defs/path" },
+        "trailer": { "description": "The trailer every mirror commit carries, naming its version; <name>-Release when absent.", "type": "string", "pattern": "^[A-Z][A-Za-z0-9]*(-[A-Z][A-Za-z0-9]*)*$" },
+        "author": {
+          "description": "The author and committer of every mirror commit.",
+          "type": "object",
+          "required": ["name", "email"],
+          "additionalProperties": false,
+          "properties": {
+            "name": { "type": "string", "minLength": 1 },
+            "email": { "type": "string", "pattern": "^[^@\\s]+@[^@\\s]+$" }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "branch": { "type": "string", "pattern": "^[a-z0-9]+([._-][a-z0-9]+)*$", "maxLength": 64 },
+    "path": {
+      "description": "A path relative to the repository root, without . or .. parts.",
+      "type": "string",
+      "pattern": "^(?!/)(?!.*(^|/)\\.\\.?(/|$))[^\\s]+$"
+    },
+    "folder": {
+      "description": "A folder relative to the repository root, ending in /.",
+      "type": "string",
+      "pattern": "^(?!/)(?!.*(^|/)\\.\\.?(/|$))[^\\s]*[^/\\s]/$"
+    },
+    "pattern": { "description": "A regular expression in the syntax ECMA-262 and Perl share.", "type": "string", "minLength": 1 }
+  }
+}

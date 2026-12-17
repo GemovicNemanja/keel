@@ -1,0 +1,38 @@
+name: pull request
+
+# Checks the pull request's own metadata: its title, branch name, commit subjects and template
+# sections, and that it follows the branch flow of the product file's repository.branches. It lives
+# apart from ci.yml so that editing a title or description re-runs only this check, never the builds.
+# It runs for every base branch, so a pull request into a branch the flow refuses fails here.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pull-request-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  metadata:
+    name: metadata
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          # The commit subject check walks the history between the base and the head.
+          fetch-depth: 0
+
+      - name: Pull request conventions
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: scripts/keel/repo/conventions.sh pr

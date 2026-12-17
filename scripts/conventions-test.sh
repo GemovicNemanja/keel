@@ -456,6 +456,30 @@ git commit --quiet --no-gpg-sign -m "feat: add another thing" -m "Done $EMOJI_TE
 expect_refusal "a pull request commit body with an emoji" "remove the emoji" -- env PR_TITLE="feat: add a thing" \
   PR_BODY="$body" HEAD_REF=feat/a-thing BASE_REF=main BASE_SHA="$base" HEAD_SHA="$(git rev-parse HEAD)" \
   scripts/conventions.sh pr
+# Dependabot's own capitalised subject passes on its branches only, and only in its exact form.
+git checkout --quiet main
+botref=dependabot/github_actions/main/actions/checkout-7.0.1
+bot="ci: Bump actions/checkout from 6.1.0 to 7.0.1"
+git checkout --quiet -b "$botref"
+echo "x" > docs/x.txt
+git add docs/x.txt
+git commit --quiet --no-gpg-sign -m "$bot"
+botsha="$(git rev-parse HEAD)"
+expect_pass "a dependabot pull request with its capitalised subject" -- env PR_TITLE="$bot" PR_BODY="Bumps actions/checkout." \
+  HEAD_REF="$botref" BASE_REF=main BASE_SHA="$base" HEAD_SHA="$botsha" scripts/conventions.sh pr
+expect_refusal "dependabot's capitalised subject on another branch" "start the summary with a lowercase letter" -- \
+  env PR_TITLE="$bot" PR_BODY="$body" HEAD_REF=ci/bump-checkout BASE_REF=main BASE_SHA="$base" HEAD_SHA="$botsha" \
+  scripts/conventions.sh pr
+for title in "ci: Bump actions/checkout to the newest release" "build: Bump actions/checkout from 6.1.0 to 7.0.1" \
+  "ci: Bump actions/checkout from 6.1.0 to 7.0.1 and pin it" "ci: Update actions/checkout from 6.1.0 to 7.0.1"; do
+  expect_refusal "a dependabot pull request titled '$title'" "start the summary with a lowercase letter" -- \
+    env PR_TITLE="$title" PR_BODY="Bumps actions/checkout." HEAD_REF="$botref" BASE_REF=main BASE_SHA="$base" \
+    HEAD_SHA="$botsha" scripts/conventions.sh pr
+done
+expect_refusal "dependabot's subject over the length cap" "keep it under 70 characters" -- \
+  env PR_TITLE="ci: Bump actions/checkout from 6.1.0 to 7.0.1-with-a-very-long-prerelease-tag" \
+  PR_BODY="Bumps actions/checkout." HEAD_REF="$botref" BASE_REF=main BASE_SHA="$base" HEAD_SHA="$botsha" \
+  scripts/conventions.sh pr
 git checkout --quiet main
 reset_tree
 
@@ -492,6 +516,9 @@ commit_api() { git -C "$API" add --all && git -C "$API" commit --quiet --no-gpg-
 NO_BREAK="No breaking changes detected in $PKG"
 BREAK=$'1 breaking change detected in '"$PKG"$':\n  API breakage: func two() has been removed'
 BUILD_ERROR=$'error: Build failed'
+# The cases below start from a history without a manifest, which this repository's tree has.
+git -C "$API" rm --quiet Package.swift
+commit_api "build: remove the manifest"
 expect_pass "no manifest skips the check" "skipped, the repository has no Package.swift" -- api_break "$API" 1 "$BREAK"
 printf '%s\n  platforms: [.macOS(.v15)]\n)\n' "$MANIFEST_HEAD" > "$API/Package.swift"
 commit_api "build: add the manifest"
