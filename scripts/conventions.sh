@@ -9,7 +9,8 @@
 #
 # Each refusal is one line that names the file and the fix. The caps, the plan identifiers, the
 # rule-file layout, the scope of the product-name and domain-word checks, the unsafe code that needs
-# a SAFETY: comment, the budget rows and the macOS floor have their one home here. scripts/conventions-test.sh plants a violation for every check and expects its refusal.
+# a SAFETY: comment, the budget rows and the macOS floor have their one home here.
+# scripts/conventions-test.sh plants a violation for every check and expects its refusal.
 # Requires Perl with JSON::PP, which is in Perl's core.
 set -euo pipefail
 export LC_ALL=C

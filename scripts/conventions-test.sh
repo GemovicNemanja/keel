@@ -275,6 +275,8 @@ plant "unsafe pointer without SAFETY" "\"UnsafeMutableRawBufferPointer\" needs a
   sh -c "printf 'func f(_ p: UnsafeMutableRawBufferPointer) {}\n' > Sources/$PKG/P.swift"
 plant "opaque pointer without SAFETY" "\"OpaquePointer\" needs a // SAFETY: comment" \
   sh -c "printf 'func f(_ p: OpaquePointer) {}\n' > Sources/$PKG/P.swift"
+plant "autoreleasing pointer without SAFETY" "\"AutoreleasingUnsafeMutablePointer\" needs a // SAFETY: comment" \
+  sh -c "printf 'func f(_ p: AutoreleasingUnsafeMutablePointer<AnyObject?>) {}\n' > Sources/$PKG/P.swift"
 plant "unsafeBitCast without SAFETY" "\"unsafeBitCast\" needs a // SAFETY: comment" \
   sh -c "printf 'let x = unsafeBitCast(1, to: UInt.self)\n' > Sources/$PKG/P.swift"
 
@@ -478,6 +480,11 @@ tag_api v0.2.0
 echo "notes" > "$API/docs/notes.txt"
 commit_api "docs: add notes"
 expect_pass "no break passes" "no breaking change since v0.2.0" -- api_break "$API" 0 "$NO_BREAK"
+# The pre-commit hook sets GIT_DIR and GIT_INDEX_FILE; here they name a repository without the
+# tag, and the check still finds it in the folder it runs in.
+api_break_in_hook() { GIT_DIR="$REPO/.git" GIT_INDEX_FILE="$REPO/.git/index" api_break "$@"; }
+expect_pass "the hook's git variables are ignored" "no breaking change since v0.2.0" -- \
+  api_break_in_hook "$API" 0 "$NO_BREAK"
 if [ "$(cat "$WORK/swift-args")" != "package diagnose-api-breaking-changes v0.2.0" ]; then
   fail "the diagnosis ran as '$(cat "$WORK/swift-args")', not against the last tag v0.2.0"
 fi
