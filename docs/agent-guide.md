@@ -114,6 +114,7 @@ Mistakes no check catches. A review that finds a new one adds it here (`AGENTS.m
 - A Darwin-only import in a package marked Linux, outside `#if canImport(Darwin)`: macOS builds pass and only Linux CI notices.
 - A fallback that compiles but is never run because every test Mac is on macOS 26.
 - A default that suits the first consumer and silently decides for the next one.
+- Swift or Swift Testing features newer than `Package.swift`'s tools version, such as a `try` inside an `#expect` comparison or `#expect(throws:)` returning the error: the Mac's newer toolchain accepts them and an older one fails. When tests change, also run `swift test` with a Swift 6.0 toolchain, such as the `swift:6.0` Linux container.
 
 ## CI minutes
 
