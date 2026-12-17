@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Keel state register, format version 1",
+  "description": "Every piece of state a product keeps outside the person's files, every file of another program it changes, and everything it registers with the system, each with the decision record that chose it. Rules a schema cannot express (unique names, classes within allowedClasses, declared places, records in the decisions index, writers and call-site tags) are in README.md and are checked by the conventions runner's state-register verb.",
+  "type": "object",
+  "required": ["formatVersion", "allowedClasses", "places", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "formatVersion": { "const": 1 },
+    "allowedClasses": {
+      "description": "The classes this product allows. Allowing another is a change to the shared rule.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/class" }
+    },
+    "places": {
+      "description": "The roots every where starts from, by name, each with what it is. No absolute path appears in the register.",
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z][a-z0-9-]*$" },
+      "additionalProperties": { "type": "string", "minLength": 1 }
+    },
+    "entries": {
+      "description": "State the product keeps outside the person's files.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/entry" }
+    },
+    "elsewhere": {
+      "description": "Files of other programs the product changes. They are the person's files.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/elsewhere" }
+    },
+    "system": {
+      "description": "What the product registers with the operating system, or what the system keeps for it.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/system" }
+    }
+  },
+  "$defs": {
+    "class": {
+      "description": "What losing the state costs: rebuildable (time), disposable (history, speed or a question asked again, never a fact the files hold), authoritative (repaired neither from the files nor by asking once).",
+      "enum": ["rebuildable", "disposable", "authoritative"]
+    },
+    "name": {
+      "description": "The name a call-site tag gives: lowercase words of letters and digits, joined by single spaces, dots or hyphens.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+([ .-][a-z0-9]+)*$",
+      "maxLength": 64
+    },
+    "where": {
+      "description": "A path or a pattern under a declared place: <place>, then / and path parts, none of them . or ..; <placeholder> parts and * stand for what varies.",
+      "type": "string",
+      "pattern": "^<[a-z][a-z0-9-]*>(/(?!\\.\\.?(/|$))[^/]+)*$"
+    },
+    "path": {
+      "description": "A path relative to the repository root, without . or .. parts.",
+      "type": "string",
+      "pattern": "^(?!/)(?!.*(^|/)\\.\\.?(/|$))[^\\s]+$"
+    },
+    "writers": {
+      "description": "Path patterns, relative to the repository root, of the code that creates or changes it (tooling/README.md, path patterns). A call-site tag naming it sits only in a file one of them matches.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/path" }
+    },
+    "text": { "type": "string", "minLength": 1 },
+    "entry": {
+      "type": "object",
+      "required": ["name", "where", "class", "reason", "altered", "onLoss", "record", "writers"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "$ref": "#/$defs/name" },
+        "where": { "$ref": "#/$defs/where" },
+        "class": { "$ref": "#/$defs/class" },
+        "reason": {
+          "description": "Why it is outside the files: a cache of the files, the machine's own bookkeeping, a trust decision about the files, a secret value, or history.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "enum": ["cache", "bookkeeping", "trust", "secret", "history"] }
+        },
+        "altered": {
+          "description": "What altering it does: rebuilt; detected, and what happens then; or not detected, and the threat-model section that accepts it.",
+          "type": "string",
+          "pattern": "^(rebuilt|detected: \\S.*|not detected: \\S.*)$"
+        },
+        "onLoss": { "description": "What the product does and shows when it is gone.", "$ref": "#/$defs/text" },
+        "record": { "description": "The decision record that chose its class and reason.", "$ref": "#/$defs/path" },
+        "spec": { "description": "The spec of its format, when it has one.", "$ref": "#/$defs/path" },
+        "writers": { "$ref": "#/$defs/writers" }
+      },
+      "if": { "required": ["class"], "properties": { "class": { "const": "authoritative" } } },
+      "then": { "properties": { "reason": { "items": { "enum": ["trust", "secret", "history"] } } } }
+    },
+    "elsewhere": {
+      "type": "object",
+      "required": ["name", "where", "what", "backup", "uninstall", "record", "writers"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "$ref": "#/$defs/name" },
+        "where": { "$ref": "#/$defs/where" },
+        "what": { "description": "What the product changes in the file, and nothing else.", "$ref": "#/$defs/text" },
+        "backup": { "description": "The copy kept before the first change, and what happens to a change that would break the file.", "$ref": "#/$defs/text" },
+        "uninstall": { "description": "What uninstalling does to the file.", "$ref": "#/$defs/text" },
+        "record": { "$ref": "#/$defs/path" },
+        "writers": { "$ref": "#/$defs/writers" }
+      }
+    },
+    "system": {
+      "type": "object",
+      "required": ["name", "what", "uninstall", "record", "writers"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "$ref": "#/$defs/name" },
+        "what": { "description": "What is registered or kept, and when.", "$ref": "#/$defs/text" },
+        "uninstall": { "description": "What uninstalling does to it.", "$ref": "#/$defs/text" },
+        "record": { "$ref": "#/$defs/path" },
+        "writers": { "$ref": "#/$defs/writers" }
+      }
+    }
+  }
+}

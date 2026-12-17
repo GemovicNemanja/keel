@@ -171,11 +171,12 @@ check_files() {
       exit(@problems ? 1 : 0);' || ok=1
   fi
 
-  LIST="$list" RULES="$RULES" EMOJI="$EMOJI" PLAN_IDS="$PLAN_IDS" perl -I"$KEEL/lib" -MKeelTooling - <<'PERL' || ok=1
+  LIST="$list" RULES="$RULES" EMOJI="$EMOJI" PLAN_IDS="$PLAN_IDS" KEEL="$KEEL" perl -I"$KEEL/lib" -MKeelTooling - <<'PERL' || ok=1
 use strict;
 use warnings;
 use utf8;
 binmode STDERR, ":encoding(UTF-8)";
+use Cwd ();
 use JSON::PP ();
 
 my $bad = 0;
@@ -191,7 +192,7 @@ my $unsafe = qr/\@unchecked\s+Sendable|\bnonisolated\(unsafe\)|\bunowned\(unsafe
 my %line_checks = map { $_ => 1 } qw(emoji ids home whitespace conflict links trap test-home domain);
 my %file_checks = map { $_ => 1 } qw(json);
 
-my (@refuse, @caps, @line_caps, @safety, @require, @require_in, @symlinks);
+my (@refuse, @caps, @line_caps, @safety, @require, @require_in, @symlinks, @registers, @rule_texts);
 my ($size_cap, $size_in, $words, $allow, $single, $single_in, $decisions, $manifests);
 # The verbs read before the files are checked; each still needs its argument.
 my %read_before = (ids => "<pattern>", types => "<type>...", "types-table" => "<file>", check => "<script>");
@@ -227,6 +228,17 @@ for my $rule (@$rules) {
   elsif ($verb eq "single-home") { $need->("<file> <pattern>...", 2) or next; $single = shift @args; $single_in = KeelTooling::selector(@args) }
   elsif ($verb eq "decisions") { $need->("<folder>/", 1) or next; $decisions = $args[0] =~ s{/?$}{/}r }
   elsif ($verb eq "manifests") { $need->("<folder>/", 1) or next; $manifests = $args[0] =~ s{/?$}{/}r }
+  elsif ($verb eq "state-register" && @args && $args[0] eq "none") {
+    # The shared rule makes a register optional: a product that keeps none says so here.
+    if (@args > 1) { refuse($where, "write state-register none alone, or state-register <register> <decisions folder> <patterns file> <code pattern>..."); next }
+    print STDERR "conventions: $where: note: this repository keeps no state register, which the shared file-over-app rule allows; the state-register check has nothing to enforce\n";
+  }
+  elsif ($verb eq "state-register") {
+    $need->("<register> <decisions folder> <patterns file> <code pattern>...", 4) or next;
+    my ($register, $records, $patterns) = splice @args, 0, 3;
+    push @registers, { where => $where, register => $register, records => $records =~ s{/?$}{/}r, patterns => $patterns, code => KeelTooling::selector(@args) };
+  }
+  elsif ($verb eq "rule-text") { $need->("<file> <name>", 2) or next; push @rule_texts, { where => $where, file => $args[0], name => $args[1] } }
   else { refuse($where, "\"$verb\" is no verb of the rule file (tooling/README.md)") }
 }
 
@@ -430,6 +442,109 @@ for my $num (sort keys %decision_files) {
 }
 for my $num (sort keys %index_links) {
   refuse($index_links{$num}, "the index names record $num, which has no file") unless $decision_files{$num};
+}
+
+# The state register (spec/state-register/README.md): its shape, then what the schema cannot
+# say, then every call-site tag and every line that creates persistent state in the code it covers.
+my $TAG = qr{(?://+|#+|--|/\*+|<!--)\s*state:\s*(.*?)\s*(?:\*+/|-->)?\s*$};
+for my $r (@registers) {
+  my ($register, $records) = ($r->{register}, $r->{records});
+  my $data = eval { KeelTooling::state_register($register) };
+  if (!$data) { (my $why = $@) =~ s/^keel: //; chomp $why; refuse($r->{where}, $why); next }
+  my %allowed = map { $_ => 1 } @{ $data->{allowedClasses} };
+  my %indexed;
+  my $index = read_file("${records}README.md") // "";
+  $indexed{$1} = 1 while $index =~ /\]\(([0-9]{4})-[a-z0-9-]+\.md\)/g;
+  my %items;
+  for my $list (qw(entries elsewhere system)) {
+    my @list = @{ $data->{$list} || [] };
+    for my $i (0 .. $#list) {
+      my $item = $list[$i];
+      my $at = "$register at /$list/$i";
+      my $name = $item->{name};
+      refuse($at, "\"$name\" names another entry too; give each its own name") if $items{$name};
+      $items{$name} = { writers => KeelTooling::selector(@{ $item->{writers} }), any => scalar @{ $item->{writers} } };
+      refuse($at, "the class $item->{class} is not in allowedClasses; allowing another class is a change to the shared rule")
+        if defined $item->{class} && !$allowed{$item->{class}};
+      if (defined $item->{where}) {
+        my ($place) = $item->{where} =~ /^<([^>]+)>/;
+        refuse($at, "where starts at <$place>, which places does not declare") unless exists $data->{places}{$place};
+      }
+      if ($item->{record} !~ m{^\Q$records\E([0-9]{4})-[a-z0-9-]+\.md$} || !-f $item->{record}) {
+        refuse($at, "the record $item->{record} is no decision record in $records");
+      } elsif (!$indexed{$1}) {
+        refuse($at, "the record $item->{record} has no row in the ${records}README.md index");
+      }
+      refuse($at, "the spec $item->{spec} does not exist") if defined $item->{spec} && !-e $item->{spec};
+      for my $writer (@{ $item->{writers} }) {
+        my $match = KeelTooling::selector($writer);
+        refuse($at, "the writer $writer matches no file; remove it or fix the path") unless grep { $match->($_) } @files;
+      }
+    }
+  }
+  # One Perl pattern a line: an API that creates persistent state, in the product's languages.
+  my ($patterns_text, @patterns) = (read_file($r->{patterns}));
+  if (!defined $patterns_text) { refuse($r->{where}, "the patterns file $r->{patterns} is missing"); next }
+  my $n = 0;
+  for my $line (split /\n/, $patterns_text) {
+    $n++;
+    next if $line =~ /^\s*(?:#|$)/;
+    my $re = eval { qr/$line/ } or do { refuse("$r->{patterns}:$n", "not a Perl pattern"); next };
+    push @patterns, $re;
+  }
+  for my $file (grep { $r->{code}->($_) } @files) {
+    next if -l $file || !-f $file;
+    my $bytes = read_file($file);
+    next unless defined $bytes && index($bytes, "\0") < 0;
+    my @lines = split /\n/, $bytes, -1;
+    my $tagged_above = 0;
+    for my $i (0 .. $#lines) {
+      my $where = "$file:" . ($i + 1);
+      my $tagged = 0;
+      if ($lines[$i] =~ $TAG) {
+        my $name = $1;
+        $tagged = 1;
+        if (!$items{$name}) {
+          refuse($where, "the tag names \"$name\", which $register does not list");
+        } elsif (!$items{$name}{any} || !$items{$name}{writers}->($file)) {
+          refuse($where, "writes \"$name\", but none of its writers in $register matches $file; add it");
+        }
+      }
+      if (!$tagged && !$tagged_above && grep { $lines[$i] =~ $_ } @patterns) {
+        refuse($where, "creates persistent state without a state: <entry> tag on this line or the line above ($register)");
+      }
+      # Only a line that holds nothing but the tag covers the line below it.
+      $tagged_above = $tagged && $lines[$i] =~ /^\s*$TAG/;
+    }
+  }
+}
+
+# Shared rule texts (tooling/README.md, Shared rules): each file carries the block of its rule from
+# this tooling's repo/rules/, byte for byte, between the rule's begin and end lines.
+my $root = Cwd::realpath(".");
+for my $t (@rule_texts) {
+  my ($file, $name) = ($t->{file}, $t->{name});
+  my $source = "$ENV{KEEL}/repo/rules/$name.md";
+  (my $shown = $source) =~ s{^\Q$root\E/}{};
+  my $rule = $name =~ /^[a-z0-9]+(?:-[a-z0-9]+)*$/ ? read_file($source) : undef;
+  if (!defined $rule) { refuse($t->{where}, "\"$name\" is no shared rule of this tooling (repo/rules/)"); next }
+  my $text = read_file($file);
+  if (!defined $text) { refuse($file, "missing; the rule file requires the shared rule $name in it"); next }
+  my ($begin, $end) = ("<!-- $name: begin -->", "<!-- $name: end -->");
+  my @lines = split /\n/, $text, -1;
+  my @begins = grep { $lines[$_] eq $begin } 0 .. $#lines;
+  my @ends = grep { $lines[$_] eq $end } 0 .. $#lines;
+  if (!@begins || !@ends || $ends[0] < $begins[0]) { refuse($file, "holds no block from \"$begin\" to \"$end\"; copy it from $shown"); next }
+  if (@begins > 1 || @ends > 1) { refuse($file, "holds the $name block more than once; keep one"); next }
+  my @want = split /\n/, $rule, -1;
+  pop @want if @want && $want[-1] eq "";
+  my @have = @lines[$begins[0] .. $ends[0]];
+  for my $i (0 .. ($#want > $#have ? $#want : $#have)) {
+    next if defined $want[$i] && defined $have[$i] && $want[$i] eq $have[$i];
+    my $line = $begins[0] + ($i > $#have ? $#have : $i) + 1;
+    refuse("$file:$line", "differs from the shared rule $name; copy the block from $shown byte for byte");
+    last;
+  }
 }
 
 exit $bad;

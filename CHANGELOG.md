@@ -28,6 +28,21 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
   default's. `ResolvedDesign.tokens(_:)` gives one appearance's `DesignTokens`, typed and named after their key
   paths (`color`, `data`, `type`, `space`, `radius`, `shadow`, `glass`), with `DesignColor` (its canonical `hex`),
   `DesignShadow`, `DataHue` and `GlassSurface`. It passes every case in `spec/design/fixtures/`.
+- `tooling/repo/rules/file-over-app.md`: the shared file-over-app rule, a block a repository's `AGENTS.md`
+  carries byte for byte, and two verbs of the conventions runner: `rule-text <file> <name>` refuses a file
+  whose block differs from the shared text, and `state-register <register> <decisions folder> <patterns
+  file> <code pattern>...` checks a state register, its decision records and writers, and the
+  `state: <name>` tags on every call the patterns file names. The register is optional:
+  `state-register none` declares that a product keeps none, and passes with a note. `tooling/README.md`
+  describes both verbs and the invariant test each product writes over the state it keeps.
+- `spec/state-register/state-register.schema.json`: the state register, format version 1, with its
+  entries (rebuildable, disposable or authoritative, with reasons, alteration, loss, record and writers),
+  edits of other programs' files and system registrations, and schema samples.
+
+### Fixed
+
+- `tooling/product.sh check` refuses a number where the product file's schema requires a string, as
+  the schema does; it read the number as a string before.
 
 ## 0.1.0 - 2026-12-17
 

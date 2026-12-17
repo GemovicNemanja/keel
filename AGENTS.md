@@ -56,7 +56,7 @@ Any app adopts it by depending on its packages at an exact version (`README.md`)
 | `spec/<area>/`, `spec/decisions/` | Contracts, schemas, corpora and decision records; `spec/design/` holds the design configuration format and its default file. |
 | `Package.swift`, `Sources/<Package>/`, `Tests/` | The Swift packages, each with its own `AGENTS.md`, and one test target per package. |
 | `spikes/<slug>/` | Throwaway spike prototypes, never built by `make check`. |
-| `tooling/` | What consumers vendor at a pinned tag: repository, public-mirror, release and update scripts. |
+| `tooling/` | What consumers vendor at a pinned tag: repository, public-mirror, release and update scripts, and the shared rule texts under `tooling/repo/rules/`. |
 | `Makefile`, `scripts/` | Every command (`make help`); the checks behind them, the schema checker `schema-check.pl`, the vendored domain-word lists, the size budgets (`budgets.tsv`), `gh.sh` and `merge-pr.sh`. The product-name list is never here (non-negotiable 2). |
 | `.githooks/`, `.github/`, `.cursor/`, `.claude/` | Hooks `make setup` installs; CI, the pull request template, Dependabot; Cursor's pointer here; Claude Code settings that only deny. |
 
@@ -109,7 +109,7 @@ Most work merges without waiting: an agent opens the pull request, confirms ever
 | Public API | Any public symbol, package product or target added, renamed, removed or changed; the macOS floor; a published schema; a corpus's expected outcome; a new dependency. |
 | Design | `spec/design/**`: the configuration format and schema, the layering rules, and the default file's keys and values; any change to how a design component looks. |
 | Distribution | The updater, signature and hash verification, release and install scripts, release signing keys and allowed signers, login items, tags and releases. |
-| Rules | The non-negotiables, §4 and §7 of this file, the caps in `scripts/conventions.sh`, the product-name check and where its list is read. |
+| Rules | The non-negotiables, §4 and §7 of this file, the caps in `scripts/conventions.sh`, the product-name check and where its list is read, and the shared rule texts in `tooling/repo/rules/`. |
 | Decisions | Every new decision record. |
 
 Not gated: guidance prose, tests that change no corpus outcome, CI, the `Makefile`, and refactors and fixes that change no public symbol or documented behavior. A consumer's own gates still apply when it bumps Keel.
