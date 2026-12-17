@@ -1,0 +1,283 @@
+{
+  "$schema": "../../conventions/fixtures.schema.json",
+  "formatVersion": 1,
+  "description": "Schema samples of a corpus manifest: the members of a case, outcomes and option maps.",
+  "schema": "../corpus.schema.json",
+  "cases": [
+    {
+      "name": "outcomes-option-maps-and-files",
+      "covers": "an outcome, nested option maps, nodes and a stored input",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "A sample corpus.",
+          "cases": [
+            {
+              "name": "one-outcome",
+              "covers": "integers",
+              "input": {
+                "text": "a: 1\n"
+              },
+              "expected": {
+                "value": {
+                  "a": 1
+                },
+                "nodes": [
+                  {
+                    "pointer": "/a",
+                    "kind": "integer",
+                    "span": {
+                      "start": 3,
+                      "end": 4
+                    },
+                    "keySpan": {
+                      "start": 0,
+                      "end": 1
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "name": "by-two-switches",
+              "covers": "exponents",
+              "input": {
+                "text": "a: 1e3\n"
+              },
+              "expected": {
+                "accept": {
+                  "value": {
+                    "a": 1000.0
+                  }
+                },
+                "refuse": {
+                  "merged": {
+                    "error": {
+                      "kind": "ambiguous_scalar",
+                      "span": {
+                        "start": 3,
+                        "end": 6
+                      }
+                    }
+                  },
+                  "split": {
+                    "error": {
+                      "kind": "number_form",
+                      "span": {
+                        "start": 3,
+                        "end": 6
+                      }
+                    }
+                  }
+                }
+              },
+              "by": [
+                "exponents",
+                "error-kinds"
+              ],
+              "maxDepth": 2
+            },
+            {
+              "name": "stored-file",
+              "covers": "encoding",
+              "input": {
+                "file": "files/invalid-byte.yaml"
+              },
+              "expected": {
+                "error": {
+                  "kind": "encoding",
+                  "span": {
+                    "start": 4,
+                    "end": 5
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "expected": {
+        "valid": true
+      }
+    },
+    {
+      "name": "unknown-error-kind",
+      "covers": "an error kind is one of the closed set",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "A sample corpus.",
+          "cases": [
+            {
+              "name": "x",
+              "covers": "integers",
+              "input": {
+                "text": "a: 1\n"
+              },
+              "expected": {
+                "error": {
+                  "kind": "warning",
+                  "span": {
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "expected": {
+        "valid": false,
+        "pointer": "/cases/0/expected"
+      }
+    },
+    {
+      "name": "unknown-switch-in-by",
+      "covers": "by names switches only",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "A sample corpus.",
+          "cases": [
+            {
+              "name": "x",
+              "covers": "integers",
+              "input": {
+                "text": "a: 1\n"
+              },
+              "expected": {
+                "value": {
+                  "a": 1
+                }
+              },
+              "by": [
+                "anchors"
+              ]
+            }
+          ]
+        }
+      },
+      "expected": {
+        "valid": false,
+        "pointer": "/cases/0/by/0"
+      }
+    },
+    {
+      "name": "unknown-rule",
+      "covers": "covers names a rule",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "A sample corpus.",
+          "cases": [
+            {
+              "name": "x",
+              "covers": "anchors",
+              "input": {
+                "text": "a: 1\n"
+              },
+              "expected": {
+                "value": {
+                  "a": 1
+                }
+              }
+            }
+          ]
+        }
+      },
+      "expected": {
+        "valid": false,
+        "pointer": "/cases/0/covers"
+      }
+    },
+    {
+      "name": "depth-below-one",
+      "covers": "maxDepth is at least one",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "A sample corpus.",
+          "cases": [
+            {
+              "name": "x",
+              "covers": "integers",
+              "input": {
+                "text": "a: 1\n"
+              },
+              "expected": {
+                "value": {
+                  "a": 1
+                }
+              },
+              "maxDepth": 0
+            }
+          ]
+        }
+      },
+      "expected": {
+        "valid": false,
+        "pointer": "/cases/0/maxDepth"
+      }
+    },
+    {
+      "name": "json-input",
+      "covers": "an input is text or a stored file",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "A sample corpus.",
+          "cases": [
+            {
+              "name": "x",
+              "covers": "integers",
+              "input": {
+                "json": {
+                  "a": 1
+                }
+              },
+              "expected": {
+                "value": {
+                  "a": 1
+                }
+              }
+            }
+          ]
+        }
+      },
+      "expected": {
+        "valid": false,
+        "pointer": "/cases/0/input"
+      }
+    },
+    {
+      "name": "member-of-another-area",
+      "covers": "a case holds only the corpus's members",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "A sample corpus.",
+          "cases": [
+            {
+              "name": "x",
+              "covers": "integers",
+              "input": {
+                "text": "a: 1\n"
+              },
+              "expected": {
+                "value": {
+                  "a": 1
+                }
+              },
+              "diagnostics": []
+            }
+          ]
+        }
+      },
+      "expected": {
+        "valid": false,
+        "pointer": "/cases/0/diagnostics"
+      }
+    }
+  ]
+}

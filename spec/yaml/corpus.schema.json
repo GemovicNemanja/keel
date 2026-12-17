@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Keel strict YAML corpus manifest, format version 1",
+  "description": "A fixture manifest of strict YAML cases: each case's input, the rule it proves, and its outcome, either the same under every profile or chosen by the switches it names. Rules a schema cannot express (an option map lists every option of its switch, a span lies within the input) are in README.md, The corpus.",
+  "allOf": [
+    { "$ref": "../conventions/fixtures.schema.json" },
+    {
+      "not": { "required": ["schema"] },
+      "properties": { "cases": { "items": { "$ref": "#/$defs/case" } } }
+    }
+  ],
+  "$defs": {
+    "case": {
+      "type": "object",
+      "required": ["name", "covers", "input", "expected"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "$ref": "../conventions/fixtures.schema.json#/$defs/name" },
+        "covers": { "$ref": "#/$defs/rule" },
+        "by": {
+          "description": "The switches the outcome depends on, in the order expected's option maps nest.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "profile.schema.json#/$defs/switch" }
+        },
+        "maxDepth": { "description": "The nesting limit to read the input with.", "type": "integer", "minimum": 1 },
+        "input": {
+          "oneOf": [
+            { "$ref": "../conventions/fixtures.schema.json#/$defs/text" },
+            { "$ref": "../conventions/fixtures.schema.json#/$defs/file" }
+          ]
+        },
+        "expected": { "$ref": "#/$defs/expected" }
+      }
+    },
+    "rule": {
+      "description": "A rule of README.md, Rules: a switch, or a rule every profile shares.",
+      "anyOf": [
+        { "$ref": "profile.schema.json#/$defs/switch" },
+        {
+          "enum": [
+            "encoding",
+            "line-endings",
+            "tab-indentation",
+            "documents",
+            "block-collections",
+            "flow-collections",
+            "keys",
+            "duplicate-keys",
+            "forbidden-features",
+            "depth",
+            "booleans",
+            "integers",
+            "numbers",
+            "number-forms",
+            "digit-led-scalars",
+            "strings",
+            "literal-scalars"
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "description": "An outcome, or an option map: the outcome for each option of the next switch in by.",
+      "anyOf": [{ "$ref": "#/$defs/outcome" }, { "$ref": "#/$defs/options" }]
+    },
+    "options": {
+      "type": "object",
+      "minProperties": 2,
+      "propertyNames": { "pattern": "^[a-z]+(-[a-z]+)*$", "not": { "enum": ["value", "nodes", "error"] } },
+      "additionalProperties": { "$ref": "#/$defs/expected" }
+    },
+    "outcome": { "oneOf": [{ "$ref": "#/$defs/accepted" }, { "$ref": "#/$defs/refused" }] },
+    "accepted": {
+      "type": "object",
+      "required": ["value"],
+      "additionalProperties": false,
+      "properties": {
+        "value": { "description": "The document's value as JSON." },
+        "nodes": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/node" } }
+      }
+    },
+    "node": {
+      "description": "One node of the value: its kind, its span and, for a mapping entry's value, its key's span.",
+      "type": "object",
+      "required": ["pointer", "kind", "span"],
+      "additionalProperties": false,
+      "properties": {
+        "pointer": { "$ref": "../conventions/fixtures.schema.json#/$defs/pointer" },
+        "kind": { "enum": ["null", "boolean", "integer", "number", "string", "sequence", "mapping"] },
+        "span": { "$ref": "../conventions/diagnostic.schema.json#/$defs/span" },
+        "keySpan": { "$ref": "../conventions/diagnostic.schema.json#/$defs/span" }
+      }
+    },
+    "refused": {
+      "type": "object",
+      "required": ["error"],
+      "additionalProperties": false,
+      "properties": {
+        "error": {
+          "type": "object",
+          "required": ["kind", "span"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "$ref": "#/$defs/kind" },
+            "span": { "$ref": "../conventions/diagnostic.schema.json#/$defs/span" }
+          }
+        }
+      }
+    },
+    "kind": {
+      "description": "An error kind of README.md, Error kinds.",
+      "enum": [
+        "ambiguous_scalar",
+        "depth_exceeded",
+        "duplicate_key",
+        "encoding",
+        "forbidden_feature",
+        "multiline",
+        "must_quote",
+        "null",
+        "number_form",
+        "number_out_of_range",
+        "syntax",
+        "tab_indent"
+      ]
+    }
+  }
+}
