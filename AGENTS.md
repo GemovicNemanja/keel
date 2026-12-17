@@ -146,7 +146,7 @@ The single most important rule. These rules, the package `AGENTS.md` files and t
 
 ## 9. Commits, pull requests, merging and releases
 
-Every commit subject follows `<type>(<optional-scope>): <imperative summary>`: one line, imperative, under 70 characters, starting lowercase, no trailing period. Identifiers keep their own case.
+Every commit subject follows `<type>(<optional-scope>): <imperative summary>`: one line, imperative, under 70 characters, starting lowercase, no trailing period. Identifiers keep their own case. On a `dependabot/*` branch, Dependabot's own `ci: Bump <action> from <version> to <version>` keeps its capital, which no setting removes.
 
 | Type | Use when | Example |
 |---|---|---|
