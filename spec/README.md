@@ -8,6 +8,7 @@
 | [`files/`](files/README.md) | The atomic write, its temporary names, leftover sweep and crash points, and the cross-process lock. |
 | [`yaml/`](yaml/README.md) | The strict YAML subset: its rules and error kinds, the switches a profile sets, the profiles, and the corpus every reader passes under its profile. |
 | [`design/`](design/README.md) | The design configuration: its format, schema, default file, examples and layering corpus. |
+| [`jsonschema/`](jsonschema/README.md) | The JSON Schema subset a validator evaluates, where it reports a failure, and how schemas are bundled, with their cases. |
 | [`update/`](update/README.md) | The product file: the per-repository values the vendored tooling reads, its schema and its samples. |
 | [`decisions/`](decisions/README.md) | Decision records, immutable once merged. |
 
