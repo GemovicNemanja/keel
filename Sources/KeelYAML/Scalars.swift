@@ -317,10 +317,9 @@ extension Parser {
       pending = 0
       while let line = line(index) {
         try visit(line)
-        // A line of white space alone is empty when it stops at the indentation or a tab falls
-        // short of it; any space or tab past the indentation is content, as YAML 1.2.2 reads it.
-        let empty = isBlank(line) && (line.indent < indent || line.end - line.start == indent)
-        if empty {
+        // As YAML 1.2.2 reads it, only a line of spaces that stops at the indentation is empty:
+        // a space or tab past it is content, and a tab short of it ends the scalar.
+        if line.indent == line.end - line.start && line.indent <= indent {
           pending += 1
         } else {
           if line.indent < indent { break }
