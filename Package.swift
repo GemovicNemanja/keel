@@ -11,12 +11,18 @@ let package = Package(
   name: "keel",
   platforms: [.macOS(.v15)],
   products: [
+    .library(name: "KeelDesignConfig", targets: ["KeelDesignConfig"]),
     .library(name: "KeelFiles", targets: ["KeelFiles"]),
     .library(name: "KeelFixtures", targets: ["KeelFixtures"]),
     .library(name: "KeelJSONSchema", targets: ["KeelJSONSchema"]),
     .library(name: "KeelText", targets: ["KeelText"]),
   ],
   targets: [
+    // The default configuration is compiled in from spec/design/default.json, which the
+    // target's default.json links to, so it has one home and needs no resource bundle.
+    .target(
+      name: "KeelDesignConfig", exclude: rules, resources: [.embedInCode("default.json")]),
+    .testTarget(name: "KeelDesignConfigTests", dependencies: ["KeelDesignConfig", "KeelFixtures"]),
     .target(name: "KeelFiles", exclude: rules),
     .testTarget(name: "KeelFilesTests", dependencies: ["KeelFiles", "KeelFixtures"]),
     .target(name: "KeelFixtures", exclude: rules),
