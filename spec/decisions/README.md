@@ -10,3 +10,8 @@ Each record explains one decision that shapes Keel's code or contracts: the cont
 | Record | Decision | Status |
 |---|---|---|
 | [0001](0001-founding.md) | The founding choices: generic only, consumers keep their cores, a layered design configuration, Apache-2.0, the macOS 15 floor, 0.x versioning, direct agent-host edits, the signed-tag updater | Proposed |
+| [0002](0002-package-set.md) | One SwiftPM package with one library product per target, cut along the platform line, with no third-party dependency; each product's own patterns stay in the consumer | Proposed |
+| [0003](0003-exact-pins.md) | Consumers pin an exact signed tag for the products, the corpora and the vendored tooling, and every bump is a reviewed consumer change | Proposed |
+| [0004](0004-no-consumer-no-code.md) | A package, symbol, parameter or key lands only with a consumer change ready to use it; nothing is built for later | Proposed |
+| [0005](0005-corpora-single-home.md) | `spec/` holds every contract once, as plain-data corpora that Keel and every consumer run; a changed outcome is a breaking change | Proposed |
+| [0006](0006-mcp-waits-on-sdk-decision.md) | `KeelMCP` waits for the recorded result of the MCP SDK comparison; hand-rolled by default, and validation, bundling and guidance stay in Keel either way | Proposed |
