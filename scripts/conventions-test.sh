@@ -18,6 +18,15 @@ mkdir -p "$REPO"
   | (cd "$SRC" && perl -0ne 'chomp; print "$_\0" if -e || -l') \
   | (cd "$SRC" && tar -cf - --null -T -) | (cd "$REPO" && tar -xf -)
 cd "$REPO"
+# The pre-commit hook runs this test with GIT_DIR, GIT_INDEX_FILE and the like pointing at the
+# repository being committed, where `git init` and `git config` below would rewrite its
+# configuration and index. Every git command here acts on the copy only: those variables go, and
+# the test stops before writing anything while git still sees a repository around the copy.
+unset $(git rev-parse --local-env-vars)
+if git rev-parse --git-dir >/dev/null 2>&1; then
+  echo "conventions-test: FAIL git sees a repository around the throwaway copy; refusing to write to it" >&2
+  exit 1
+fi
 git init --quiet -b main
 git config user.name "Conventions Test"
 git config user.email "test@example.invalid"
