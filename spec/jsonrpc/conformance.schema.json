@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Keel JSON-RPC conformance registry, format version 1",
+  "description": "The tools, page size and guidance of the server the tool and guidance transcripts run against, with what each tool answers. Rules a schema cannot express (unique names and ids, schemas of the subset, guidance within its caps) are in README.md, Tools, Guidance and Cases.",
+  "type": "object",
+  "required": ["formatVersion", "description", "pageSize", "tools", "guidance"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "formatVersion": { "const": 1 },
+    "description": { "type": "string", "minLength": 1 },
+    "pageSize": { "description": "The most tools a page of tools/list holds.", "type": "integer", "minimum": 1 },
+    "tools": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["name", "title", "description", "inputSchema", "outputSchema", "annotations", "answer"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "pattern": "^[A-Za-z0-9_.-]{1,128}$" },
+          "title": { "type": "string", "minLength": 1 },
+          "description": { "type": "string", "minLength": 1 },
+          "inputSchema": { "$ref": "#/$defs/object-schema" },
+          "outputSchema": { "$ref": "#/$defs/object-schema" },
+          "annotations": {
+            "type": "object",
+            "required": ["readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint"],
+            "additionalProperties": false,
+            "properties": {
+              "readOnlyHint": { "type": "boolean" },
+              "destructiveHint": { "type": "boolean" },
+              "idempotentHint": { "type": "boolean" },
+              "openWorldHint": { "type": "boolean" }
+            }
+          },
+          "answer": {
+            "description": "What the tool answers: its arguments, its arguments reporting an error, or the guidance document (README.md, Cases).",
+            "enum": ["arguments", "error", "guidance"]
+          }
+        }
+      }
+    },
+    "guidance": {
+      "type": "object",
+      "required": ["orientation", "orientationCap", "documentCap", "sections"],
+      "additionalProperties": false,
+      "properties": {
+        "orientation": { "type": "string", "minLength": 1 },
+        "orientationCap": { "description": "The most UTF-8 bytes the orientation takes.", "type": "integer", "minimum": 1 },
+        "documentCap": { "description": "The most bytes the document with every section takes, as compact JSON.", "type": "integer", "minimum": 1 },
+        "sections": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["id", "title", "text", "cap"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*$" },
+              "title": { "type": "string", "minLength": 1 },
+              "text": { "type": "string", "minLength": 1 },
+              "cap": { "description": "The most bytes the section takes, as the contents count them.", "type": "integer", "minimum": 1 }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "object-schema": {
+      "description": "A JSON Schema whose root describes an object.",
+      "type": "object",
+      "required": ["type"],
+      "properties": { "type": { "const": "object" } }
+    }
+  }
+}

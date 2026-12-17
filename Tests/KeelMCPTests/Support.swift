@@ -1,6 +1,7 @@
 import Foundation
 import KeelFixtures
 import KeelJSONSchema
+import Testing
 
 @testable import KeelMCP
 
@@ -43,6 +44,21 @@ extension JSON {
 
   subscript(key: String) -> JSON? {
     if case .object(let members) = self { return members[key] }
+    return nil
+  }
+
+  var array: [JSON]? {
+    if case .array(let items) = self { return items }
+    return nil
+  }
+
+  var string: String? {
+    if case .string(let value) = self { return value }
+    return nil
+  }
+
+  var integer: Int? {
+    if case .integer(let value) = self { return value }
     return nil
   }
 }
@@ -145,8 +161,7 @@ struct Run {
 
 /// Runs the stdio loop over `input`, read from a file, with the output written to a file.
 func run(
-  _ input: [UInt8], configuration: MCPServerConfiguration = conformance,
-  limit: Int = conformanceLineBytes
+  _ input: [UInt8], server: MCPServer = MCPServer(conformance), limit: Int = conformanceLineBytes
 ) throws -> Run {
   let scratch = try Scratch()
   let reader = try scratch.input(input)
@@ -155,7 +170,7 @@ func run(
     close(reader)
     close(writer)
   }
-  var server = MCPServer(configuration)
+  var server = server
   let outcome = MCPStdio.run(&server, input: reader, output: writer, maximumLineBytes: limit)
   let output = try [UInt8](Data(contentsOf: URL(fileURLWithPath: path)))
   return withExtendedLifetime(scratch) { Run(outcome: outcome, output: output) }
@@ -163,3 +178,76 @@ func run(
 
 /// One request line for a test.
 func line(_ text: String) -> [UInt8] { Array(text.utf8) }
+
+/// `spec/jsonrpc/conformance.json`: the tools, page size and guidance of the server under test,
+/// with what each tool answers (`spec/jsonrpc/README.md`, Cases).
+struct ConformanceRegistry {
+  let document: JSON
+  let guidance: MCPGuidance
+
+  static func load() throws -> ConformanceRegistry {
+    let document = JSON(try SpecFolder.keel().json("jsonrpc/conformance.json"))
+    let setting = try #require(document["guidance"])
+    let sections = try #require(setting["sections"]?.array).map { section in
+      MCPGuidanceSection(
+        id: try #require(section["id"]?.string), title: try #require(section["title"]?.string),
+        text: try #require(section["text"]?.string), cap: try #require(section["cap"]?.integer))
+    }
+    let guidance = try MCPGuidance(
+      orientation: try #require(setting["orientation"]?.string),
+      orientationCap: try #require(setting["orientationCap"]?.integer), sections: sections,
+      documentCap: try #require(setting["documentCap"]?.integer))
+    return ConformanceRegistry(document: document, guidance: guidance)
+  }
+
+  /// The server under test: the conformance identity, with the orientation as its instructions,
+  /// serving the registry's tools.
+  func server() throws -> MCPServer {
+    var configuration = conformance
+    configuration.instructions = guidance.orientation
+    let tools = try #require(document["tools"]?.array).map { try tool($0) }
+    return try MCPServer(
+      configuration, tools: tools, pageSize: try #require(document["pageSize"]?.integer))
+  }
+
+  private func tool(_ entry: JSON) throws -> MCPTool {
+    let answer = try #require(entry["answer"]?.string)
+    func hint(_ name: String) throws -> Bool {
+      guard case .bool(let value)? = entry["annotations"]?[name] else {
+        throw Unexpected("\(name) is not a Boolean")
+      }
+      return value
+    }
+    let guidance = guidance
+    return try MCPTool(
+      name: try #require(entry["name"]?.string), title: try #require(entry["title"]?.string),
+      description: try #require(entry["description"]?.string),
+      inputSchema: try #require(entry["inputSchema"]),
+      outputSchema: try #require(entry["outputSchema"]),
+      annotations: MCPToolAnnotations(
+        readOnlyHint: try hint("readOnlyHint"), destructiveHint: try hint("destructiveHint"),
+        idempotentHint: try hint("idempotentHint"), openWorldHint: try hint("openWorldHint"))
+    ) { call in
+      let echoed: [String: JSON] = ["arguments": .object(call.arguments)]
+      switch answer {
+      case "arguments": return Self.result(echoed, isError: false)
+      case "error": return Self.result(echoed, isError: true)
+      default:
+        let ids = call.arguments["sections"]?.array?.compactMap(\.string) ?? []
+        do throws(MCPGuidanceError) {
+          return Self.result(try guidance.document(sections: ids), isError: false)
+        } catch {
+          guard case .sectionsUnknown(let unknown) = error else {
+            return Self.result([:], isError: true)
+          }
+          return Self.result(["unknownSections": .array(unknown.map(JSON.string))], isError: true)
+        }
+      }
+    }
+  }
+
+  // An answer of values parsed from JSON, which are always finite.
+  private static func result(_ object: [String: JSON], isError: Bool) -> MCPToolResult {
+    try! MCPToolResult(structuredContent: object, isError: isError)
+  }
+}

@@ -7,9 +7,18 @@ import KeelJSONSchema
 /// A request with no protocol revision in its `_meta` belongs to the handshake era, which starts
 /// with `initialize`; one naming a stateless revision carries its client in its `_meta`, and its
 /// result carries `resultType` and the server's identity.
+///
+/// A server with tools serves `tools/list` and `tools/call` in both eras (`spec/jsonrpc/README.md`,
+/// Tools): it lists its registry in pages and runs a tool only with arguments that pass its input
+/// schema.
 public struct MCPServer: Sendable {
   /// The identity, instructions, revisions and cache hints the server answers with.
   public let configuration: MCPServerConfiguration
+  // The registry, in the order `tools/list` returns it, and each tool's position by name.
+  let tools: [MCPTool]
+  let positions: [String: Int]
+  // The most tools a page of `tools/list` holds, or nil for every tool in one page.
+  let pageSize: Int?
   // The handshake revision `initialize` agreed, or nil before a successful one.
   private(set) var negotiatedRevision: String?
 
@@ -18,9 +27,34 @@ public struct MCPServer: Sendable {
   static let clientInfoKey = "io.modelcontextprotocol/clientInfo"
   static let serverInfoKey = "io.modelcontextprotocol/serverInfo"
 
-  /// A server that has not been initialized.
+  /// A server with no tools that has not been initialized.
   public init(_ configuration: MCPServerConfiguration) {
     self.configuration = configuration
+    tools = []
+    positions = [:]
+    pageSize = nil
+  }
+
+  /// A server that has not been initialized, serving `tools` in this order, `pageSize` tools to
+  /// a page of `tools/list`, or every tool in one page when it is nil. With no tool it serves
+  /// neither tool method, as `init(_:)`.
+  ///
+  /// Throws `nameRepeated` for a second tool with a name already taken, and `pageSizeInvalid`
+  /// for a page size below 1.
+  public init(_ configuration: MCPServerConfiguration, tools: [MCPTool], pageSize: Int?)
+    throws(MCPToolError)
+  {
+    if let pageSize, pageSize < 1 { throw .pageSizeInvalid(pageSize) }
+    var positions: [String: Int] = [:]
+    for (position, tool) in tools.enumerated() {
+      guard positions.updateValue(position, forKey: tool.name) == nil else {
+        throw .nameRepeated(tool.name)
+      }
+    }
+    self.configuration = configuration
+    self.tools = tools
+    self.positions = positions
+    self.pageSize = pageSize
   }
 
   /// Handles one line from the client, without its LF, and returns the message to write, or nil
@@ -77,7 +111,7 @@ public struct MCPServer: Sendable {
     case .handshake:
       return try handshake(method: method, params: params)
     case .stateless:
-      let result = try stateless(method: method)
+      let result = try stateless(method: method, params: params)
       guard case .object(var members) = result else { return result }
       members["resultType"] = .string("complete")
       members["_meta"] = .object([Self.serverInfoKey: serverInfo])
@@ -142,11 +176,21 @@ public struct MCPServer: Sendable {
       throw Self.notFound(method)
     default:
       guard negotiatedRevision != nil else { throw Refusal(fault: .notInitialized) }
-      throw Self.notFound(method)
+      guard let result = try tool(method: method, params: params) else {
+        throw Self.notFound(method)
+      }
+      return .object(result)
     }
   }
 
-  func stateless(method: String) throws(Refusal) -> JSON {
+  func stateless(method: String, params: [String: JSON]) throws(Refusal) -> JSON {
+    if var result = try tool(method: method, params: params) {
+      if method == "tools/list" {
+        result["ttlMs"] = .integer(configuration.cacheMilliseconds)
+        result["cacheScope"] = .string(configuration.cacheScope)
+      }
+      return .object(result)
+    }
     guard method == "server/discover" else { throw Self.notFound(method) }
     var result: [String: JSON] = [
       "supportedVersions": .array(supported.map(JSON.string)), "capabilities": capabilities,
@@ -165,8 +209,10 @@ public struct MCPServer: Sendable {
       + configuration.handshakeRevisions
   }
 
-  // What the server serves beyond the methods of the contract: nothing.
-  var capabilities: JSON { .object([:]) }
+  // What the server serves beyond the methods of the contract: its tools, when it has any.
+  var capabilities: JSON {
+    tools.isEmpty ? .object([:]) : .object(["tools": .object(["listChanged": .bool(false)])])
+  }
 
   var serverInfo: JSON {
     var info: [String: JSON] = [
