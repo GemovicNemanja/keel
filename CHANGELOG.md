@@ -7,8 +7,6 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
 
 ## Unreleased
 
-No release has been tagged.
-
 ### Added
 
 - `tooling/repo/rules/file-over-app.md`: the shared file-over-app rule, a block a repository's `AGENTS.md`
@@ -20,6 +18,11 @@ No release has been tagged.
 - `spec/state-register/state-register.schema.json`: the state register, format version 1, with its
   entries (rebuildable, disposable or authoritative, with reasons, alteration, loss, record and writers),
   edits of other programs' files and system registrations, and schema samples.
+
+## 0.1.0 - 2026-12-17
+
+### Added
+
 - `KeelJSONSchema` (macOS 15, Linux): `JSON` reads a JSON document (`init(parsing:)`, nesting at most 128
   deep) and is `Codable`; `JSONSchema` checks a schema of the subset in `spec/jsonschema/README.md` once,
   refusing an unknown keyword, a value of the wrong shape, a pattern that does not compile, a `$ref` that

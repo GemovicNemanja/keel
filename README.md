@@ -39,11 +39,11 @@ shared rule texts their checks hold them to.
 ## How an app adopts Keel
 
 1. Depend on the packages it uses at an exact version, and commit `Package.resolved`, so every
-   bump is a reviewed change in the app:
+   bump is a reviewed change in the app. To pin the release tagged `v0.1.0`:
 
    ```swift
    dependencies: [
-     .package(url: "<Keel repository URL>", exact: "<version>")
+     .package(url: "https://github.com/GemovicNemanja/keel.git", exact: "0.1.0")
    ],
    ```
 
