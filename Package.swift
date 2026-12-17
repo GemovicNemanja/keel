@@ -16,6 +16,7 @@ let package = Package(
     .library(name: "KeelJSONSchema", targets: ["KeelJSONSchema"]),
     .library(name: "KeelMCP", targets: ["KeelMCP"]),
     .library(name: "KeelText", targets: ["KeelText"]),
+    .library(name: "KeelYAML", targets: ["KeelYAML"]),
   ],
   targets: [
     .target(name: "KeelFiles", exclude: rules),
@@ -29,6 +30,8 @@ let package = Package(
       name: "KeelMCPTests", dependencies: ["KeelMCP", "KeelJSONSchema", "KeelFixtures"]),
     .target(name: "KeelText", exclude: rules),
     .testTarget(name: "KeelTextTests", dependencies: ["KeelText"]),
+    .target(name: "KeelYAML", exclude: rules),
+    .testTarget(name: "KeelYAMLTests", dependencies: ["KeelYAML", "KeelFixtures"]),
   ],
   swiftLanguageModes: [.v6]
 )
