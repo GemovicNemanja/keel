@@ -1,0 +1,580 @@
+{
+  "$schema": "../corpus.schema.json",
+  "formatVersion": 1,
+  "description": "Scalars: null, booleans, numbers and their forms, digit-led scalars, plain dates, colons in flow scalars, strings and literal block scalars.",
+  "cases": [
+    {
+      "name": "null-word", "covers": "null", "by": ["null"],
+      "input": {"text": "a: null\n"},
+      "expected": {
+        "accept": {"value": {"a": null}, "nodes": [{"pointer": "/a", "kind": "null", "span": {"start": 3, "end": 7}}]},
+        "refuse": {"error": {"kind": "null", "span": {"start": 3, "end": 7}}}
+      }
+    },
+    {
+      "name": "empty-value-at-the-end", "covers": "null", "by": ["null"],
+      "input": {"text": "a:\n"},
+      "expected": {
+        "accept": {"value": {"a": null}, "nodes": [{"pointer": "/a", "kind": "null", "span": {"start": 2, "end": 2}}]},
+        "refuse": {"error": {"kind": "null", "span": {"start": 2, "end": 2}}}
+      }
+    },
+    {
+      "name": "empty-value-before-a-comment", "covers": "null", "by": ["null"],
+      "input": {"text": "a: # note\nb: 1\n"},
+      "expected": {
+        "accept": {"value": {"a": null, "b": 1}, "nodes": [{"pointer": "/a", "kind": "null", "span": {"start": 2, "end": 2}}]},
+        "refuse": {"error": {"kind": "null", "span": {"start": 2, "end": 2}}}
+      }
+    },
+    {
+      "name": "empty-sequence-entry", "covers": "null", "by": ["null"],
+      "input": {"text": "- x\n-\n- w\n"},
+      "expected": {
+        "accept": {"value": ["x", null, "w"], "nodes": [{"pointer": "/1", "kind": "null", "span": {"start": 5, "end": 5}}]},
+        "refuse": {"error": {"kind": "null", "span": {"start": 5, "end": 5}}}
+      }
+    },
+    {
+      "name": "flow-key-without-a-value", "covers": "null", "by": ["null"],
+      "input": {"text": "a: {b}\n"},
+      "expected": {
+        "accept": {"value": {"a": {"b": null}}, "nodes": [{"pointer": "/a/b", "kind": "null", "span": {"start": 5, "end": 5}}]},
+        "refuse": {"error": {"kind": "null", "span": {"start": 5, "end": 5}}}
+      }
+    },
+    {
+      "name": "flow-key-with-an-empty-value", "covers": "null", "by": ["null"],
+      "input": {"text": "a: {b: }\n"},
+      "expected": {
+        "accept": {"value": {"a": {"b": null}}, "nodes": [{"pointer": "/a/b", "kind": "null", "span": {"start": 6, "end": 6}}]},
+        "refuse": {"error": {"kind": "null", "span": {"start": 6, "end": 6}}}
+      }
+    },
+    {
+      "name": "tilde", "covers": "null", "by": ["null"],
+      "input": {"text": "a: ~\n"},
+      "expected": {
+        "accept": {"error": {"kind": "ambiguous_scalar", "span": {"start": 3, "end": 4}}},
+        "refuse": {"error": {"kind": "null", "span": {"start": 3, "end": 4}}}
+      }
+    },
+    {
+      "name": "null-like-strings", "covers": "null",
+      "input": {"text": "a: \"null\"\nb: ''\nc: nullable\nd: ~x\n"},
+      "expected": {"value": {"a": "null", "b": "", "c": "nullable", "d": "~x"}, "nodes": [{"pointer": "/b", "kind": "string", "span": {"start": 13, "end": 15}}]}
+    },
+    {
+      "name": "value-on-the-next-lines", "covers": "null",
+      "input": {"text": "a:\n  b: 1\n"},
+      "expected": {"value": {"a": {"b": 1}}}
+    },
+    {
+      "name": "scalar-before-a-later-duplicate", "covers": "booleans",
+      "input": {"text": "a: yes\nb: c\nb: d\n"},
+      "expected": {"error": {"kind": "ambiguous_scalar", "span": {"start": 3, "end": 6}}}
+    },
+    {
+      "name": "true-and-false", "covers": "booleans",
+      "input": {"text": "a: true\nb: false\n"},
+      "expected": {"value": {"a": true, "b": false}, "nodes": [{"pointer": "/a", "kind": "boolean", "span": {"start": 3, "end": 7}}]}
+    },
+    {
+      "name": "quoted-and-longer-words", "covers": "booleans",
+      "input": {"text": "a: 'yes'\nb: \"off\"\nc: yesterday\n"},
+      "expected": {"value": {"a": "yes", "b": "off", "c": "yesterday"}}
+    },
+    {
+      "name": "word-yes", "covers": "booleans",
+      "input": {"text": "a: yes\n"},
+      "expected": {"error": {"kind": "ambiguous_scalar", "span": {"start": 3, "end": 6}}}
+    },
+    {
+      "name": "word-no-capitalized", "covers": "booleans",
+      "input": {"text": "a: No\n"},
+      "expected": {"error": {"kind": "ambiguous_scalar", "span": {"start": 3, "end": 5}}}
+    },
+    {
+      "name": "word-on-upper", "covers": "booleans",
+      "input": {"text": "a: ON\n"},
+      "expected": {"error": {"kind": "ambiguous_scalar", "span": {"start": 3, "end": 5}}}
+    },
+    {
+      "name": "word-off", "covers": "booleans",
+      "input": {"text": "a: off\n"},
+      "expected": {"error": {"kind": "ambiguous_scalar", "span": {"start": 3, "end": 6}}}
+    },
+    {
+      "name": "word-y", "covers": "booleans",
+      "input": {"text": "a: y\n"},
+      "expected": {"error": {"kind": "ambiguous_scalar", "span": {"start": 3, "end": 4}}}
+    },
+    {
+      "name": "word-n-upper", "covers": "booleans",
+      "input": {"text": "a: N\n"},
+      "expected": {"error": {"kind": "ambiguous_scalar", "span": {"start": 3, "end": 4}}}
+    },
+    {
+      "name": "word-true-capitalized", "covers": "booleans",
+      "input": {"text": "a: True\n"},
+      "expected": {"error": {"kind": "ambiguous_scalar", "span": {"start": 3, "end": 7}}}
+    },
+    {
+      "name": "word-false-upper", "covers": "booleans",
+      "input": {"text": "a: FALSE\n"},
+      "expected": {"error": {"kind": "ambiguous_scalar", "span": {"start": 3, "end": 8}}}
+    },
+    {
+      "name": "word-null-capitalized", "covers": "booleans",
+      "input": {"text": "a: Null\n"},
+      "expected": {"error": {"kind": "ambiguous_scalar", "span": {"start": 3, "end": 7}}}
+    },
+    {
+      "name": "small", "covers": "integers",
+      "input": {"text": "a: 0\nb: -0\nc: 42\nd: -17\n"},
+      "expected": {"value": {"a": 0, "b": 0, "c": 42, "d": -17}, "nodes": [{"pointer": "/b", "kind": "integer", "span": {"start": 8, "end": 10}}, {"pointer": "/d", "kind": "integer", "span": {"start": 20, "end": 23}}]}
+    },
+    {
+      "name": "largest-safe", "covers": "integers",
+      "input": {"text": "a: 9007199254740991\nb: -9007199254740991\n"},
+      "expected": {"value": {"a": 9007199254740991, "b": -9007199254740991}, "nodes": [{"pointer": "/a", "kind": "integer", "span": {"start": 3, "end": 19}}]}
+    },
+    {
+      "name": "one-past-the-largest", "covers": "integers",
+      "input": {"text": "a: 9007199254740992\n"},
+      "expected": {"error": {"kind": "number_out_of_range", "span": {"start": 3, "end": 19}}}
+    },
+    {
+      "name": "one-past-the-smallest", "covers": "integers",
+      "input": {"text": "a: -9007199254740992\n"},
+      "expected": {"error": {"kind": "number_out_of_range", "span": {"start": 3, "end": 20}}}
+    },
+    {
+      "name": "decimals", "covers": "numbers",
+      "input": {"text": "a: 1.5\nb: -0.25\nc: 0.0\nd: 10.50\n"},
+      "expected": {"value": {"a": 1.5, "b": -0.25, "c": 0.0, "d": 10.5}, "nodes": [{"pointer": "/a", "kind": "number", "span": {"start": 3, "end": 6}}, {"pointer": "/c", "kind": "number", "span": {"start": 19, "end": 22}}]}
+    },
+    {
+      "name": "decimal-past-a-double", "covers": "numbers",
+      "input": {"text": "a: 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000.0\n"},
+      "expected": {"error": {"kind": "number_out_of_range", "span": {"start": 3, "end": 406}}}
+    },
+    {
+      "name": "exponent-forms", "covers": "exponents", "by": ["exponents", "error-kinds"],
+      "input": {"text": "a: 1e3\nb: 1.5e3\nc: 2E-2\n"},
+      "expected": {
+        "accept": {"value": {"a": 1000.0, "b": 1500.0, "c": 0.02}, "nodes": [{"pointer": "/a", "kind": "number", "span": {"start": 3, "end": 6}}, {"pointer": "/c", "kind": "number", "span": {"start": 19, "end": 23}}]},
+        "refuse": {"merged": {"error": {"kind": "ambiguous_scalar", "span": {"start": 3, "end": 6}}}, "split": {"error": {"kind": "number_form", "span": {"start": 3, "end": 6}}}}
+      }
+    },
+    {
+      "name": "exponent-past-a-double", "covers": "exponents", "by": ["exponents", "error-kinds"],
+      "input": {"text": "a: 1.5e400\n"},
+      "expected": {
+        "accept": {"error": {"kind": "number_out_of_range", "span": {"start": 3, "end": 10}}},
+        "refuse": {"merged": {"error": {"kind": "ambiguous_scalar", "span": {"start": 3, "end": 10}}}, "split": {"error": {"kind": "number_form", "span": {"start": 3, "end": 10}}}}
+      }
+    },
+    {
+      "name": "no-exponent", "covers": "exponents",
+      "input": {"text": "a: 1.5\nb: \"1e3\"\n"},
+      "expected": {"value": {"a": 1.5, "b": "1e3"}}
+    },
+    {
+      "name": "leading-zero", "covers": "number-forms", "by": ["error-kinds"],
+      "input": {"text": "a: 0755\n"},
+      "expected": {
+        "merged": {"error": {"kind": "ambiguous_scalar", "span": {"start": 3, "end": 7}}},
+        "split": {"error": {"kind": "number_form", "span": {"start": 3, "end": 7}}}
+      }
+    },
+    {
+      "name": "zero-padded", "covers": "number-forms", "by": ["error-kinds"],
+      "input": {"text": "a: 007\n"},
+      "expected": {
+        "merged": {"error": {"kind": "ambiguous_scalar", "span": {"start": 3, "end": 6}}},
+        "split": {"error": {"kind": "number_form", "span": {"start": 3, "end": 6}}}
+      }
+    },
+    {
+      "name": "zero-padded-decimal", "covers": "number-forms", "by": ["error-kinds"],
+      "input": {"text": "a: 00.5\n"},
+      "expected": {
+        "merged": {"error": {"kind": "ambiguous_scalar", "span": {"start": 3, "end": 7}}},
+        "split": {"error": {"kind": "number_form", "span": {"start": 3, "end": 7}}}
+      }
+    },
+    {
+      "name": "hexadecimal", "covers": "number-forms", "by": ["error-kinds"],
+      "input": {"text": "a: 0x1F\n"},
+      "expected": {
+        "merged": {"error": {"kind": "ambiguous_scalar", "span": {"start": 3, "end": 7}}},
+        "split": {"error": {"kind": "number_form", "span": {"start": 3, "end": 7}}}
+      }
+    },
+    {
+      "name": "octal", "covers": "number-forms", "by": ["error-kinds"],
+      "input": {"text": "a: 0o17\n"},
+      "expected": {
+        "merged": {"error": {"kind": "ambiguous_scalar", "span": {"start": 3, "end": 7}}},
+        "split": {"error": {"kind": "number_form", "span": {"start": 3, "end": 7}}}
+      }
+    },
+    {
+      "name": "plus-sign", "covers": "number-forms", "by": ["error-kinds"],
+      "input": {"text": "a: +1\n"},
+      "expected": {
+        "merged": {"error": {"kind": "ambiguous_scalar", "span": {"start": 3, "end": 5}}},
+        "split": {"error": {"kind": "number_form", "span": {"start": 3, "end": 5}}}
+      }
+    },
+    {
+      "name": "plus-zero", "covers": "number-forms", "by": ["error-kinds"],
+      "input": {"text": "a: +0\n"},
+      "expected": {
+        "merged": {"error": {"kind": "ambiguous_scalar", "span": {"start": 3, "end": 5}}},
+        "split": {"error": {"kind": "number_form", "span": {"start": 3, "end": 5}}}
+      }
+    },
+    {
+      "name": "leading-point", "covers": "number-forms", "by": ["error-kinds"],
+      "input": {"text": "a: .5\n"},
+      "expected": {
+        "merged": {"error": {"kind": "ambiguous_scalar", "span": {"start": 3, "end": 5}}},
+        "split": {"error": {"kind": "number_form", "span": {"start": 3, "end": 5}}}
+      }
+    },
+    {
+      "name": "signed-leading-point", "covers": "number-forms", "by": ["error-kinds"],
+      "input": {"text": "a: -.5\n"},
+      "expected": {
+        "merged": {"error": {"kind": "ambiguous_scalar", "span": {"start": 3, "end": 6}}},
+        "split": {"error": {"kind": "number_form", "span": {"start": 3, "end": 6}}}
+      }
+    },
+    {
+      "name": "trailing-point", "covers": "number-forms", "by": ["error-kinds"],
+      "input": {"text": "a: 5.\n"},
+      "expected": {
+        "merged": {"error": {"kind": "ambiguous_scalar", "span": {"start": 3, "end": 5}}},
+        "split": {"error": {"kind": "number_form", "span": {"start": 3, "end": 5}}}
+      }
+    },
+    {
+      "name": "infinity", "covers": "number-forms", "by": ["error-kinds"],
+      "input": {"text": "a: .inf\n"},
+      "expected": {
+        "merged": {"error": {"kind": "ambiguous_scalar", "span": {"start": 3, "end": 7}}},
+        "split": {"error": {"kind": "number_form", "span": {"start": 3, "end": 7}}}
+      }
+    },
+    {
+      "name": "negative-infinity", "covers": "number-forms", "by": ["error-kinds"],
+      "input": {"text": "a: -.Inf\n"},
+      "expected": {
+        "merged": {"error": {"kind": "ambiguous_scalar", "span": {"start": 3, "end": 8}}},
+        "split": {"error": {"kind": "number_form", "span": {"start": 3, "end": 8}}}
+      }
+    },
+    {
+      "name": "not-a-number", "covers": "number-forms", "by": ["error-kinds"],
+      "input": {"text": "a: .NaN\n"},
+      "expected": {
+        "merged": {"error": {"kind": "ambiguous_scalar", "span": {"start": 3, "end": 7}}},
+        "split": {"error": {"kind": "number_form", "span": {"start": 3, "end": 7}}}
+      }
+    },
+    {
+      "name": "leading-zero-in-a-flow-sequence", "covers": "number-forms", "by": ["error-kinds"],
+      "input": {"text": "a: [0755]\n"},
+      "expected": {
+        "merged": {"error": {"kind": "ambiguous_scalar", "span": {"start": 4, "end": 8}}},
+        "split": {"error": {"kind": "number_form", "span": {"start": 4, "end": 8}}}
+      }
+    },
+    {
+      "name": "quoted-number-forms", "covers": "number-forms",
+      "input": {"text": "a: \"0755\"\nb: '0x1F'\nc: '.inf'\n"},
+      "expected": {"value": {"a": "0755", "b": "0x1F", "c": ".inf"}}
+    },
+    {
+      "name": "clock-time", "covers": "digit-led-scalars", "by": ["error-kinds"],
+      "input": {"text": "a: 12:30\n"},
+      "expected": {
+        "merged": {"error": {"kind": "ambiguous_scalar", "span": {"start": 3, "end": 8}}},
+        "split": {"error": {"kind": "must_quote", "span": {"start": 3, "end": 8}}}
+      }
+    },
+    {
+      "name": "clock-time-with-a-leading-zero", "covers": "digit-led-scalars", "by": ["error-kinds"],
+      "input": {"text": "a: 04:00\n"},
+      "expected": {
+        "merged": {"error": {"kind": "ambiguous_scalar", "span": {"start": 3, "end": 8}}},
+        "split": {"error": {"kind": "must_quote", "span": {"start": 3, "end": 8}}}
+      }
+    },
+    {
+      "name": "number-and-letters", "covers": "digit-led-scalars", "by": ["error-kinds"],
+      "input": {"text": "a: 20m\n"},
+      "expected": {
+        "merged": {"error": {"kind": "ambiguous_scalar", "span": {"start": 3, "end": 6}}},
+        "split": {"error": {"kind": "must_quote", "span": {"start": 3, "end": 6}}}
+      }
+    },
+    {
+      "name": "number-and-a-word", "covers": "digit-led-scalars", "by": ["error-kinds"],
+      "input": {"text": "a: 2.5 L\n"},
+      "expected": {
+        "merged": {"error": {"kind": "ambiguous_scalar", "span": {"start": 3, "end": 8}}},
+        "split": {"error": {"kind": "must_quote", "span": {"start": 3, "end": 8}}}
+      }
+    },
+    {
+      "name": "version", "covers": "digit-led-scalars", "by": ["error-kinds"],
+      "input": {"text": "a: 1.0.0\n"},
+      "expected": {
+        "merged": {"error": {"kind": "ambiguous_scalar", "span": {"start": 3, "end": 8}}},
+        "split": {"error": {"kind": "must_quote", "span": {"start": 3, "end": 8}}}
+      }
+    },
+    {
+      "name": "underscores", "covers": "digit-led-scalars", "by": ["error-kinds"],
+      "input": {"text": "a: 1_000\n"},
+      "expected": {
+        "merged": {"error": {"kind": "ambiguous_scalar", "span": {"start": 3, "end": 8}}},
+        "split": {"error": {"kind": "must_quote", "span": {"start": 3, "end": 8}}}
+      }
+    },
+    {
+      "name": "identifier-starting-with-a-digit", "covers": "digit-led-scalars", "by": ["error-kinds"],
+      "input": {"text": "a: 4b3a2c1d-0e9f-4a8b-9c7d-6e5f4a3b2c1d\n"},
+      "expected": {
+        "merged": {"error": {"kind": "ambiguous_scalar", "span": {"start": 3, "end": 39}}},
+        "split": {"error": {"kind": "must_quote", "span": {"start": 3, "end": 39}}}
+      }
+    },
+    {
+      "name": "signed-letters", "covers": "digit-led-scalars", "by": ["error-kinds"],
+      "input": {"text": "a: -1x\n"},
+      "expected": {
+        "merged": {"error": {"kind": "ambiguous_scalar", "span": {"start": 3, "end": 6}}},
+        "split": {"error": {"kind": "must_quote", "span": {"start": 3, "end": 6}}}
+      }
+    },
+    {
+      "name": "clock-time-before-a-comment", "covers": "digit-led-scalars", "by": ["error-kinds"],
+      "input": {"text": "a: 12:30 # a time\n"},
+      "expected": {
+        "merged": {"error": {"kind": "ambiguous_scalar", "span": {"start": 3, "end": 8}}},
+        "split": {"error": {"kind": "must_quote", "span": {"start": 3, "end": 8}}}
+      }
+    },
+    {
+      "name": "quoted-or-letter-led", "covers": "digit-led-scalars",
+      "input": {"text": "a: \"12:30\"\nb: x12\nc: -x\n"},
+      "expected": {"value": {"a": "12:30", "b": "x12", "c": "-x"}}
+    },
+    {
+      "name": "date-key", "covers": "plain-dates", "by": ["plain-dates"],
+      "input": {"text": "2026-12-14: x\n"},
+      "expected": {
+        "accept": {"value": {"2026-12-14": "x"}, "nodes": [{"pointer": "/2026-12-14", "kind": "string", "span": {"start": 12, "end": 13}, "keySpan": {"start": 0, "end": 10}}]},
+        "refuse": {"error": {"kind": "ambiguous_scalar", "span": {"start": 0, "end": 10}}}
+      }
+    },
+    {
+      "name": "date", "covers": "plain-dates", "by": ["plain-dates", "error-kinds"],
+      "input": {"text": "a: 2026-12-14\n"},
+      "expected": {
+        "accept": {"value": {"a": "2026-12-14"}, "nodes": [{"pointer": "/a", "kind": "string", "span": {"start": 3, "end": 13}}]},
+        "refuse": {"merged": {"error": {"kind": "ambiguous_scalar", "span": {"start": 3, "end": 13}}}, "split": {"error": {"kind": "must_quote", "span": {"start": 3, "end": 13}}}}
+      }
+    },
+    {
+      "name": "date-time-with-an-offset", "covers": "plain-dates", "by": ["plain-dates", "error-kinds"],
+      "input": {"text": "a: 2026-12-16T13:20:41.512+01:00\n"},
+      "expected": {
+        "accept": {"value": {"a": "2026-12-16T13:20:41.512+01:00"}, "nodes": [{"pointer": "/a", "kind": "string", "span": {"start": 3, "end": 32}}]},
+        "refuse": {"merged": {"error": {"kind": "ambiguous_scalar", "span": {"start": 3, "end": 32}}}, "split": {"error": {"kind": "must_quote", "span": {"start": 3, "end": 32}}}}
+      }
+    },
+    {
+      "name": "date-time-in-utc", "covers": "plain-dates", "by": ["plain-dates", "error-kinds"],
+      "input": {"text": "a: 2026-12-16T13:20:41Z\n"},
+      "expected": {
+        "accept": {"value": {"a": "2026-12-16T13:20:41Z"}, "nodes": [{"pointer": "/a", "kind": "string", "span": {"start": 3, "end": 23}}]},
+        "refuse": {"merged": {"error": {"kind": "ambiguous_scalar", "span": {"start": 3, "end": 23}}}, "split": {"error": {"kind": "must_quote", "span": {"start": 3, "end": 23}}}}
+      }
+    },
+    {
+      "name": "date-time-lowercase", "covers": "plain-dates", "by": ["plain-dates", "error-kinds"],
+      "input": {"text": "a: 2026-12-16t13:20:41z\n"},
+      "expected": {
+        "accept": {"value": {"a": "2026-12-16t13:20:41z"}, "nodes": [{"pointer": "/a", "kind": "string", "span": {"start": 3, "end": 23}}]},
+        "refuse": {"merged": {"error": {"kind": "ambiguous_scalar", "span": {"start": 3, "end": 23}}}, "split": {"error": {"kind": "must_quote", "span": {"start": 3, "end": 23}}}}
+      }
+    },
+    {
+      "name": "date-shape-out-of-the-calendar", "covers": "plain-dates", "by": ["plain-dates", "error-kinds"],
+      "input": {"text": "a: 2026-13-45\n"},
+      "expected": {
+        "accept": {"value": {"a": "2026-13-45"}, "nodes": [{"pointer": "/a", "kind": "string", "span": {"start": 3, "end": 13}}]},
+        "refuse": {"merged": {"error": {"kind": "ambiguous_scalar", "span": {"start": 3, "end": 13}}}, "split": {"error": {"kind": "must_quote", "span": {"start": 3, "end": 13}}}}
+      }
+    },
+    {
+      "name": "date-in-a-flow-sequence", "covers": "plain-dates", "by": ["plain-dates", "error-kinds"],
+      "input": {"text": "a: [2026-09-15]\n"},
+      "expected": {
+        "accept": {"value": {"a": ["2026-09-15"]}},
+        "refuse": {"merged": {"error": {"kind": "ambiguous_scalar", "span": {"start": 4, "end": 14}}}, "split": {"error": {"kind": "must_quote", "span": {"start": 4, "end": 14}}}}
+      }
+    },
+    {
+      "name": "date-time-without-seconds", "covers": "plain-dates", "by": ["error-kinds"],
+      "input": {"text": "a: 2026-12-16T13:20\n"},
+      "expected": {
+        "merged": {"error": {"kind": "ambiguous_scalar", "span": {"start": 3, "end": 19}}},
+        "split": {"error": {"kind": "must_quote", "span": {"start": 3, "end": 19}}}
+      }
+    },
+    {
+      "name": "short-day", "covers": "plain-dates", "by": ["error-kinds"],
+      "input": {"text": "a: 2026-12-1\n"},
+      "expected": {
+        "merged": {"error": {"kind": "ambiguous_scalar", "span": {"start": 3, "end": 12}}},
+        "split": {"error": {"kind": "must_quote", "span": {"start": 3, "end": 12}}}
+      }
+    },
+    {
+      "name": "date-time-without-an-offset", "covers": "plain-dates", "by": ["error-kinds"],
+      "input": {"text": "a: 2026-12-16T13:20:41\n"},
+      "expected": {
+        "merged": {"error": {"kind": "ambiguous_scalar", "span": {"start": 3, "end": 22}}},
+        "split": {"error": {"kind": "must_quote", "span": {"start": 3, "end": 22}}}
+      }
+    },
+    {
+      "name": "quoted-date", "covers": "plain-dates",
+      "input": {"text": "a: \"2026-12-14\"\n"},
+      "expected": {"value": {"a": "2026-12-14"}}
+    },
+    {
+      "name": "colon-in-a-flow-sequence", "covers": "flow-plain-colon", "by": ["flow-plain-colon"],
+      "input": {"text": "a: [b:c]\n"},
+      "expected": {
+        "accept": {"value": {"a": ["b:c"]}, "nodes": [{"pointer": "/a/0", "kind": "string", "span": {"start": 4, "end": 7}}]},
+        "refuse": {"error": {"kind": "ambiguous_scalar", "span": {"start": 4, "end": 7}}}
+      }
+    },
+    {
+      "name": "colon-in-a-flow-mapping-value", "covers": "flow-plain-colon", "by": ["flow-plain-colon"],
+      "input": {"text": "a: {url: http://x.test/y}\n"},
+      "expected": {
+        "accept": {"value": {"a": {"url": "http://x.test/y"}}},
+        "refuse": {"error": {"kind": "ambiguous_scalar", "span": {"start": 9, "end": 24}}}
+      }
+    },
+    {
+      "name": "clock-time-in-a-flow-mapping", "covers": "flow-plain-colon", "by": ["flow-plain-colon", "error-kinds"],
+      "input": {"text": "a: {at: 13:05}\n"},
+      "expected": {
+        "accept": {"merged": {"error": {"kind": "ambiguous_scalar", "span": {"start": 8, "end": 13}}}, "split": {"error": {"kind": "must_quote", "span": {"start": 8, "end": 13}}}},
+        "refuse": {"error": {"kind": "ambiguous_scalar", "span": {"start": 8, "end": 13}}}
+      }
+    },
+    {
+      "name": "date-time-in-a-flow-mapping", "covers": "flow-plain-colon", "by": ["flow-plain-colon", "plain-dates", "error-kinds"],
+      "input": {"text": "a: {at: 2026-12-16T13:20:41Z}\n"},
+      "expected": {
+        "accept": {"accept": {"value": {"a": {"at": "2026-12-16T13:20:41Z"}}}, "refuse": {"merged": {"error": {"kind": "ambiguous_scalar", "span": {"start": 8, "end": 28}}}, "split": {"error": {"kind": "must_quote", "span": {"start": 8, "end": 28}}}}},
+        "refuse": {"error": {"kind": "ambiguous_scalar", "span": {"start": 8, "end": 28}}}
+      }
+    },
+    {
+      "name": "quoted-or-in-block-context", "covers": "flow-plain-colon",
+      "input": {"text": "a: {at: \"13:05\", b: c}\nd: b:c\n"},
+      "expected": {"value": {"a": {"at": "13:05", "b": "c"}, "d": "b:c"}}
+    },
+    {
+      "name": "plain", "covers": "strings",
+      "input": {"text": "a: hello world\nb: a-b # note\nc: a#b\nd: x y  \n"},
+      "expected": {"value": {"a": "hello world", "b": "a-b", "c": "a#b", "d": "x y"}, "nodes": [{"pointer": "/b", "kind": "string", "span": {"start": 18, "end": 21}}, {"pointer": "/d", "kind": "string", "span": {"start": 39, "end": 42}}]}
+    },
+    {
+      "name": "single-quoted", "covers": "strings",
+      "input": {"text": "a: 'it''s'\nb: ''\n"},
+      "expected": {"value": {"a": "it's", "b": ""}, "nodes": [{"pointer": "/a", "kind": "string", "span": {"start": 3, "end": 10}}]}
+    },
+    {
+      "name": "double-quoted-escapes", "covers": "strings",
+      "input": {"text": "a: \"t\\tn\\nq\\\"b\\\\s\\/\"\nb: \"\\x41\\u00e9\\U000000E9\"\n"},
+      "expected": {"value": {"a": "t\tn\nq\"b\\s/", "b": "Aéé"}}
+    },
+    {
+      "name": "non-ascii-spans-count-bytes", "covers": "strings",
+      "input": {"text": "a: café\nb: \"ü\"\n"},
+      "expected": {"value": {"a": "café", "b": "ü"}, "nodes": [{"pointer": "/a", "kind": "string", "span": {"start": 3, "end": 8}}, {"pointer": "/b", "kind": "string", "span": {"start": 12, "end": 16}}]}
+    },
+    {
+      "name": "unknown-escape", "covers": "strings",
+      "input": {"text": "a: \"\\q\"\n"},
+      "expected": {"error": {"kind": "syntax", "span": {"start": 0, "end": 8}}}
+    },
+    {
+      "name": "unclosed-double-quote", "covers": "strings",
+      "input": {"text": "a: \"b\n"},
+      "expected": {"error": {"kind": "syntax", "span": {"start": 0, "end": 6}}}
+    },
+    {
+      "name": "reserved-indicator", "covers": "strings",
+      "input": {"text": "a: @b\n"},
+      "expected": {"error": {"kind": "syntax", "span": {"start": 0, "end": 6}}}
+    },
+    {
+      "name": "backtick", "covers": "strings",
+      "input": {"text": "a: `b`\n"},
+      "expected": {"error": {"kind": "syntax", "span": {"start": 0, "end": 7}}}
+    },
+    {
+      "name": "lone-dash", "covers": "strings",
+      "input": {"text": "a: -\n"},
+      "expected": {"error": {"kind": "syntax", "span": {"start": 0, "end": 5}}}
+    },
+    {
+      "name": "literal-clip", "covers": "literal-scalars",
+      "input": {"text": "a: |\n  x\n   y\n\n  z\n"},
+      "expected": {"value": {"a": "x\n y\n\nz\n"}, "nodes": [{"pointer": "/a", "kind": "string", "span": {"start": 3, "end": 18}}]}
+    },
+    {
+      "name": "literal-strip", "covers": "literal-scalars",
+      "input": {"text": "a: |-\n  x\n\nb: 1\n"},
+      "expected": {"value": {"a": "x", "b": 1}}
+    },
+    {
+      "name": "literal-clip-drops-trailing-lines", "covers": "literal-scalars",
+      "input": {"text": "a: |\n  x\n\n\n"},
+      "expected": {"value": {"a": "x\n"}}
+    },
+    {
+      "name": "empty-literal", "covers": "literal-scalars",
+      "input": {"text": "a: |\nb: 1\n"},
+      "expected": {"value": {"a": "", "b": 1}, "nodes": [{"pointer": "/a", "kind": "string", "span": {"start": 3, "end": 4}}]}
+    },
+    {
+      "name": "header-comment", "covers": "literal-scalars",
+      "input": {"text": "a: | # note\n  x\n"},
+      "expected": {"value": {"a": "x\n"}}
+    },
+    {
+      "name": "content-on-the-header-line", "covers": "literal-scalars",
+      "input": {"text": "a: | x\n"},
+      "expected": {"error": {"kind": "syntax", "span": {"start": 0, "end": 7}}}
+    },
+    {
+      "name": "less-indented-content-line", "covers": "literal-scalars",
+      "input": {"text": "a: |\n    x\n  y\n"},
+      "expected": {"error": {"kind": "syntax", "span": {"start": 0, "end": 15}}}
+    }
+  ]
+}

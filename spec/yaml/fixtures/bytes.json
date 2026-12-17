@@ -1,0 +1,156 @@
+{
+  "$schema": "../corpus.schema.json",
+  "formatVersion": 1,
+  "description": "Bytes: encoding, the byte-order mark, line endings and tabs.",
+  "cases": [
+    {
+      "name": "utf-8-multibyte", "covers": "encoding",
+      "input": {"text": "a: \"中\"\nb: x𐍈y\nc: café\n"},
+      "expected": {"value": {"a": "中", "b": "x𐍈y", "c": "café"}, "nodes": [{"pointer": "/a", "kind": "string", "span": {"start": 3, "end": 8}}, {"pointer": "/b", "kind": "string", "span": {"start": 12, "end": 18}}, {"pointer": "/c", "kind": "string", "span": {"start": 22, "end": 27}}]}
+    },
+    {
+      "name": "nul", "covers": "encoding",
+      "input": {"text": "a: x\u0000y\n"},
+      "expected": {"error": {"kind": "encoding", "span": {"start": 4, "end": 5}}}
+    },
+    {
+      "name": "bare-cr", "covers": "encoding",
+      "input": {"text": "a: 1\rb: 2\n"},
+      "expected": {"error": {"kind": "encoding", "span": {"start": 4, "end": 5}}}
+    },
+    {
+      "name": "invalid-byte", "covers": "encoding",
+      "input": {"file": "files/invalid-byte.yaml"},
+      "expected": {"error": {"kind": "encoding", "span": {"start": 4, "end": 5}}}
+    },
+    {
+      "name": "encoded-surrogate", "covers": "encoding",
+      "input": {"file": "files/encoded-surrogate.yaml"},
+      "expected": {"error": {"kind": "encoding", "span": {"start": 4, "end": 5}}}
+    },
+    {
+      "name": "lowest-offset-only", "covers": "encoding",
+      "input": {"text": "a: \r\u0000\n"},
+      "expected": {"error": {"kind": "encoding", "span": {"start": 3, "end": 4}}}
+    },
+    {
+      "name": "before-every-other-problem", "covers": "encoding",
+      "input": {"text": "a: &x\u0000\n"},
+      "expected": {"error": {"kind": "encoding", "span": {"start": 5, "end": 6}}}
+    },
+    {
+      "name": "leading", "covers": "byte-order-mark", "by": ["byte-order-mark"],
+      "input": {"text": "\ufeffa: 1\n"},
+      "expected": {
+        "refuse": {"error": {"kind": "encoding", "span": {"start": 0, "end": 3}}},
+        "skip": {"value": {"a": 1}, "nodes": [{"pointer": "/a", "kind": "integer", "span": {"start": 6, "end": 7}, "keySpan": {"start": 3, "end": 4}}]}
+      }
+    },
+    {
+      "name": "alone", "covers": "byte-order-mark", "by": ["byte-order-mark"],
+      "input": {"text": "\ufeff"},
+      "expected": {
+        "refuse": {"error": {"kind": "encoding", "span": {"start": 0, "end": 3}}},
+        "skip": {"value": null, "nodes": [{"pointer": "", "kind": "null", "span": {"start": 3, "end": 3}}]}
+      }
+    },
+    {
+      "name": "then-a-bare-cr", "covers": "byte-order-mark", "by": ["byte-order-mark"],
+      "input": {"text": "\ufeffa: 1\rb: 2\n"},
+      "expected": {
+        "refuse": {"error": {"kind": "encoding", "span": {"start": 0, "end": 3}}},
+        "skip": {"error": {"kind": "encoding", "span": {"start": 7, "end": 8}}}
+      }
+    },
+    {
+      "name": "syntax-spans-after-it", "covers": "byte-order-mark", "by": ["byte-order-mark"],
+      "input": {"text": "\ufeffa: b\nc\n"},
+      "expected": {
+        "refuse": {"error": {"kind": "encoding", "span": {"start": 0, "end": 3}}},
+        "skip": {"error": {"kind": "syntax", "span": {"start": 3, "end": 10}}}
+      }
+    },
+    {
+      "name": "inside-a-quoted-scalar", "covers": "byte-order-mark",
+      "input": {"text": "a: \"\ufeff\"\n"},
+      "expected": {"value": {"a": "\ufeff"}}
+    },
+    {
+      "name": "crlf", "covers": "line-endings",
+      "input": {"text": "a: 1\r\nb: two\r\n"},
+      "expected": {"value": {"a": 1, "b": "two"}, "nodes": [{"pointer": "/a", "kind": "integer", "span": {"start": 3, "end": 4}}, {"pointer": "/b", "kind": "string", "span": {"start": 9, "end": 12}, "keySpan": {"start": 6, "end": 7}}]}
+    },
+    {
+      "name": "crlf-literal-scalar", "covers": "line-endings",
+      "input": {"text": "a: |\r\n  x\r\n  y\r\nb: 2\r\n"},
+      "expected": {"value": {"a": "x\ny\n", "b": 2}, "nodes": [{"pointer": "/a", "kind": "string", "span": {"start": 3, "end": 14}}]}
+    },
+    {
+      "name": "mixed", "covers": "line-endings",
+      "input": {"text": "a: 1\r\nb: 2\nc: 3\r\n"},
+      "expected": {"value": {"a": 1, "b": 2, "c": 3}, "nodes": [{"pointer": "/c", "kind": "integer", "span": {"start": 14, "end": 15}}]}
+    },
+    {
+      "name": "crlf-then-syntax", "covers": "line-endings",
+      "input": {"text": "a: 1\r\nb"},
+      "expected": {"error": {"kind": "syntax", "span": {"start": 0, "end": 7}}}
+    },
+    {
+      "name": "tab-before-a-key", "covers": "tab-indentation", "by": ["error-kinds"],
+      "input": {"text": "a:\n\tb: 1\n"},
+      "expected": {
+        "merged": {"error": {"kind": "syntax", "span": {"start": 0, "end": 9}}},
+        "split": {"error": {"kind": "tab_indent", "span": {"start": 3, "end": 4}}}
+      }
+    },
+    {
+      "name": "tab-at-the-top-level", "covers": "tab-indentation", "by": ["error-kinds"],
+      "input": {"text": "\ta: b\n"},
+      "expected": {
+        "merged": {"error": {"kind": "syntax", "span": {"start": 0, "end": 6}}},
+        "split": {"error": {"kind": "tab_indent", "span": {"start": 0, "end": 1}}}
+      }
+    },
+    {
+      "name": "tab-after-spaces", "covers": "tab-indentation", "by": ["error-kinds"],
+      "input": {"text": "a:\n  \tb: 1\n"},
+      "expected": {
+        "merged": {"error": {"kind": "syntax", "span": {"start": 0, "end": 11}}},
+        "split": {"error": {"kind": "tab_indent", "span": {"start": 5, "end": 6}}}
+      }
+    },
+    {
+      "name": "tab-before-a-sequence-entry", "covers": "tab-indentation", "by": ["error-kinds"],
+      "input": {"text": "a:\n\t- x\n"},
+      "expected": {
+        "merged": {"error": {"kind": "syntax", "span": {"start": 0, "end": 8}}},
+        "split": {"error": {"kind": "tab_indent", "span": {"start": 3, "end": 4}}}
+      }
+    },
+    {
+      "name": "tab-as-separation", "covers": "tab-indentation",
+      "input": {"text": "a:\tb\n"},
+      "expected": {"value": {"a": "b"}, "nodes": [{"pointer": "/a", "kind": "string", "span": {"start": 3, "end": 4}}]}
+    },
+    {
+      "name": "tab-on-a-blank-line", "covers": "tab-indentation",
+      "input": {"text": "a: 1\n\t\nb: 2\n"},
+      "expected": {"value": {"a": 1, "b": 2}}
+    },
+    {
+      "name": "tab-before-a-comment", "covers": "tab-indentation",
+      "input": {"text": "a: 1\n\t# note\nb: 2\n"},
+      "expected": {"value": {"a": 1, "b": 2}}
+    },
+    {
+      "name": "tab-in-literal-content", "covers": "tab-indentation",
+      "input": {"text": "a: |\n  \tx\n"},
+      "expected": {"value": {"a": "\tx\n"}}
+    },
+    {
+      "name": "tab-in-a-flow-collection", "covers": "tab-indentation",
+      "input": {"text": "a: [1,\t2]\n"},
+      "expected": {"value": {"a": [1, 2]}}
+    }
+  ]
+}

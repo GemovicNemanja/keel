@@ -1,0 +1,18 @@
+{
+  "$schema": "../profile.schema.json",
+  "formatVersion": 1,
+  "name": "multi-line-with-null",
+  "description": "YAML's block and flow styles across lines: null and empty values, multi-line flow collections, multi-line plain and quoted scalars, folded scalars, keep chomping, exponents and colons inside flow scalars all accepted; a plain scalar that starts like a number, dates included, refused; a byte-order mark refused; tab indentation reported as a syntax error and every refused scalar as ambiguous.",
+  "rules": {
+    "byte-order-mark": "refuse",
+    "null": "accept",
+    "exponents": "accept",
+    "plain-dates": "refuse",
+    "flow-plain-colon": "accept",
+    "multi-line-flow": "accept",
+    "multi-line-scalars": "accept",
+    "folded-scalars": "accept",
+    "keep-chomping": "accept",
+    "error-kinds": "merged"
+  }
+}
