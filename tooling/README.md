@@ -1,19 +1,21 @@
 # Tooling
 
 The scripts a repository vendors from Keel: its conventions runner, git hooks and pull request
-helpers, and its public mirror's export, check and publish. Every script reads the repository's
-product file instead of a literal, so one copy serves every repository.
+helpers, and its public mirror's export, check and publish, with the shared rule texts the runner
+checks. Every script reads the repository's product file instead of a literal, so one copy serves
+every repository.
 
 | Path | What it is |
 |---|---|
 | `sync.sh` | Vendors this folder at a release tag into a repository's `scripts/keel/`, or verifies a vendored copy |
 | `product.sh` | Reads the product file: `check`, or `get <key>` |
-| `lib/KeelTooling.pm` | The Perl the scripts share: the product file, path patterns, the rule file, the hash list |
+| `lib/KeelTooling.pm` | The Perl the scripts share: the product file, the state register, path patterns, the rule file, the hash list |
 | `repo/conventions.sh` | The conventions runner over the repository's rule file: files, commit subjects and messages, branches, pull requests |
 | `repo/hooks/` | `pre-commit` (refuses a commit on the protected or integration branch, then runs `make check`) and `commit-msg` |
 | `repo/gh.sh`, `repo/merge-pr.sh` | One `gh` command as the repository's account; a merge that follows the branch flow and needs every check |
 | `repo/size.sh` | Line counts against a budgets file |
 | `repo/templates/` | The pull request template and CI workflows a repository copies into `.github/` |
+| `repo/rules/` | Shared rule texts a repository's `AGENTS.md` carries word for word: `file-over-app.md` |
 | `public/export.sh`, `public/check.sh`, `public/publish.sh` | The public mirror's tree, the check that decides whether it may be published, and its commit on the mirror |
 | `public/gitleaks.toml` | The secret scan's default configuration |
 
@@ -61,6 +63,8 @@ matches within one path part, `**` across parts and `?` one character. A list of
 | `single-home` | `<file> <pattern>...` | In the matching files, a fact the file's `<pattern><tab><home>` lines give one home, outside that home |
 | `decisions` | `<folder>` | A record `NNNN-<title>.md` without a row in the folder's `README.md`, and a row without a record |
 | `manifests` | `<folder>` | A fixture manifest `<folder><area>/fixtures/<name>.json` that the area's `README.md` does not name |
+| `state-register` | `<register> <decisions folder> <patterns file> <code pattern>...` | A register its schema refuses, and what the schema cannot say (`spec/state-register/README.md`): a name used twice, a class outside `allowedClasses`, a `where` at an undeclared place, a `record` that is not a decision record with an index row, a `spec` that does not exist, a writer that matches no file. In the code the patterns select: a tag naming no entry, a tag in a file its entry's `writers` do not match, and a line matching a pattern of the patterns file without a tag |
+| `rule-text` | `<file> <name>` | A `<file>` without exactly one block from `<!-- <name>: begin -->` to `<!-- <name>: end -->`, or whose block differs by any byte from `repo/rules/<name>.md` |
 | `check` | `<script>` | Whatever the repository's own executable check refuses; it runs from the root with the file list, NUL-separated, on standard input |
 
 Paths that differ only in case are refused everywhere. A verb the runner does not know is refused,
@@ -75,3 +79,50 @@ numbered `##` sections of `<source>` listed, in order and with their numbers kep
 with `cited`, only a citation of a section does. A line holding `public-mirror: begin private`
 starts a block that ends with the next line holding `public-mirror: end private`; the export drops
 both lines and everything between them, in any text file, whatever comment marks them.
+
+## Shared rules
+
+A rule several products hold word for word lives once, in `repo/rules/<name>.md`: its block, from
+the `<!-- <name>: begin -->` line to the `<!-- <name>: end -->` line. A repository pastes the block
+into its `AGENTS.md` and adds `rule-text AGENTS.md <name>` to its rule file, which then refuses any
+difference. A Keel release that changes a rule's text fails each repository's check until it copies
+the new block, in the pull request that vendors the release, under that repository's own gates.
+
+`file-over-app` is the rule that the person's files are complete without the app. A product that
+lists its state outside the files keeps a state register (`spec/state-register/`) and adds a
+`state-register` line to its rule file, with three inputs it supplies: its decisions folder, a
+patterns file, and the code to scan. The patterns file holds
+one Perl regular expression a line, `#` starting a comment line, each matching a call that creates
+persistent state in one of the product's languages: a preferences store, a database open, a keychain
+item, a support or caches folder, a shared container. Each such call carries a tag in a comment,
+`// state: <name>` (or after `#`, `--`, `/*` or `<!--`), on its own line or alone on the line above.
+Any comment that starts with `state:` is read as a tag.
+
+## The invariant test
+
+The check sees only calls in the product's own code. Each product also writes one test, in its own
+language and test style, that reads the register, so a new entry fails the test until it has a case.
+It runs against a disposable folder of the person's files and disposable local state (a temporary
+support folder, a stand-in for the keychain), never the real ones.
+
+1. **Build a corpus.** Generate files of every kind the format has, run the product to steady state,
+   and record what a person can observe: every value, every problem, every listing, and what may run
+   or is held for the person.
+2. **Inventory.** List everything the run left outside the person's files under the product's state
+   roots (its support, caches and shared container folders, its defaults domain, the keychain items
+   of its services in the stand-in, every file of another program it changed) and fail on anything
+   no register entry names. This catches state added through an API no pattern names.
+3. **Check every entry.** Starting from the recorded state, delete the state each entry names; an
+   entry without a case fails the test.
+   - *rebuildable*: rebuild, then compare with the recorded observation; they are equal.
+   - *disposable*: restart, then assert that no definition or value is lost, that nothing is looser
+     (no new grant, nothing runs or applies that could not before), and that the loss is shown where
+     the entry's `onLoss` says.
+   - *authoritative*: delete it, and separately alter it where `altered` says detected; assert that
+     the product fails closed or shows the loss, and that nothing runs or reads as a success.
+4. **Files alone.** Copy only the person's files to fresh local state. Every definition and value
+   reads as before, every trust decision is absent, and nothing is written into the copied files
+   except what the format allows.
+5. **Uninstall.** Run the product's uninstall and its most destructive cleanup against the
+   disposable folder. Every person's file is byte-identical afterwards, and in another program's file
+   only what the register's `elsewhere` entry names has changed.
