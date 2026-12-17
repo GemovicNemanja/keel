@@ -30,7 +30,7 @@ The kinds are a closed set. A consumer maps each to its own diagnostic codes; tw
 | `forbidden_feature` | A directive, a document marker, an anchor, an alias, a tag, a merge key, an explicit key, a key that is a collection, a block scalar indentation indicator, an escape that produces U+0000 or a surrogate, keep chomping the profile refuses | Section 3, `forbidden-features` |
 | `duplicate_key` | A key equal to an earlier key of the same mapping | The later key |
 | `depth_exceeded` | A collection nested deeper than the limit | The collection's first byte: the bracket or brace of a flow collection, the first byte of a block mapping's first key, the `-` of a block sequence's first entry |
-| `ambiguous_scalar` | A plain scalar the plain scalar table (section 4) calls ambiguous; a plain key that doesn't resolve to a string; a plain scalar holding a colon in a flow collection the profile refuses; under `error-kinds: merged`, every number form and digit-led scalar | The scalar |
+| `ambiguous_scalar` | A plain scalar the plain scalar table (section 4) calls ambiguous; a plain key that doesn't resolve to a string; an empty key; a plain scalar holding a colon in a flow collection the profile refuses; under `error-kinds: merged`, every number form and digit-led scalar | The scalar, or the empty key (section 5) |
 | `number_out_of_range` | An integer outside -9,007,199,254,740,991 to 9,007,199,254,740,991, or a number that isn't finite as a double | The scalar |
 | `null` | A null the profile refuses: `null`, `~` or an empty value | The scalar, or the empty node (section 5) |
 | `multiline` | A flow collection, plain scalar or quoted scalar across lines, or a folded scalar, that the profile refuses | The collection or scalar; a folded scalar's header |
@@ -50,7 +50,7 @@ Each rule names what the corpus proves (section 8). The rules below hold for eve
 | `documents` | One document: a mapping, a sequence, a flow collection or a scalar. Empty, or only comments and blank lines, it is null under every profile, spanning zero bytes at its start. | A second top-level node, or content after a flow collection or quoted scalar on its line other than a comment: `syntax`. |
 | `block-collections` | Block mappings and sequences; a sequence at its parent key's indentation; compact nesting (`- - a`, `- k: v`). | A line indented like no open node, a key without a colon, a sequence on its key's line, a second `: ` in a plain mapping value: `syntax`. |
 | `flow-collections` | `[...]` and `{...}`, nested; a trailing comma; `k: v` in a flow sequence, a mapping of one entry; after a quoted key, `:` followed directly by the value. | An empty entry, a missing comma or bracket, or content after the collection on its line: `syntax`. |
-| `keys` | Quoted keys; plain keys that resolve to strings. Style doesn't matter for equality: `a`, `'a'` and `"a"` are one key. | A plain key that resolves to anything but a string, or that section 4 refuses: `ambiguous_scalar`, whatever the table would report for it as a value. |
+| `keys` | Quoted keys; plain keys that resolve to strings. Style doesn't matter for equality: `a`, `'a'` and `"a"` are one key. | A plain key that resolves to anything but a string, or that section 4 refuses: `ambiguous_scalar`, whatever the table would report for it as a value. An empty key, in a block or flow mapping or a flow pair (`: x`, `{: x}`, `[: x]`), is one, under every profile. |
 | `duplicate-keys` | The same key in different mappings. | A key equal to an earlier key of its mapping: `duplicate_key`. |
 | `forbidden-features` | `&`, `*`, `!`, `<<`, `%` and `---` inside scalars. | `forbidden_feature`, spanning: a directive's line content; a document marker's three bytes (`---` or `...` at a line's start, then a space, tab or line end); an anchor, alias or tag up to the next space or flow indicator; a merge key `<<`, in any style; an explicit key's `?`; a collection key; a block scalar header with an indentation indicator; a quoted scalar with an escape to U+0000 or a surrogate. |
 | `depth` | Nesting up to the limit. | `depth_exceeded`. |
@@ -81,7 +81,7 @@ A profile sets every switch to one of its options; [`profile.schema.json`](profi
 
 ## 4. Plain scalars
 
-Quoted and block scalars are strings. A plain scalar resolves by the first matching row, applied to its value after line folding; each expression matches the whole value. A plain key resolves by the same table (section 3, `keys`).
+Quoted and block scalars are strings. A plain scalar resolves by the first matching row, applied to its value after line folding; each expression matches the whole value. A plain key resolves by the same table (section 3, `keys`). An empty key, as in `: x` or `{: x}`, is row 1 and so not a string: `keys` refuses it as `ambiguous_scalar` under every profile, whatever `null` chooses.
 
 | # | Value | Resolves to |
 |---|---|---|
@@ -109,6 +109,7 @@ Spans are half-open byte offsets into the input, as in [`../conventions/README.m
 - **Flow collection:** its opening bracket or brace through its closing one.
 - **Block collection:** the first byte of its first entry through the last byte of its last entry's value. A sequence entry starts at its `-`, a mapping entry at its key.
 - **Mapping key:** the key's scalar, quotes included.
+- **Empty key:** zero bytes, right before the `:` that follows it.
 - **Empty document:** zero bytes at its start.
 
 ## 6. Which problem is reported

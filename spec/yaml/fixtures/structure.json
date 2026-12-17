@@ -159,6 +159,41 @@
       "expected": {"error": {"kind": "ambiguous_scalar", "span": {"start": 4, "end": 5}}}
     },
     {
+      "name": "empty-key", "covers": "keys",
+      "input": {"text": ": x\n"},
+      "expected": {"error": {"kind": "ambiguous_scalar", "span": {"start": 0, "end": 0}}}
+    },
+    {
+      "name": "empty-key-after-an-entry", "covers": "keys",
+      "input": {"text": "a: 1\n: x\n"},
+      "expected": {"error": {"kind": "ambiguous_scalar", "span": {"start": 5, "end": 5}}}
+    },
+    {
+      "name": "empty-key-in-a-nested-block-mapping", "covers": "keys",
+      "input": {"text": "a:\n  : x\n"},
+      "expected": {"error": {"kind": "ambiguous_scalar", "span": {"start": 5, "end": 5}}}
+    },
+    {
+      "name": "empty-key-with-an-empty-value", "covers": "keys",
+      "input": {"text": "a: 1\n:\n"},
+      "expected": {"error": {"kind": "ambiguous_scalar", "span": {"start": 5, "end": 5}}}
+    },
+    {
+      "name": "empty-key-in-a-flow-mapping", "covers": "keys",
+      "input": {"text": "a: {: x}\n"},
+      "expected": {"error": {"kind": "ambiguous_scalar", "span": {"start": 4, "end": 4}}}
+    },
+    {
+      "name": "empty-key-after-an-entry-in-a-flow-mapping", "covers": "keys",
+      "input": {"text": "a: {b: 1, : x}\n"},
+      "expected": {"error": {"kind": "ambiguous_scalar", "span": {"start": 10, "end": 10}}}
+    },
+    {
+      "name": "empty-key-in-a-flow-pair", "covers": "keys",
+      "input": {"text": "a: [: x]\n"},
+      "expected": {"error": {"kind": "ambiguous_scalar", "span": {"start": 4, "end": 4}}}
+    },
+    {
       "name": "block", "covers": "duplicate-keys",
       "input": {"text": "a: 1\nb: 2\na: 3\n"},
       "expected": {"error": {"kind": "duplicate_key", "span": {"start": 10, "end": 11}}}
