@@ -1,0 +1,387 @@
+{
+  "$schema": "../corpus.schema.json",
+  "formatVersion": 1,
+  "description": "Structure: documents, block and flow collections, keys, duplicate keys, forbidden features and depth.",
+  "cases": [
+    {
+      "name": "empty", "covers": "documents",
+      "input": {"text": ""},
+      "expected": {"value": null, "nodes": [{"pointer": "", "kind": "null", "span": {"start": 0, "end": 0}}]}
+    },
+    {
+      "name": "comments-only", "covers": "documents",
+      "input": {"text": "# only a comment\n\n"},
+      "expected": {"value": null, "nodes": [{"pointer": "", "kind": "null", "span": {"start": 0, "end": 0}}]}
+    },
+    {
+      "name": "top-level-scalar", "covers": "documents",
+      "input": {"text": "hello\n"},
+      "expected": {"value": "hello", "nodes": [{"pointer": "", "kind": "string", "span": {"start": 0, "end": 5}}]}
+    },
+    {
+      "name": "top-level-flow-sequence", "covers": "documents",
+      "input": {"text": "[1, 2]\n"},
+      "expected": {"value": [1, 2], "nodes": [{"pointer": "", "kind": "sequence", "span": {"start": 0, "end": 6}}]}
+    },
+    {
+      "name": "no-final-newline", "covers": "documents",
+      "input": {"text": "a: 1"},
+      "expected": {"value": {"a": 1}, "nodes": [{"pointer": "", "kind": "mapping", "span": {"start": 0, "end": 4}}, {"pointer": "/a", "kind": "integer", "span": {"start": 3, "end": 4}}]}
+    },
+    {
+      "name": "two-top-level-nodes", "covers": "documents",
+      "input": {"text": "\"a\"\n\"b\"\n"},
+      "expected": {"error": {"kind": "syntax", "span": {"start": 0, "end": 8}}}
+    },
+    {
+      "name": "flow-after-a-mapping", "covers": "documents",
+      "input": {"text": "a: 1\n[2]\n"},
+      "expected": {"error": {"kind": "syntax", "span": {"start": 0, "end": 9}}}
+    },
+    {
+      "name": "nested-mappings", "covers": "block-collections",
+      "input": {"text": "a:\n  b: 1\n  c:\n    d: x\ne: 2\n"},
+      "expected": {"value": {"a": {"b": 1, "c": {"d": "x"}}, "e": 2}, "nodes": [{"pointer": "", "kind": "mapping", "span": {"start": 0, "end": 28}}, {"pointer": "/a", "kind": "mapping", "span": {"start": 5, "end": 23}}, {"pointer": "/a/c/d", "kind": "string", "span": {"start": 22, "end": 23}, "keySpan": {"start": 19, "end": 20}}]}
+    },
+    {
+      "name": "sequence-at-the-key-indentation", "covers": "block-collections",
+      "input": {"text": "a:\n- x\n- w\n"},
+      "expected": {"value": {"a": ["x", "w"]}, "nodes": [{"pointer": "/a", "kind": "sequence", "span": {"start": 3, "end": 10}}, {"pointer": "/a/1", "kind": "string", "span": {"start": 9, "end": 10}}]}
+    },
+    {
+      "name": "indented-sequence", "covers": "block-collections",
+      "input": {"text": "a:\n  - x\n  - w\n"},
+      "expected": {"value": {"a": ["x", "w"]}}
+    },
+    {
+      "name": "compact-nesting", "covers": "block-collections",
+      "input": {"text": "- - x\n  - q\n- k: v\n  j: w\n- \"z\"\n"},
+      "expected": {"value": [["x", "q"], {"k": "v", "j": "w"}, "z"], "nodes": [{"pointer": "", "kind": "sequence", "span": {"start": 0, "end": 31}}, {"pointer": "/0", "kind": "sequence", "span": {"start": 2, "end": 11}}, {"pointer": "/1", "kind": "mapping", "span": {"start": 14, "end": 25}}, {"pointer": "/2", "kind": "string", "span": {"start": 28, "end": 31}}]}
+    },
+    {
+      "name": "top-level-sequence", "covers": "block-collections",
+      "input": {"text": "- a\n- b\n"},
+      "expected": {"value": ["a", "b"]}
+    },
+    {
+      "name": "key-without-a-colon", "covers": "block-collections",
+      "input": {"text": "a: b\nc\n"},
+      "expected": {"error": {"kind": "syntax", "span": {"start": 0, "end": 7}}}
+    },
+    {
+      "name": "more-indented-sibling", "covers": "block-collections",
+      "input": {"text": "a: b\n  c: d\n"},
+      "expected": {"error": {"kind": "syntax", "span": {"start": 0, "end": 12}}}
+    },
+    {
+      "name": "less-indented-sibling", "covers": "block-collections",
+      "input": {"text": "a:\n  b: 1\n c: 2\n"},
+      "expected": {"error": {"kind": "syntax", "span": {"start": 0, "end": 16}}}
+    },
+    {
+      "name": "sequence-on-the-key-line", "covers": "block-collections",
+      "input": {"text": "a: - b\n"},
+      "expected": {"error": {"kind": "syntax", "span": {"start": 0, "end": 7}}}
+    },
+    {
+      "name": "two-colons-on-a-line", "covers": "block-collections",
+      "input": {"text": "a: b: c\n"},
+      "expected": {"error": {"kind": "syntax", "span": {"start": 0, "end": 8}}}
+    },
+    {
+      "name": "pairs-trailing-comma-and-comment", "covers": "flow-collections",
+      "input": {"text": "a: [x, {b: 1, c: 2}, k: v, ]  # note\n"},
+      "expected": {"value": {"a": ["x", {"b": 1, "c": 2}, {"k": "v"}]}, "nodes": [{"pointer": "/a", "kind": "sequence", "span": {"start": 3, "end": 28}}, {"pointer": "/a/2", "kind": "mapping", "span": {"start": 21, "end": 25}}]}
+    },
+    {
+      "name": "empty-and-nested", "covers": "flow-collections",
+      "input": {"text": "a: []\nb: {}\nc: [[1, 2], [3]]\nd: {e: [1, 2]}\n"},
+      "expected": {"value": {"a": [], "b": {}, "c": [[1, 2], [3]], "d": {"e": [1, 2]}}}
+    },
+    {
+      "name": "json-like-keys", "covers": "flow-collections",
+      "input": {"text": "a: {\"b\":1, 'c': \"x\"}\n"},
+      "expected": {"value": {"a": {"b": 1, "c": "x"}}, "nodes": [{"pointer": "/a/b", "kind": "integer", "span": {"start": 8, "end": 9}, "keySpan": {"start": 4, "end": 7}}]}
+    },
+    {
+      "name": "empty-entry", "covers": "flow-collections",
+      "input": {"text": "a: [b, , c]\n"},
+      "expected": {"error": {"kind": "syntax", "span": {"start": 0, "end": 12}}}
+    },
+    {
+      "name": "unclosed", "covers": "flow-collections",
+      "input": {"text": "a: [b\n"},
+      "expected": {"error": {"kind": "syntax", "span": {"start": 0, "end": 6}}}
+    },
+    {
+      "name": "content-after-the-collection", "covers": "flow-collections",
+      "input": {"text": "a: [b] c\n"},
+      "expected": {"error": {"kind": "syntax", "span": {"start": 0, "end": 9}}}
+    },
+    {
+      "name": "extra-closing-brace", "covers": "flow-collections",
+      "input": {"text": "a: {b: 1}}\n"},
+      "expected": {"error": {"kind": "syntax", "span": {"start": 0, "end": 11}}}
+    },
+    {
+      "name": "plain-and-quoted-strings", "covers": "keys",
+      "input": {"text": "a b: c\n\"1\": one\n'true': x\n"},
+      "expected": {"value": {"a b": "c", "1": "one", "true": "x"}}
+    },
+    {
+      "name": "boolean-key", "covers": "keys",
+      "input": {"text": "true: 1\n"},
+      "expected": {"error": {"kind": "ambiguous_scalar", "span": {"start": 0, "end": 4}}}
+    },
+    {
+      "name": "integer-key", "covers": "keys",
+      "input": {"text": "a:\n  1: one\n"},
+      "expected": {"error": {"kind": "ambiguous_scalar", "span": {"start": 5, "end": 6}}}
+    },
+    {
+      "name": "null-key", "covers": "keys",
+      "input": {"text": "null: x\n"},
+      "expected": {"error": {"kind": "ambiguous_scalar", "span": {"start": 0, "end": 4}}}
+    },
+    {
+      "name": "number-form-key", "covers": "keys",
+      "input": {"text": "0755: x\n"},
+      "expected": {"error": {"kind": "ambiguous_scalar", "span": {"start": 0, "end": 4}}}
+    },
+    {
+      "name": "integer-key-in-a-flow-pair", "covers": "keys",
+      "input": {"text": "a: [1: x]\n"},
+      "expected": {"error": {"kind": "ambiguous_scalar", "span": {"start": 4, "end": 5}}}
+    },
+    {
+      "name": "integer-key-in-a-flow-mapping", "covers": "keys",
+      "input": {"text": "a: {2: x}\n"},
+      "expected": {"error": {"kind": "ambiguous_scalar", "span": {"start": 4, "end": 5}}}
+    },
+    {
+      "name": "empty-key", "covers": "keys",
+      "input": {"text": ": x\n"},
+      "expected": {"error": {"kind": "ambiguous_scalar", "span": {"start": 0, "end": 0}}}
+    },
+    {
+      "name": "empty-key-after-an-entry", "covers": "keys",
+      "input": {"text": "a: 1\n: x\n"},
+      "expected": {"error": {"kind": "ambiguous_scalar", "span": {"start": 5, "end": 5}}}
+    },
+    {
+      "name": "empty-key-in-a-nested-block-mapping", "covers": "keys",
+      "input": {"text": "a:\n  : x\n"},
+      "expected": {"error": {"kind": "ambiguous_scalar", "span": {"start": 5, "end": 5}}}
+    },
+    {
+      "name": "empty-key-with-an-empty-value", "covers": "keys",
+      "input": {"text": "a: 1\n:\n"},
+      "expected": {"error": {"kind": "ambiguous_scalar", "span": {"start": 5, "end": 5}}}
+    },
+    {
+      "name": "empty-key-in-a-flow-mapping", "covers": "keys",
+      "input": {"text": "a: {: x}\n"},
+      "expected": {"error": {"kind": "ambiguous_scalar", "span": {"start": 4, "end": 4}}}
+    },
+    {
+      "name": "empty-key-after-an-entry-in-a-flow-mapping", "covers": "keys",
+      "input": {"text": "a: {b: 1, : x}\n"},
+      "expected": {"error": {"kind": "ambiguous_scalar", "span": {"start": 10, "end": 10}}}
+    },
+    {
+      "name": "empty-key-in-a-flow-pair", "covers": "keys",
+      "input": {"text": "a: [: x]\n"},
+      "expected": {"error": {"kind": "ambiguous_scalar", "span": {"start": 4, "end": 4}}}
+    },
+    {
+      "name": "block", "covers": "duplicate-keys",
+      "input": {"text": "a: 1\nb: 2\na: 3\n"},
+      "expected": {"error": {"kind": "duplicate_key", "span": {"start": 10, "end": 11}}}
+    },
+    {
+      "name": "quoted-equals-plain", "covers": "duplicate-keys",
+      "input": {"text": "a: 1\n\"a\": 2\n"},
+      "expected": {"error": {"kind": "duplicate_key", "span": {"start": 5, "end": 8}}}
+    },
+    {
+      "name": "single-equals-double", "covers": "duplicate-keys",
+      "input": {"text": "'a': 1\n\"a\": 2\n"},
+      "expected": {"error": {"kind": "duplicate_key", "span": {"start": 7, "end": 10}}}
+    },
+    {
+      "name": "flow", "covers": "duplicate-keys",
+      "input": {"text": "a: {b: 1, b: 2}\n"},
+      "expected": {"error": {"kind": "duplicate_key", "span": {"start": 10, "end": 11}}}
+    },
+    {
+      "name": "same-key-in-other-mappings", "covers": "duplicate-keys",
+      "input": {"text": "a: {a: 1}\nb:\n  a: 2\n"},
+      "expected": {"value": {"a": {"a": 1}, "b": {"a": 2}}}
+    },
+    {
+      "name": "same-key-in-sequence-entries", "covers": "duplicate-keys",
+      "input": {"text": "- a: 1\n- a: 2\n"},
+      "expected": {"value": [{"a": 1}, {"a": 2}]}
+    },
+    {
+      "name": "no-unicode-normalization", "covers": "duplicate-keys",
+      "input": {"text": "é: 1\né: 2\n"},
+      "expected": {"value": {"é": 1, "é": 2}}
+    },
+    {
+      "name": "duplicate-before-a-later-anchor", "covers": "duplicate-keys",
+      "input": {"text": "a: 1\na: 2\nb: &x 3\n"},
+      "expected": {"error": {"kind": "duplicate_key", "span": {"start": 5, "end": 6}}}
+    },
+    {
+      "name": "directive", "covers": "forbidden-features",
+      "input": {"text": "%YAML 1.2\na: 1\n"},
+      "expected": {"error": {"kind": "forbidden_feature", "span": {"start": 0, "end": 9}}}
+    },
+    {
+      "name": "document-start-marker", "covers": "forbidden-features",
+      "input": {"text": "---\na: 1\n"},
+      "expected": {"error": {"kind": "forbidden_feature", "span": {"start": 0, "end": 3}}}
+    },
+    {
+      "name": "document-end-marker", "covers": "forbidden-features",
+      "input": {"text": "a: 1\n...\n"},
+      "expected": {"error": {"kind": "forbidden_feature", "span": {"start": 5, "end": 8}}}
+    },
+    {
+      "name": "anchor", "covers": "forbidden-features",
+      "input": {"text": "a: &x b\n"},
+      "expected": {"error": {"kind": "forbidden_feature", "span": {"start": 3, "end": 5}}}
+    },
+    {
+      "name": "alias", "covers": "forbidden-features",
+      "input": {"text": "a: {copy: *x}\n"},
+      "expected": {"error": {"kind": "forbidden_feature", "span": {"start": 10, "end": 12}}}
+    },
+    {
+      "name": "local-tag", "covers": "forbidden-features",
+      "input": {"text": "a: !t b\n"},
+      "expected": {"error": {"kind": "forbidden_feature", "span": {"start": 3, "end": 5}}}
+    },
+    {
+      "name": "core-tag", "covers": "forbidden-features",
+      "input": {"text": "a: !!str b\n"},
+      "expected": {"error": {"kind": "forbidden_feature", "span": {"start": 3, "end": 8}}}
+    },
+    {
+      "name": "merge-key", "covers": "forbidden-features",
+      "input": {"text": "a:\n  <<: {b: 1}\n"},
+      "expected": {"error": {"kind": "forbidden_feature", "span": {"start": 5, "end": 7}}}
+    },
+    {
+      "name": "quoted-merge-key", "covers": "forbidden-features",
+      "input": {"text": "\"<<\": 1\n"},
+      "expected": {"error": {"kind": "forbidden_feature", "span": {"start": 0, "end": 4}}}
+    },
+    {
+      "name": "merge-key-in-a-flow-mapping", "covers": "forbidden-features",
+      "input": {"text": "a: {<<: {}}\n"},
+      "expected": {"error": {"kind": "forbidden_feature", "span": {"start": 4, "end": 6}}}
+    },
+    {
+      "name": "explicit-key", "covers": "forbidden-features",
+      "input": {"text": "? a\n: b\n"},
+      "expected": {"error": {"kind": "forbidden_feature", "span": {"start": 0, "end": 1}}}
+    },
+    {
+      "name": "collection-key", "covers": "forbidden-features",
+      "input": {"text": "[a]: b\n"},
+      "expected": {"error": {"kind": "forbidden_feature", "span": {"start": 0, "end": 3}}}
+    },
+    {
+      "name": "collection-key-in-a-flow-mapping", "covers": "forbidden-features",
+      "input": {"text": "a: {[x]: 1}\n"},
+      "expected": {"error": {"kind": "forbidden_feature", "span": {"start": 4, "end": 7}}}
+    },
+    {
+      "name": "indentation-indicator", "covers": "forbidden-features",
+      "input": {"text": "a: |2\n   x\n"},
+      "expected": {"error": {"kind": "forbidden_feature", "span": {"start": 3, "end": 5}}}
+    },
+    {
+      "name": "nul-escape", "covers": "forbidden-features",
+      "input": {"text": "a: \"x\\0y\"\n"},
+      "expected": {"error": {"kind": "forbidden_feature", "span": {"start": 3, "end": 9}}}
+    },
+    {
+      "name": "hex-nul-escape", "covers": "forbidden-features",
+      "input": {"text": "a: \"\\x00\"\n"},
+      "expected": {"error": {"kind": "forbidden_feature", "span": {"start": 3, "end": 9}}}
+    },
+    {
+      "name": "surrogate-escape", "covers": "forbidden-features",
+      "input": {"text": "a: \"\\ud800\"\n"},
+      "expected": {"error": {"kind": "forbidden_feature", "span": {"start": 3, "end": 11}}}
+    },
+    {
+      "name": "indicators-inside-scalars", "covers": "forbidden-features",
+      "input": {"text": "a: \"&x *y !z\"\nb: x&y*z!\nc: '<<'\nd: \"---\"\n"},
+      "expected": {"value": {"a": "&x *y !z", "b": "x&y*z!", "c": "<<", "d": "---"}}
+    },
+    {
+      "name": "anchor-before-a-later-duplicate", "covers": "forbidden-features",
+      "input": {"text": "a: &x 1\na: 2\n"},
+      "expected": {"error": {"kind": "forbidden_feature", "span": {"start": 3, "end": 5}}}
+    },
+    {
+      "name": "anchor-inside-an-unclosed-collection", "covers": "forbidden-features",
+      "input": {"text": "a: [b, &x c\n"},
+      "expected": {"error": {"kind": "forbidden_feature", "span": {"start": 7, "end": 9}}}
+    },
+    {
+      "name": "eight-block-levels", "covers": "depth", "maxDepth": 8,
+      "input": {"text": "a:\n b:\n  c:\n   d:\n    e:\n     f:\n      g:\n       h: 1\n"},
+      "expected": {"value": {"a": {"b": {"c": {"d": {"e": {"f": {"g": {"h": 1}}}}}}}}}
+    },
+    {
+      "name": "nine-block-levels", "covers": "depth", "maxDepth": 8,
+      "input": {"text": "a:\n b:\n  c:\n   d:\n    e:\n     f:\n      g:\n       h:\n        i: 1\n"},
+      "expected": {"error": {"kind": "depth_exceeded", "span": {"start": 60, "end": 61}}}
+    },
+    {
+      "name": "eight-flow-levels", "covers": "depth", "maxDepth": 8,
+      "input": {"text": "a: [[[[[[[1]]]]]]]\n"},
+      "expected": {"value": {"a": [[[[[[[1]]]]]]]}}
+    },
+    {
+      "name": "nine-flow-levels", "covers": "depth", "maxDepth": 8,
+      "input": {"text": "a: [[[[[[[[1]]]]]]]]\n"},
+      "expected": {"error": {"kind": "depth_exceeded", "span": {"start": 10, "end": 11}}}
+    },
+    {
+      "name": "three-levels-under-a-limit-of-three", "covers": "depth", "maxDepth": 3,
+      "input": {"text": "a: {b: [1]}\n"},
+      "expected": {"value": {"a": {"b": [1]}}}
+    },
+    {
+      "name": "four-levels-under-a-limit-of-three", "covers": "depth", "maxDepth": 3,
+      "input": {"text": "a: {b: [[1]]}\n"},
+      "expected": {"error": {"kind": "depth_exceeded", "span": {"start": 8, "end": 9}}}
+    },
+    {
+      "name": "scalar-under-a-limit-of-one", "covers": "depth", "maxDepth": 1,
+      "input": {"text": "x\n"},
+      "expected": {"value": "x"}
+    },
+    {
+      "name": "collection-under-a-limit-of-one", "covers": "depth", "maxDepth": 1,
+      "input": {"text": "[1]\n"},
+      "expected": {"value": [1]}
+    },
+    {
+      "name": "two-levels-under-a-limit-of-one", "covers": "depth", "maxDepth": 1,
+      "input": {"text": "a: [1]\n"},
+      "expected": {"error": {"kind": "depth_exceeded", "span": {"start": 3, "end": 4}}}
+    },
+    {
+      "name": "empty-first-key-past-the-limit", "covers": "depth", "maxDepth": 1,
+      "input": {"text": "a:\n  : x\n"},
+      "expected": {"error": {"kind": "depth_exceeded", "span": {"start": 5, "end": 6}}}
+    }
+  ]
+}
