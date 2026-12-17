@@ -41,6 +41,7 @@ import Testing
     #"{"base": "files/a.txt", "edits": [{"replace": "a", "with": "y", "also": 1}]}"#,
     #"{"generate": {"repeat": "", "length": 1, "sha256": ""}}"#,
     #"{"generate": {"repeat": "x", "length": -1, "sha256": ""}}"#,
+    #"{"generate": {"repeat": "é", "length": 1, "sha256": ""}}"#,
     #"{"generate": {"repeat": "x", "sha256": ""}}"#,
     #"{"generate": {"repeat": "x", "length": 1, "sha256": "", "extra": 1}}"#,
     #"{"generate": {"prefix": {"json": 1}, "repeat": "x", "length": 1, "sha256": ""}}"#,
@@ -55,9 +56,11 @@ import Testing
 
   @Test(arguments: [
     "a.txt", "files/../a.txt", "files/.hidden", "files//a.txt", "files/", "other/a.txt",
+    "files/a b.txt", "files/é.txt", "files/a\\b.txt",
   ])
   func refusesAStoredPathOutsideFiles(_ path: String) throws {
-    try Self.withManifest(files: ["a.txt": "a", "files/.hidden": "h"]) { manifest in
+    try Self.withManifest(files: ["a.txt": "a", "files/.hidden": "h", "files/a b.txt": "s"]) {
+      manifest in
       let input = JSONValue.object(["file": .string(path)])
       #expect(thrown { try manifest.bytes(of: input) } == .storedPathOutsideFiles(path))
     }
@@ -69,6 +72,14 @@ import Testing
         #"{"base": "files/a.txt", "edits": [{"replace": "aa", "with": "b"}]}"#)
       #expect(
         thrown { try manifest.bytes(of: input) } == .editNotUnique(replace: "aa", occurrences: 2))
+    }
+  }
+
+  @Test func readsAStoredPathOfEveryAllowedCharacter() throws {
+    try Self.withManifest(files: ["files/Az09/a_b-c.d.txt": "ok"]) { manifest in
+      let input = JSONValue.object(["file": .string("files/Az09/a_b-c.d.txt")])
+      let bytes = try manifest.bytes(of: input)
+      #expect(bytes == Array("ok".utf8))
     }
   }
 
