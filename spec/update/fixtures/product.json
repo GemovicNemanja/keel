@@ -96,6 +96,18 @@
       "expected": { "valid": false, "pointer": "/repository/branches/integration" }
     },
     {
+      "name": "branch-with-a-final-newline",
+      "covers": "a pattern matches the whole value, so a final newline is refused",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "name": "Example",
+          "repository": { "account": "example-owner", "branches": { "protected": "main\n" }, "rules": "rules" }
+        }
+      },
+      "expected": { "valid": false, "pointer": "/repository/branches/protected" }
+    },
+    {
       "name": "rules-outside-the-root",
       "covers": "a path stays inside the repository",
       "input": {

@@ -31,10 +31,12 @@ sub product_file {
   return $found[0];
 }
 
-my $PATH = qr{^(?!/)(?!.*(?:^|/)\.\.?(?:/|$))\S+$};
-my $FOLDER = qr{^(?!/)(?!.*(?:^|/)\.\.?(?:/|$))\S*[^/\s]/$};
-my $BRANCH = qr/^[a-z0-9]+(?:[._-][a-z0-9]+)*$/;
-my $NAME = qr/^[A-Z][A-Za-z0-9]*$/;
+# The schema's patterns. ECMA-262's "$" is written "\z", since Perl's "$" also matches before a
+# final newline and would accept a value the schema refuses.
+my $PATH = qr{^(?!/)(?!.*(?:^|/)\.\.?(?:/|\z))\S+\z};
+my $FOLDER = qr{^(?!/)(?!.*(?:^|/)\.\.?(?:/|\z))\S*[^/\s]/\z};
+my $BRANCH = qr/^[a-z0-9]+(?:[._-][a-z0-9]+)*\z/;
+my $NAME = qr/^[A-Z][A-Za-z0-9]*\z/;
 
 sub _shape {
   my ($value, $where, $spec) = @_;
@@ -81,7 +83,7 @@ my $FORMAT = {
       kind => "object",
       required => [qw(account branches rules)],
       members => {
-        account => _string(qr/^[A-Za-z0-9](?:-?[A-Za-z0-9])*$/, "a GitHub login", 39),
+        account => _string(qr/^[A-Za-z0-9](?:-?[A-Za-z0-9])*\z/, "a GitHub login", 39),
         branches => {
           kind => "object",
           required => ["protected"],
@@ -100,8 +102,8 @@ my $FORMAT = {
         manifest => _string($PATH, "a path inside the repository"),
         heads => _string($PATH, "a path inside the repository"),
         overlay => _string($PATH, "a path inside the repository"),
-        mirror => _string(qr{^(?:https://|git\@|ssh://|file://|/)\S+$}, "a git URL"),
-        issues => _string(qr{^https://\S+/issues$}, "an issue URL prefix ending in /issues"),
+        mirror => _string(qr{^(?:https://|git\@|ssh://|file://|/)\S+\z}, "a git URL"),
+        issues => _string(qr{^https://\S+/issues\z}, "an issue URL prefix ending in /issues"),
         otherRepositories => { kind => "array", unique => 1, items => _string($NAME, "a capitalized name") },
         unlinked => { kind => "array", unique => 1, items => _string($FOLDER, "a folder ending in /") },
         mentions => {
@@ -116,17 +118,17 @@ my $FORMAT = {
           },
         },
         words => { kind => "array", items => { kind => "string", min => 1 } },
-        emailDomains => { kind => "array", unique => 1, items => _string(qr/^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/, "a domain") },
+        emailDomains => { kind => "array", unique => 1, items => _string(qr/^[a-z0-9-]+(?:\.[a-z0-9-]+)+\z/, "a domain") },
         records => _string($FOLDER, "a folder ending in /"),
         changelog => _string($PATH, "a path inside the repository"),
         gitleaks => _string($PATH, "a path inside the repository"),
-        trailer => _string(qr/^[A-Z][A-Za-z0-9]*(?:-[A-Z][A-Za-z0-9]*)*$/, "capitalized words joined by hyphens"),
+        trailer => _string(qr/^[A-Z][A-Za-z0-9]*(?:-[A-Z][A-Za-z0-9]*)*\z/, "capitalized words joined by hyphens"),
         author => {
           kind => "object",
           required => [qw(name email)],
           members => {
             name => { kind => "string", min => 1 },
-            email => _string(qr/^[^\@\s]+\@[^\@\s]+$/, "an email address"),
+            email => _string(qr/^[^\@\s]+\@[^\@\s]+\z/, "an email address"),
           },
         },
       },
