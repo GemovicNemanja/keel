@@ -38,7 +38,7 @@ It implements `spec/jsonschema/README.md` and its corpus, and the `KeelJSONSchem
 
 - Every walk visits object members in the order of their names' UTF-8 bytes, never dictionary order: the contract makes the first failure, the refused member and the cycle's `$ref` depend on it.
 - A pattern runs on ICU through `NSRegularExpression`, with each unescaped `$` outside a class rewritten to `\z` so it means ECMA-262's end of string. ICU's `\d` and `\w` are Unicode-aware where ECMA-262's are ASCII; the contract asks schemas to keep to the shared syntax.
-- `JSONDecoder` reads `2.0` as `.integer(2)` and accepts a trailing comma in an array; keys that are canonically equivalent Unicode strings are one `String` key in Swift.
+- `JSONDecoder` reads `2.0` as `.integer(2)`, accepts a trailing comma in an array or object, and keeps one value of a repeated member name (the first, on macOS); keys that are canonically equivalent Unicode strings are one `String` key in Swift.
 - `JSON`'s synthesized equality is structural; JSON Schema equality (`Evaluation.same`) compares numbers by value. Bundling compares definitions structurally.
 - The validator recurses once per schema and instance level. Nesting is bounded by the parser's limit and by the refusal of reference cycles that never descend; a `JSON` built in code past that depth is the caller's to avoid.
 

@@ -25,9 +25,11 @@ public enum JSON: Sendable, Hashable {
   /// The deepest nesting of arrays and objects `init(parsing:)` reads.
   static let maxDepth = 128
 
-  /// Parses one UTF-8 JSON document. Throws `JSONSchemaError.notJSON` when the bytes are not one
-  /// JSON value, and `JSONSchemaError.nestedTooDeep` when they nest arrays and objects more than
-  /// 128 deep: the limit keeps decoding and validation within a small stack.
+  /// Parses one UTF-8 JSON document with Foundation's `JSONDecoder`. Throws
+  /// `JSONSchemaError.notJSON` when the decoder refuses the bytes, and
+  /// `JSONSchemaError.nestedTooDeep` when they nest arrays and objects more than 128 deep: the
+  /// limit keeps decoding and validation within a small stack. The decoder also reads a trailing
+  /// comma in an array or object, and keeps one value of a repeated member name.
   public init(parsing bytes: [UInt8]) throws(JSONSchemaError) {
     guard Self.depth(of: bytes) <= Self.maxDepth else { throw .nestedTooDeep }
     do {
