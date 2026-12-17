@@ -7,8 +7,6 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
 
 ## Unreleased
 
-No release has been tagged.
-
 ### Added
 
 - `KeelMCP` (macOS 15, Linux): `MCPServerConfiguration` holds a server's identity, instructions, handshake and
@@ -20,6 +18,13 @@ No release has been tagged.
 - `spec/jsonrpc/`: the transport, message and era rules of an MCP server on standard input and output, the fault
   registry `faults.json` with its schema, and the transcripts every server passes: framing, messages, the
   handshake era and the stateless era.
+- Decision record 0008: `KeelMCP` is hand-rolled with no third-party dependency, and the official MCP Swift SDK
+  is only a test client, from a separate package.
+
+## 0.1.0 - 2026-12-17
+
+### Added
+
 - `KeelJSONSchema` (macOS 15, Linux): `JSON` reads a JSON document (`init(parsing:)`, nesting at most 128
   deep) and is `Codable`; `JSONSchema` checks a schema of the subset in `spec/jsonschema/README.md` once,
   refusing an unknown keyword, a value of the wrong shape, a pattern that does not compile, a `$ref` that
@@ -34,6 +39,17 @@ No release has been tagged.
   names; `InertText.allowsLink(_:schemes:)` follows a link only when its scheme is one given;
   `LineDiff` diffs two versions line by line over `Array.difference(from:)` within a limit
   (`defaultLimit`, 2,000 compared lines), with `hunks(context:)` and their gap rows.
+- `KeelFiles` (macOS 15, Linux): `AtomicWriter` writes a file below a root folder so a process
+  killed at any moment leaves the old bytes or the new ones, whole: containment by folder identity
+  with no symbolic link followed, an expectation (`FileExpectation.absent` or `.holding` exact
+  bytes), a flushed temporary file, a rename or, for a creation, a hard link that never replaces, a
+  check of the file in place and a folder flush. `read(_:)` reads a target the same way;
+  `sweepLeftovers(in:)` removes the temporary files killed writes leave, named with the
+  consumer's `temporarySuffix`. `write(_:to:expecting:crash:)` asks a crash hook at each
+  `CrashPoint`. `FileLock` takes an exclusive `flock` across processes, waiting or asking once.
+  Errors are `FileError`.
+- `spec/files/`: the atomic write, the temporary-name rule, the leftover sweep and the lock
+  (`README.md`), and the write's crash points (`crash-points.json`).
 - `KeelFixtures`, the first package (macOS 15, Linux): `SpecFolder` finds Keel's own spec folder in
   the pinned checkout (`keel()`), the one enclosing a test file (`enclosing()`) or any folder given;
   `Manifest` loads `<area>/fixtures/<group>.json` and refuses a missing manifest, one without cases
@@ -44,8 +60,6 @@ No release has been tagged.
 - `spec/conventions/fixtures/inputs.json`: the input cases a fixture loader in any language passes,
   with their stored files.
 - Decision record 0007: Swift tests read the corpora from the checkout, and nothing is copied.
-- Decision record 0008: `KeelMCP` is hand-rolled with no third-party dependency, and the official MCP Swift SDK
-  is only a test client, from a separate package.
 - `tooling/`: the scripts a repository vendors with `tooling/sync.sh <version>` into `scripts/keel/`, with a
   `SHA256SUMS` its checks verify: the conventions runner over a per-repository rule file, the git hooks,
   `gh.sh`, `merge-pr.sh`, `size.sh` and the pull request and workflow templates (`tooling/repo/`), and the
