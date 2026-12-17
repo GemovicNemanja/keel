@@ -7,7 +7,7 @@ What to build is defined by `PLAN.md` and the contracts under `spec/`. This file
 **Non-negotiables**, in priority order:
 1. **Never break a consumer without a breaking version and migration notes.** A change that removes or changes a public symbol, a published schema, a corpus outcome or documented behavior takes a breaking version (the minor while Keel is 0.x, the major from 1.0; §9) and a `CHANGELOG.md` entry that tells a consumer what to change (§9). A data file a consumer already has keeps reading.
 2. **Nothing product-specific, and no consumer named.** No consumer's name, ticket, spike or decision ID, folder, wording or special case appears in the repository, its commits or its pull requests. A consumer is "the first consumer app" or "a consumer with a Rust core"; what one app needs becomes a parameter, a hook or a configuration value.
-   `make conventions` refuses consumer ID forms and product names everywhere, and the words of `scripts/domain-words.txt` in code and contracts (§4). Product names come from a private list, never the repository, not even hashed: the file `KEEL_PRODUCT_NAMES_FILE` names, by default `~/.config/keel/product-names` (a lowercase name per line, `#` comments); in CI the `KEEL_PRODUCT_NAMES` secret.
+   `make conventions` refuses consumer ID forms and product names everywhere, and the words of `scripts/domain-words/*.txt` in code and contracts (§4). Product names come from a private list, never the repository, not even hashed: the file `KEEL_PRODUCT_NAMES_FILE` names, by default `~/.config/keel/product-names` (a lowercase name per line, `#` comments); in CI the `KEEL_PRODUCT_NAMES` secret.
    Without the list, `make check` fails on a Mac and says how to create it; in CI (`CI` set), as for a pull request from a fork, the check is skipped, says so in its output and the job summary, and passes, and the maintainer's CI run covers it. Refusals give a position and mask the name.
 3. **Never touch real data.** Tests, samples and examples use a disposable home folder under the temporary directory. Never read, write, move or delete a real agent-host configuration, a consumer app's data folder, the keychain or the person's home folder contents (§12).
 4. **Never commit directly to `main`.** Every change goes through a topic branch and a pull request (§9).
@@ -57,7 +57,7 @@ Any app adopts it by depending on its packages at an exact version (`README.md`)
 | `Package.swift`, `Sources/<Package>/`, `Tests/` | The Swift packages, each with its own `AGENTS.md`, and one test target per package. |
 | `spikes/<slug>/` | Throwaway spike prototypes, never built by `make check`. |
 | `tooling/` | What consumers vendor at a pinned tag: repository, public-mirror, release and update scripts. |
-| `Makefile`, `scripts/` | Every command (`make help`); the checks behind them, the domain-word lists, `gh.sh` and `merge-pr.sh`. The product-name list is never here (non-negotiable 2). |
+| `Makefile`, `scripts/` | Every command (`make help`); the checks behind them, the vendored domain-word lists, the size budgets (`budgets.tsv`), `gh.sh` and `merge-pr.sh`. The product-name list is never here (non-negotiable 2). |
 | `.githooks/`, `.github/`, `.cursor/`, `.claude/` | Hooks `make setup` installs; CI, the pull request template, Dependabot; Cursor's pointer here; Claude Code settings that only deny. |
 
 The map includes paths that tickets create. A pull request that adds or renames a top-level path or a package updates it.
@@ -82,7 +82,7 @@ These hold everywhere. Code that violates them is wrong by default; an exception
 - **Public API.** Every public declaration has a `///` comment that says what it does and what it throws; the root `.swift-format` requires it. Keep the public surface minimal: `package` or `internal` unless a consumer calls it.
 - **Errors.** Library code throws typed errors. No force unwrap, `try!`, implicitly unwrapped optional, `fatalError` or `preconditionFailure` on any path reachable from files, input, settings or the OS.
   The root `.swift-format` enforces the first three, `Tests/.swift-format` allows them in tests, and `make conventions` refuses the last two outside tests. A `// swift-format-ignore: <Rule>` names the rule and the reason on the same line.
-- **Unsafe code.** `@unchecked Sendable`, `nonisolated(unsafe)`, `unowned(unsafe)`, unsafe pointers and `unsafeBitCast` each carry a `// SAFETY:` comment on the line above stating the invariant, and the pull request gets an independent review (§7). `make conventions` checks the comment.
+- **Unsafe code.** `@unchecked Sendable`, `nonisolated(unsafe)`, `unowned(unsafe)`, unsafe pointers and `unsafeBitCast` each carry a `// SAFETY:` comment directly above stating the invariant, tests included, and the pull request gets an independent review (§7). `make conventions` checks the comment.
 - **Version.** Keel's version is its tag. No source file holds a version literal; `CHANGELOG.md` names each version's changes.
 - **Strings.** Keel's packages hold no sentences a person reads, except messages a registry in `spec/` defines; an app supplies its own wording through parameters.
 - **Comments** explain why, never what, and never mention tickets, milestones, pull requests, the plan or a product. **No emoji** anywhere in the repository or in commit messages.
@@ -136,11 +136,11 @@ The single most important rule. These rules, the package `AGENTS.md` files and t
 
 | When you… | Also update |
 |---|---|
-| Add a package | Its `AGENTS.md` and `CLAUDE.md` symlink (template in the agent guide), its test target, §3, `README.md`'s package table, `PLAN.md` (Plan gate), a decision record, `CHANGELOG.md`. |
+| Add a package | Its `AGENTS.md` and `CLAUDE.md` symlink (template in the agent guide), its test target, its row in `scripts/budgets.tsv`, §3, `README.md`'s package table, `PLAN.md` (Plan gate), a decision record, `CHANGELOG.md`. |
 | Change a public symbol, schema or corpus outcome | `CHANGELOG.md` with migration notes for a break, the package's `AGENTS.md`, and the Public API section of the pull request. |
 | Add or rename a top-level path | §3, and the domain-word scope in `scripts/conventions.sh` when it holds code or contracts. |
 | Change the check loop: `make` targets, hooks, CI jobs | §10, the guide's verification loop, the pull request template. |
-| Learn of a new consuming product | Tell the owner, who adds it to the private list and the `KEEL_PRODUCT_NAMES` secret. Never write it, or a hash of it, into the repository. |
+| Learn of a new consuming product | Tell the owner, who adds it to the private list and the `KEEL_PRODUCT_NAMES` secret. Never write it, or a hash of it, into the repository. Vendor its domain-word list, if it keeps one, into `scripts/domain-words/`, named by its role; copy every later change to a vendored list. |
 
 **Agent memory hygiene.** When a saved memory contradicts the current rules or code, update or delete it. Don't save to memory what the repository records.
 
@@ -164,7 +164,7 @@ Every commit subject follows `<type>(<optional-scope>): <imperative summary>`: o
 
 - **Scope** is a package without its prefix, lowercased (`yaml`, `mcp`, `files`, `design`), a spec area, `spikes` or `rules`. Omit it for repository-wide changes. The body explains why; trailers go last; a breaking public change uses `!` and a `BREAKING CHANGE:` trailer.
 - **Hygiene.** One cohesive unit per commit. Never `--no-verify`: if a hook is wrong, fix the hook. Never force-push, rebase or amend anything pushed. To pick up newer work, merge `origin/main` into your branch. Never commit secrets, signing material, real data or build output.
-- **Pull requests.** The title follows the subject format. The body comes from `.github/pull_request_template.md`: Summary (the end state), Why with `Plan ticket:`, Test plan (commands run and what you saw; "CI is green" is not a test plan), Public API, Consumer (described generically, never named), Changed expectations and Sign-off when they apply.
+- **Pull requests.** The title follows the subject format. The body comes from `.github/pull_request_template.md`: Summary (the end state), Why with `Plan ticket:`, Test plan (commands run and what you saw; "CI is green" is not a test plan), Public API, Size, Consumer (described generically, never named), Changed expectations and Sign-off when they apply.
   One ticket, one pull request, with its tests and rule updates. A ticket too large for one reviewable pull request is split before work starts.
 - **Branches.** `main` is the only persistent branch. Topic branches are named `<type>/<short-title>`, lowercase and hyphenated, created from a freshly fetched `origin/main`.
 - **Merging.** `scripts/merge-pr.sh <number>` merges with a merge commit only when every check passed and the branch is clean, then deletes the topic branch once `origin/main` holds all of it. Never squash or rebase-merge. Once a merge has started, never push to that branch again.
@@ -179,10 +179,10 @@ Every commit subject follows `<type>(<optional-scope>): <imperative summary>`: o
 - **Before every push**, run `make check`. It runs everything Linux CI runs. The hook runs it too, so keep it fast; split a slow step rather than skip it.
 - **Darwin-only code.** When a change touches a package marked Darwin, also run `make test` on a Mac, since Linux CI compiles it out.
 
-`make check` runs, cheapest first: `make conventions` (`scripts/conventions.sh`; the agent guide lists its checks; it needs the private product-name list, non-negotiable 2), `make fmt-check`, `make lint` and `make test`, which runs the Swift tests and `scripts/conventions-test.sh`.
-The Swift steps say so and pass while the repository has no `Package.swift`. Outside `make check`: `make build`, `make fmt`.
+`make check` runs, cheapest first: `make conventions` (`scripts/conventions.sh`; the agent guide lists its checks; it needs the private product-name list, non-negotiable 2), `make fmt-check`, `make lint`, `make test`, which runs the Swift tests and `scripts/conventions-test.sh`, and `make api-break` (a public API break since the last tag needs a Breaking entry in `CHANGELOG.md`).
+The Swift steps say so and pass while the repository has no `Package.swift`. Outside `make check`: `make build`, `make fmt`, and `make size`, which measures each product against `scripts/budgets.tsv` and fails over budget.
 
-- **CI.** `ci.yml`'s `linux` job runs `make check` on every pull request into `main`; its `macos` job runs `make check` on tags `v*` and by hand. `pull-request.yml`'s `metadata` job runs `scripts/conventions.sh pr` (title, branch, commit subjects, the template's sections) whenever a pull request is opened, updated or edited.
+- **CI.** `ci.yml`'s `linux` job runs `make check` on every pull request into `main`; its `macos` job runs `make check` on tags `v*` and by hand; both fetch the whole history, so the API-break check finds the last tag. `pull-request.yml`'s `metadata` job runs `scripts/conventions.sh pr` (title, branch, commit subjects, the template's sections) whenever a pull request is opened, updated or edited.
   Each job first writes the `KEEL_PRODUCT_NAMES` secret, kept in Actions and Dependabot secrets, to a private file for `KEEL_PRODUCT_NAMES_FILE`, never printing it; without it, a pull request from a fork notes the skip in its summary and every other run fails.
 - Add a job only when it catches something `make check` can't. Every job sets `timeout-minutes`, and actions are pinned by commit SHA; Dependabot proposes their updates monthly.
 - **A red check is information.** Read the log and fix the cause. Don't re-run a failed job hoping it passes.
