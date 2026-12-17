@@ -215,6 +215,19 @@ plant "conventions schema without samples" "spec/conventions/extra.schema.json: 
 plant_sample "$SAMPLE_VALID, $SAMPLE_INVALID"
 expect_pass "a schema-sample manifest with both outcomes" -- conventions
 reset_tree
+# plant_data <json>: an area with an object schema and a data file holding <json>.
+plant_data() {
+  mkdir -p spec/sample
+  printf '# Sample\n' > spec/sample/README.md
+  printf '{"$schema": "https://json-schema.org/draft/2020-12/schema", "type": "object", "required": ["n"]}\n' \
+    > spec/sample/thing.schema.json
+  printf '%s\n' "$1" > spec/sample/data.json
+}
+plant "data file its schema refuses" "spec/sample/data.json#" \
+  plant_data '{"$schema": "./thing.schema.json"}'
+plant_data '{"$schema": "./thing.schema.json", "n": 1}'
+expect_pass "a data file its schema accepts" -- conventions
+reset_tree
 plant "product name in Swift" "a product name" \
   sh -c "printf 'let ${PRODUCT_IDENT} = 1\n' > Sources/$PKG/Paths.swift"
 plant "product name in a test" "a product name" \
