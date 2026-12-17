@@ -15,7 +15,8 @@
 # schema the checker can't use. It implements the keywords in %KEYWORDS and refuses a schema that
 # uses any other, so no schema can rely on a rule that would go unchecked. `$ref` resolves as a path
 # relative to the schema that holds it, with an optional JSON pointer fragment; nothing is fetched.
-# Patterns are Perl regular expressions; keep them to the syntax ECMA-262 shares with Perl.
+# Patterns are Perl regular expressions, with "$" given its ECMA-262 meaning (perl_pattern); keep them
+# to the syntax ECMA-262 shares with Perl.
 # scripts/schema-check-test.sh tests every keyword and every refusal.
 use strict;
 use warnings;
@@ -61,6 +62,9 @@ sub typed {
   return { map { ($_ => typed($v->{$_})) } keys %$v } if $r eq 'HASH';
   if (JSON::PP::is_bool($v)) { my $b = $v ? 1 : 0; return bless \$b, 'J::Bool' }
   if (!defined $v) { my $n; return bless \$n, 'J::Null' }
+  # A number too large or too precise for a native one arrives as a Math::BigInt or Math::BigFloat;
+  # without allow_bignum, JSON::PP would hand back a large integer's digits as a string.
+  if ($r eq 'Math::BigInt' || $r eq 'Math::BigFloat') { my $x = 0 + $v->numify; return bless \$x, 'J::Num' }
   my $flags = B::svref_2object(\$v)->FLAGS;
   if ($flags & (B::SVp_IOK | B::SVp_NOK)) { my $x = 0 + $v; return bless \$x, 'J::Num' }
   my $s = "$v";
@@ -152,7 +156,7 @@ sub read_json {
   local $/;
   my $bytes = <$fh>;
   close $fh;
-  my $data = eval { JSON::PP->new->utf8->allow_nonref->decode($bytes // '') };
+  my $data = eval { JSON::PP->new->utf8->allow_nonref->allow_bignum->decode($bytes // '') };
   if (!defined $data && $@) {
     (my $why = $@) =~ s/ at \S+ line \d+\.?\n?$//;
     chomp $why;
@@ -185,9 +189,26 @@ sub string_list {
   return 1;
 }
 
+# ECMA-262's "$" (without the m flag) matches only at the end of the input, while Perl's also matches
+# before a final newline, so "^[a-z]+$" would accept "abc\n". Outside a character class, "$" becomes
+# "\z".
+sub perl_pattern {
+  my ($text) = @_;
+  my ($out, $class) = ('', 0);
+  while ($text =~ /\G(\\.|.)/gs) {
+    my $t = $1;
+    if ($t eq '[' && !$class) { $class = 1 }
+    elsif ($t eq ']' && $class) { $class = 0 }
+    elsif ($t eq '$' && !$class) { $t = '\z' }
+    $out .= $t;
+  }
+  return $out;
+}
+
 sub compile_pattern {
   my ($where, $text) = @_;
-  my $re = eval { qr/$text/ };
+  my $perl = perl_pattern($text);
+  my $re = eval { qr/$perl/ };
   schema_error("$where: the pattern \"$text\" does not compile: $@") unless defined $re;
   return $re;
 }
@@ -266,7 +287,11 @@ sub resolve_ref {
 }
 
 my %pattern_cache;
-sub matches { my ($text, $re) = @_; return $text =~ ($pattern_cache{$re} //= qr/$re/) }
+sub matches {
+  my ($text, $re) = @_;
+  my $compiled = $pattern_cache{$re} //= do { my $perl = perl_pattern($re); qr/$perl/ };
+  return $text =~ $compiled;
+}
 
 # Appends [pointer, why] for each failure to @$errs. Failures inside anyOf, oneOf, not and if are
 # summarised at the location of that keyword, so a sample's expected pointer never matches a branch
