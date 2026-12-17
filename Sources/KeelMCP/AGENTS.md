@@ -35,7 +35,7 @@ It implements `spec/jsonrpc/README.md`, its fault registry and its transcripts, 
 ## Gotchas
 
 - `MCPStdio.run` sets the process to ignore `SIGPIPE`: Linux has no per-descriptor way to turn a write to a closed pipe into `EPIPE`.
-- `JSON(parsing:)` uses `JSONDecoder`, which accepts a trailing comma and keeps one value of a repeated member; the corpus has no case that depends on either. It reads `1.0` as the integer 1, so that id echoes as `1`.
+- `JSON(parsing:)` uses `JSONDecoder`, which accepts a trailing comma and keeps one value of a repeated member; the corpus has no case that depends on either. It reads `1.0` as the integer 1, so that id echoes as `1`, and an integer outside `Int`'s range as a number, so that id is `id_invalid`.
 - The framer never holds more than the limit and one byte of a line, plus one read, so a hostile client cannot grow its buffer; a line refused as too long is dropped byte by byte until its LF.
 - Every answer is encoded with sorted members and unescaped slashes, so equal answers are equal bytes on every platform.
 
