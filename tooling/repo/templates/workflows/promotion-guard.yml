@@ -1,0 +1,36 @@
+name: promotion guard
+
+# For a repository with an integration branch (the product file's repository.branches): fails a pull
+# request into the protected branch whose source is not the integration branch.
+#
+# `pull_request_target` runs the workflow definition and the checkout from the base branch, never
+# from the pull request's head, so a pull request can't disable the guard by editing this file or the
+# product file. It reads only the head ref's name and runs nothing from the pull request.
+
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  promotion:
+    name: promotion
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Only the integration branch goes into the protected branch
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          protected="$(scripts/keel/product.sh get repository.branches.protected)"
+          integration="$(scripts/keel/product.sh get repository.branches.integration)"
+          if [ "$BASE_REF" = "$protected" ] && [ -n "$integration" ] && [ "$HEAD_REF" != "$integration" ]; then
+            echo "::error::Only '$integration' may be merged into '$protected' (this pull request is from '$HEAD_REF')."
+            exit 1
+          fi
+          echo "The pull request from '$HEAD_REF' into '$BASE_REF' follows the branch flow."

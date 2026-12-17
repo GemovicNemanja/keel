@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Refuses a commit message whose subject breaks the commit conventions, or whose text holds an emoji
+# or a plan identifier (conventions.sh message). Merge commits keep git's own subject.
+set -euo pipefail
+
+exec "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/conventions.sh" message "$1"
