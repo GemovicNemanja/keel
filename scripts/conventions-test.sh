@@ -52,8 +52,17 @@ export KEEL_PRODUCT_NAMES_FILE="$LIST"
 unset CI
 
 # A well-formed package, so the baseline holds Swift for the code checks to read. It takes the name
-# of a product the plan lists, so it has a row in scripts/budgets.tsv.
-PKG=KeelText
+# of the first product the plan lists that has no package yet, so it has a row in
+# scripts/budgets.tsv and never lands on a real package.
+PKG=""
+while IFS=$'\t' read -r product budget; do
+  case "$product" in '#'* | '') continue ;; esac
+  [ -e "Sources/$product" ] || { PKG="$product" BUDGET="$budget"; break; }
+done < scripts/budgets.tsv
+if [ -z "$PKG" ]; then
+  echo "conventions-test: FAIL every product of scripts/budgets.tsv has a package; plant another name" >&2
+  exit 1
+fi
 mkdir -p "Sources/$PKG" "Tests/${PKG}Tests"
 printf '# Agent rules — %s\n\nA package the convention test plants.\n' "$PKG" > "Sources/$PKG/AGENTS.md"
 ln -s AGENTS.md "Sources/$PKG/CLAUDE.md"
@@ -308,8 +317,8 @@ plant "package without a budget row" "Sources/KeelExtra: has no row in scripts/b
   sh -c 'mkdir -p Sources/KeelExtra Tests/KeelExtraTests && printf "# Agent rules\n" > Sources/KeelExtra/AGENTS.md && ln -s AGENTS.md Sources/KeelExtra/CLAUDE.md && echo "let x = 1" > Sources/KeelExtra/X.swift'
 plant "budget row for an unplanned product" "KeelExtra is not a product of PLAN.md §2.1" \
   sh -c 'printf "KeelExtra\t100\n" >> scripts/budgets.tsv'
-plant "planned product without a budget row" "no row for KeelText, a product of PLAN.md §2.1" \
-  sh -c 'grep -v "^KeelText	" scripts/budgets.tsv > b.tmp && mv b.tmp scripts/budgets.tsv'
+plant "planned product without a budget row" "no row for $PKG, a product of PLAN.md §2.1" \
+  sh -c "grep -v '^$PKG	' scripts/budgets.tsv > b.tmp && mv b.tmp scripts/budgets.tsv"
 plant "a second budget row" "KeelYAML has a second row" \
   sh -c 'printf "KeelYAML\t900\n" >> scripts/budgets.tsv'
 plant "a malformed budget row" "write <product><tab><source lines>" \
@@ -485,11 +494,13 @@ reset_tree
 
 # Size budgets: `make size` measures each product's Swift lines, blank and comment lines left out,
 # and fails when one passes its budget.
-expect_pass "the sizes are within budget" "KeelText                    1/200      2" -- scripts/size.sh
-for i in $(seq 1 200); do echo "let v$i = $i"; done > "Sources/$PKG/Big.swift"
+expect_pass "the sizes are within budget" "$(printf '%-18s %14s %6d' "$PKG" "1/$BUDGET" 2)" -- scripts/size.sh
+for i in $(seq 1 "$BUDGET"); do echo "let v$i = $i"; done > "Sources/$PKG/Big.swift"
 printf '// a comment\n\n/* a block */\n' >> "Sources/$PKG/Big.swift"
-expect_refusal "a product over its budget" "size: KeelText has 201 source lines, over its budget of 200" -- scripts/size.sh
-expect_refusal "the report marks it" "201/200      2  +200 / +0  over budget" -- scripts/size.sh HEAD
+expect_refusal "a product over its budget" \
+  "size: $PKG has $((BUDGET + 1)) source lines, over its budget of $BUDGET" -- scripts/size.sh
+expect_refusal "the report marks it" \
+  "$(printf '%s %6d  +%d / +0  over budget' "$((BUDGET + 1))/$BUDGET" 2 "$BUDGET")" -- scripts/size.sh HEAD
 reset_tree
 expect_refusal "an unknown ref" "size: no commit no-such-ref" -- scripts/size.sh no-such-ref
 
