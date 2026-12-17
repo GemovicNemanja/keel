@@ -166,6 +166,7 @@ cmp -s "$WORK/vendored" "$WORK/listed" || fail "SHA256SUMS lists every vendored 
 cmp -s "$SRC/tooling/repo/conventions.sh" scripts/keel/repo/conventions.sh || fail "the vendored runner is the release's"
 [ -x scripts/keel/public/export.sh ] || fail "a vendored script keeps its mode"
 expect_pass "a vendored copy verifies" -- scripts/keel/sync.sh --verify
+expect_refusal "vendoring into the Keel clone" "the root is the Keel clone itself" -- "$KEEL/tooling/sync.sh" 0.1.0 "$KEEL"
 expect_refusal "a lightweight tag" "no annotated tag v0.2.0" -- "$KEEL/tooling/sync.sh" 0.2.0 "$APP"
 expect_refusal "an unknown version" "no annotated tag v9.9.9" -- "$KEEL/tooling/sync.sh" 9.9.9 "$APP"
 expect_refusal "a version with its v" "without the v" -- "$KEEL/tooling/sync.sh" v0.1.0 "$APP"
@@ -243,6 +244,8 @@ plant "a file added to the vendored copy" "scripts/keel/extra.sh is not in the v
   sh -c 'echo "echo" > scripts/keel/extra.sh'
 plant "a vendored file removed" "scripts/keel/public/check.sh is missing" \
   rm scripts/keel/public/check.sh
+plant "the hash list removed with an edit" "scripts/keel/SHA256SUMS is missing" \
+  sh -c 'rm scripts/keel/SHA256SUMS && echo "# edited" >> scripts/keel/repo/gh.sh'
 plant "a required file missing" "docs/guide.md: missing" rm docs/guide.md
 plant "a folder without its file" "modules/extra/RULES.md: missing" \
   sh -c 'mkdir -p modules/extra && echo x > modules/extra/a.txt'
@@ -285,6 +288,7 @@ plant "the repository's own check" "extra: forbidden.txt" sh -c 'echo x > forbid
 plant "an unknown verb" '"forbid" is no verb of the rule file' sh -c 'echo "forbid **" >> scripts/conventions.rules'
 plant "an unknown check" '"tabs" is no check' sh -c 'echo "refuse tabs **" >> scripts/conventions.rules'
 plant "a rule line without its arguments" "write cap <number> <pattern>..." sh -c 'echo "cap 5" >> scripts/conventions.rules'
+plant "a check line without its script" "write check <script>" sh -c 'echo "check" >> scripts/conventions.rules'
 plant "a missing rule file" "the rule file scripts/conventions.rules is missing" rm scripts/conventions.rules
 
 # Commit subjects, messages and branches.
