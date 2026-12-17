@@ -7,6 +7,20 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
 
 ## Unreleased
 
+### Added
+
+- `KeelMCP` (macOS 15, Linux): `MCPServerConfiguration` holds a server's identity, instructions, handshake and
+  stateless protocol revisions and the cache hints of `server/discover`; `MCPServer.handle(line:)` answers one
+  JSON-RPC line in both eras (`initialize` with negotiation, `ping`, `server/discover`, calls before
+  `initialize`, `resultType` and the identity in a stateless result's `_meta`) and refuses every malformed
+  message with a registry fault; `MCPStdio.run` serves newline-delimited JSON-RPC one message at a time, holds
+  each line to a limit (`defaultMaximumLineBytes`, 16 MiB) and returns how it ended (`MCPStdio.Outcome`).
+- `spec/jsonrpc/`: the transport, message and era rules of an MCP server on standard input and output, the fault
+  registry `faults.json` with its schema, and the transcripts every server passes: framing, messages, the
+  handshake era and the stateless era.
+- Decision record 0008: `KeelMCP` is hand-rolled with no third-party dependency, and the official MCP Swift SDK
+  is only a test client, from a separate package.
+
 ## 0.1.0 - 2026-12-17
 
 ### Added

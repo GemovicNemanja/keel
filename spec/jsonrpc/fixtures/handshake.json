@@ -1,0 +1,85 @@
+{
+  "$schema": "../../conventions/fixtures.schema.json",
+  "formatVersion": 1,
+  "description": "The handshake era: initialize and its negotiation, ping, calls before initialize, a second initialize (spec/jsonrpc/README.md).",
+  "cases": [
+    {
+      "name": "initialize-at-2025-11-25",
+      "covers": "initialize answers the revision asked for, the identity and the instructions",
+      "input": {"json": [{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": {"name": "transcript", "version": "1"}}}, {"jsonrpc": "2.0", "method": "notifications/initialized"}, {"jsonrpc": "2.0", "id": 2, "method": "ping"}]},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": 1, "result": {"protocolVersion": "2025-11-25", "capabilities": "$any", "serverInfo": {"name": "$any", "version": "$any"}, "instructions": "$any", "resultType": {"$absent": true}, "_meta": {"$absent": true}}, "error": {"$absent": true}}, {"jsonrpc": "2.0", "id": 2, "result": {"$exact": {}}, "error": {"$absent": true}}]}
+    },
+    {
+      "name": "initialize-at-2025-06-18",
+      "covers": "initialize at the older handshake revision",
+      "input": {"json": [{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "transcript", "version": "1"}}}, {"jsonrpc": "2.0", "method": "notifications/initialized"}, {"jsonrpc": "2.0", "id": 2, "method": "ping"}]},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": 1, "result": {"protocolVersion": "2025-06-18", "capabilities": "$any", "serverInfo": {"name": "$any", "version": "$any"}, "instructions": "$any", "resultType": {"$absent": true}, "_meta": {"$absent": true}}, "error": {"$absent": true}}, {"jsonrpc": "2.0", "id": 2, "result": {"$exact": {}}, "error": {"$absent": true}}]}
+    },
+    {
+      "name": "negotiation-unknown-revision",
+      "covers": "a revision the server does not know gets the newest handshake revision",
+      "input": {"json": [{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2099-01-01", "capabilities": {}, "clientInfo": {"name": "transcript", "version": "1"}}}]},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": 1, "result": {"protocolVersion": "2025-11-25", "capabilities": "$any", "serverInfo": {"name": "$any", "version": "$any"}, "instructions": "$any", "resultType": {"$absent": true}, "_meta": {"$absent": true}}, "error": {"$absent": true}}]}
+    },
+    {
+      "name": "negotiation-older-revision",
+      "covers": "an older revision the server does not serve gets the newest handshake revision",
+      "input": {"json": [{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2024-11-05", "capabilities": {}, "clientInfo": {"name": "transcript", "version": "1"}}}]},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": 1, "result": {"protocolVersion": "2025-11-25", "capabilities": "$any", "serverInfo": {"name": "$any", "version": "$any"}, "instructions": "$any", "resultType": {"$absent": true}, "_meta": {"$absent": true}}, "error": {"$absent": true}}]}
+    },
+    {
+      "name": "negotiation-stateless-revision",
+      "covers": "a stateless revision in initialize's params, without _meta, is negotiated as a handshake",
+      "input": {"json": [{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2026-07-28", "capabilities": {}, "clientInfo": {"name": "transcript", "version": "1"}}}]},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": 1, "result": {"protocolVersion": "2025-11-25", "capabilities": "$any", "serverInfo": {"name": "$any", "version": "$any"}, "instructions": "$any", "resultType": {"$absent": true}, "_meta": {"$absent": true}}, "error": {"$absent": true}}]}
+    },
+    {
+      "name": "negotiation-revision-missing",
+      "covers": "initialize without protocolVersion gets the newest handshake revision",
+      "input": {"json": [{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"capabilities": {}, "clientInfo": {"name": "transcript", "version": "1"}}}]},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": 1, "result": {"protocolVersion": "2025-11-25", "capabilities": "$any", "serverInfo": {"name": "$any", "version": "$any"}, "instructions": "$any", "resultType": {"$absent": true}, "_meta": {"$absent": true}}, "error": {"$absent": true}}]}
+    },
+    {
+      "name": "ping-before-initialize",
+      "covers": "ping is answered before initialize",
+      "input": {"json": [{"jsonrpc": "2.0", "id": 1, "method": "ping"}, {"jsonrpc": "2.0", "id": 2, "method": "unknown/method"}]},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": 1, "result": {"$exact": {}}, "error": {"$absent": true}}, {"jsonrpc": "2.0", "id": 2, "error": {"code": -32600, "data": {"$absent": true}}, "result": {"$absent": true}}]}
+    },
+    {
+      "name": "calls-before-initialize",
+      "covers": "not_initialized before initialize, whether or not the method exists; method_not_found after",
+      "input": {"json": [{"jsonrpc": "2.0", "id": 1, "method": "unknown/method"}, {"jsonrpc": "2.0", "id": 2, "method": "tools/list"}, {"jsonrpc": "2.0", "id": 3, "method": "initialize", "params": {"protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": {"name": "transcript", "version": "1"}}}, {"jsonrpc": "2.0", "id": 4, "method": "unknown/method"}]},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": 1, "error": {"code": -32600, "data": {"$absent": true}}, "result": {"$absent": true}}, {"jsonrpc": "2.0", "id": 2, "error": {"code": -32600, "data": {"$absent": true}}, "result": {"$absent": true}}, {"jsonrpc": "2.0", "id": 3, "result": {"protocolVersion": "2025-11-25", "capabilities": "$any", "serverInfo": {"name": "$any", "version": "$any"}, "instructions": "$any", "resultType": {"$absent": true}, "_meta": {"$absent": true}}, "error": {"$absent": true}}, {"jsonrpc": "2.0", "id": 4, "error": {"code": -32601, "data": {"$exact": {"method": "unknown/method"}}}, "result": {"$absent": true}}]}
+    },
+    {
+      "name": "initialized-before-initialize",
+      "covers": "notifications/initialized before initialize is ignored and initializes nothing",
+      "input": {"json": [{"jsonrpc": "2.0", "method": "notifications/initialized"}, {"jsonrpc": "2.0", "id": 1, "method": "unknown/method"}, {"jsonrpc": "2.0", "id": 2, "method": "initialize", "params": {"protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": {"name": "transcript", "version": "1"}}}]},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": 1, "error": {"code": -32600, "data": {"$absent": true}}, "result": {"$absent": true}}, {"jsonrpc": "2.0", "id": 2, "result": {"protocolVersion": "2025-11-25", "capabilities": "$any", "serverInfo": {"name": "$any", "version": "$any"}, "instructions": "$any", "resultType": {"$absent": true}, "_meta": {"$absent": true}}, "error": {"$absent": true}}]}
+    },
+    {
+      "name": "second-initialize",
+      "covers": "already_initialized, and the session goes on",
+      "input": {"json": [{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": {"name": "transcript", "version": "1"}}}, {"jsonrpc": "2.0", "id": 2, "method": "initialize", "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "transcript", "version": "1"}}}, {"jsonrpc": "2.0", "id": 3, "method": "ping"}]},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": 1, "result": {"protocolVersion": "2025-11-25", "capabilities": "$any", "serverInfo": {"name": "$any", "version": "$any"}, "instructions": "$any", "resultType": {"$absent": true}, "_meta": {"$absent": true}}, "error": {"$absent": true}}, {"jsonrpc": "2.0", "id": 2, "error": {"code": -32600, "data": {"$absent": true}}, "result": {"$absent": true}}, {"jsonrpc": "2.0", "id": 3, "result": {"$exact": {}}, "error": {"$absent": true}}]}
+    },
+    {
+      "name": "discover-without-meta",
+      "covers": "server/discover without a stateless revision is method_not_found, before and after initialize",
+      "input": {"json": [{"jsonrpc": "2.0", "id": 1, "method": "server/discover"}, {"jsonrpc": "2.0", "id": 2, "method": "initialize", "params": {"protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": {"name": "transcript", "version": "1"}}}, {"jsonrpc": "2.0", "id": 3, "method": "server/discover", "params": {}}]},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": 1, "error": {"code": -32601, "data": {"$exact": {"method": "server/discover"}}}, "result": {"$absent": true}}, {"jsonrpc": "2.0", "id": 2, "result": {"protocolVersion": "2025-11-25", "capabilities": "$any", "serverInfo": {"name": "$any", "version": "$any"}, "instructions": "$any", "resultType": {"$absent": true}, "_meta": {"$absent": true}}, "error": {"$absent": true}}, {"jsonrpc": "2.0", "id": 3, "error": {"code": -32601, "data": {"$exact": {"method": "server/discover"}}}, "result": {"$absent": true}}]}
+    },
+    {
+      "name": "handshake-revision-in-meta",
+      "covers": "a served handshake revision in _meta keeps the handshake era",
+      "input": {"json": [{"jsonrpc": "2.0", "id": 1, "method": "unknown/method", "params": {"_meta": {"io.modelcontextprotocol/protocolVersion": "2025-11-25"}}}, {"jsonrpc": "2.0", "id": 2, "method": "initialize", "params": {"protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": {"name": "transcript", "version": "1"}}}, {"jsonrpc": "2.0", "id": 3, "method": "unknown/method", "params": {"_meta": {"io.modelcontextprotocol/protocolVersion": "2025-06-18"}}}, {"jsonrpc": "2.0", "id": 4, "method": "ping", "params": {"_meta": {"io.modelcontextprotocol/protocolVersion": "2025-06-18"}}}]},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": 1, "error": {"code": -32600, "data": {"$absent": true}}, "result": {"$absent": true}}, {"jsonrpc": "2.0", "id": 2, "result": {"protocolVersion": "2025-11-25", "capabilities": "$any", "serverInfo": {"name": "$any", "version": "$any"}, "instructions": "$any", "resultType": {"$absent": true}, "_meta": {"$absent": true}}, "error": {"$absent": true}}, {"jsonrpc": "2.0", "id": 3, "error": {"code": -32601, "data": {"$exact": {"method": "unknown/method"}}}, "result": {"$absent": true}}, {"jsonrpc": "2.0", "id": 4, "result": {"$exact": {}}, "error": {"$absent": true}}]}
+    },
+    {
+      "name": "meta-not-an-object",
+      "covers": "a _meta that is not an object names no era",
+      "input": {"json": [{"jsonrpc": "2.0", "id": 1, "method": "server/discover", "params": {"_meta": "2026-07-28"}}]},
+      "expected": {"output": [{"jsonrpc": "2.0", "id": 1, "error": {"code": -32601, "data": {"$exact": {"method": "server/discover"}}}, "result": {"$absent": true}}]}
+    }
+  ]
+}
