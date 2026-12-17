@@ -149,7 +149,7 @@ The corpus manifests are fixture manifests ([`../conventions/README.md`](../conv
 
 **Running a case** under a profile: build the input bytes, read them with the case's limit, then walk `expected` through `by`, taking the profile's option at each option map until an outcome is reached. The reader passes when it returns that error, or a value equal to `value` as JSON, numbers compared by value, with every listed node at its pointer of that kind and span. A case that can't be walked, such as an option map without one of its switch's options, fails, naming the case: the corpus is wrong, not the reader.
 
-**Coverage.** Under every profile in `profiles/`, every rule of section 3 has at least one case that is accepted and one that is refused; a switch counts the cases that name it in `by`.
+**Coverage.** Under every profile in `profiles/`, every rule of section 3 has at least one case that is accepted and one that is refused. A rule counts the cases that cover it, and a switch also counts the cases that name it in `by`.
 
 **Schema samples.** `fixtures/profile-samples.json` and `fixtures/corpus-samples.json` are schema-sample manifests of the two schemas, which `make conventions` validates ([`../conventions/README.md`](../conventions/README.md), Schema samples).
 
