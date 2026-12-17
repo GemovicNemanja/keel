@@ -52,7 +52,8 @@ public struct AtomicWriter: Sendable {
   /// when it answers true the write stops there as a killed process would and throws
   /// `FileError.stopped(at:)`. Throws `FileError` for a target that leaves its root, a target that
   /// does not hold what was expected (`exists` or `conflict`, with what is there), or a failed
-  /// system call; the target is then as it was.
+  /// system call. A failure before the file is put in place leaves the target as it was; one in
+  /// the check of the file in place or the folder flush after it may leave the new bytes there.
   public func write(
     _ bytes: [UInt8], to target: FileTarget, expecting expectation: FileExpectation,
     crash: (CrashPoint) -> Bool = { _ in false }

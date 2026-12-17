@@ -42,8 +42,9 @@ some bytes, for a replacement. The caller has validated the new bytes. The write
    the folder.
 
 A failure before step 4 removes the temporary file and leaves the target as it was; folders a
-creation made stay. Once a creation's link succeeded, a temporary name that cannot be removed is
-left for the sweep and the write still succeeds. A target the
+creation made stay. A failure in step 5 is reported although the new file may be at the target;
+the caller reads the target to learn which. Once a creation's link succeeded, a temporary name
+that cannot be removed is left for the sweep and the write still succeeds. A target the
 expectation refuses is reported with what is there: its bytes when it is a regular file.
 
 ## Temporary names

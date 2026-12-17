@@ -1,7 +1,8 @@
 /// Why a file operation did not happen, or where a test stopped it. A write that throws left its
 /// target as it was, except when it throws `stopped(at:)`, which leaves what a killed process
-/// would, or `outsideRoot` after the replacement, when the file at the target is not the one it
-/// wrote.
+/// would, or fails after putting its file in place: `outsideRoot` when the file at the target is
+/// not the one it wrote, or `system` when that check or the folder flush failed, which may leave
+/// the new bytes at the target.
 public enum FileError: Error, Sendable, Equatable {
   /// The target's path is not relative segments joined by `/`, each neither empty, `.` nor `..`
   /// and without a NUL byte, or its file name has the shape of a temporary file's.
