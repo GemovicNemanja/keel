@@ -29,7 +29,7 @@ The kinds are a closed set. A consumer maps each to its own diagnostic codes; tw
 | `syntax` | Text that isn't valid YAML 1.2.2, or not in the grammar section 3 allows; under `error-kinds: merged`, a tab in indentation | The whole document, after a skipped byte-order mark |
 | `forbidden_feature` | A directive, a document marker, an anchor, an alias, a tag, a merge key, an explicit key, a key that is a collection, a block scalar indentation indicator, an escape that produces U+0000 or a surrogate, keep chomping the profile refuses | Section 3, `forbidden-features` |
 | `duplicate_key` | A key equal to an earlier key of the same mapping | The later key |
-| `depth_exceeded` | A collection nested deeper than the limit | The collection's first byte: the bracket or brace of a flow collection, the first byte of a block mapping's first key, the `-` of a block sequence's first entry |
+| `depth_exceeded` | A collection nested deeper than the limit | The collection's first byte: the bracket or brace of a flow collection; the first byte of a block mapping's first key, or the `:` after an empty one; the `-` of a block sequence's first entry |
 | `ambiguous_scalar` | A plain scalar the plain scalar table (section 4) calls ambiguous; a plain key that doesn't resolve to a string; an empty key; a plain scalar holding a colon in a flow collection the profile refuses; under `error-kinds: merged`, every number form and digit-led scalar | The scalar, or the empty key (section 5) |
 | `number_out_of_range` | An integer outside -9,007,199,254,740,991 to 9,007,199,254,740,991, or a number that isn't finite as a double | The scalar |
 | `null` | A null the profile refuses: `null`, `~` or an empty value | The scalar, or the empty node (section 5) |
@@ -114,7 +114,7 @@ Spans are half-open byte offsets into the input, as in [`../conventions/README.m
 
 ## 6. Which problem is reported
 
-One, the first the reader meets reading forward from the first byte. Encoding problems are met before all others. A syntax error, a forbidden feature, a duplicate key, a nesting past the limit and a tab are met where they stand; a scalar's refusal when the scalar ends; an empty node's refusal at the node; a multi-line flow collection's when it closes. A grammar error met inside a node is therefore reported before the node's own refusal: an unclosed multi-line collection is `syntax`, never `multiline`.
+One, the first the reader meets reading forward from the first byte. Encoding problems are met before all others. A syntax error, a forbidden feature, a duplicate key, a nesting past the limit and a tab are met where they stand; a scalar's refusal when the scalar ends; an empty node's refusal at the node; a multi-line flow collection's when it closes. A grammar error met inside a node is therefore reported before the node's own refusal: an unclosed multi-line collection is `syntax`, never `multiline`. A collection's nesting is judged before its first key, so a block mapping past the limit that opens with an empty key is `depth_exceeded`, not `ambiguous_scalar`.
 
 ## 7. Profiles
 
