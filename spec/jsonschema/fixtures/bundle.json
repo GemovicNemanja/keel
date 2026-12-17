@@ -1,0 +1,167 @@
+{
+  "formatVersion": 1,
+  "description": "Bundling cases: a set of schema documents, the reference to bundle, and the bundled schema or a refusal (spec/jsonschema/README.md, Bundling).",
+  "cases": [
+    {
+      "name": "no-reference",
+      "covers": "a schema with no reference is itself",
+      "documents": {"a.schema.json": {"type": "string"}},
+      "root": "a.schema.json",
+      "expected": {"schema": {"type": "string"}}
+    },
+    {
+      "name": "local-definitions",
+      "covers": "only reached definitions are kept, and the root's own $defs is replaced",
+      "documents": {"a.schema.json": {"$schema": "https://json-schema.org/draft/2020-12/schema", "type": "object", "properties": {"n": {"$ref": "#/$defs/n"}}, "$defs": {"n": {"type": "integer"}, "unused": {"type": "string"}}}},
+      "root": "a.schema.json",
+      "expected": {"schema": {"$schema": "https://json-schema.org/draft/2020-12/schema", "type": "object", "properties": {"n": {"$ref": "#/$defs/n"}}, "$defs": {"n": {"type": "integer"}}}}
+    },
+    {
+      "name": "root-is-a-definition",
+      "covers": "the root may be a pointer into a document",
+      "documents": {"a.schema.json": {"$defs": {"x": {"items": {"$ref": "#/$defs/y"}}, "y": {"type": "boolean"}}}},
+      "root": "a.schema.json#/$defs/x",
+      "expected": {"schema": {"items": {"$ref": "#/$defs/y"}, "$defs": {"y": {"type": "boolean"}}}}
+    },
+    {
+      "name": "relative-paths",
+      "covers": "a reference resolves relative to the folder of the document holding it",
+      "documents": {"tools/input.schema.json": {"properties": {"e": {"$ref": "../shared/common.schema.json#/$defs/entry"}}}, "shared/common.schema.json": {"$defs": {"entry": {"type": "object", "properties": {"id": {"$ref": "#/$defs/id"}}}, "id": {"type": "string"}}}},
+      "root": "tools/input.schema.json",
+      "expected": {"schema": {"properties": {"e": {"$ref": "#/$defs/entry"}}, "$defs": {"entry": {"type": "object", "properties": {"id": {"$ref": "#/$defs/id"}}}, "id": {"type": "string"}}}}
+    },
+    {
+      "name": "same-folder-path",
+      "covers": "a path without a folder names a document beside the holder",
+      "documents": {"tools/a.schema.json": {"$ref": "./b.schema.json#/$defs/b", "title": "a"}, "tools/b.schema.json": {"$defs": {"b": {"type": "null"}}}},
+      "root": "tools/a.schema.json",
+      "expected": {"schema": {"$ref": "#/$defs/b", "title": "a", "$defs": {"b": {"type": "null"}}}}
+    },
+    {
+      "name": "collision-root-document-keeps-name",
+      "covers": "different definitions sharing a name: the root document's keeps it",
+      "documents": {"a.schema.json": {"properties": {"x": {"$ref": "#/$defs/id"}, "y": {"$ref": "common.schema.json#/$defs/id"}}, "$defs": {"id": {"type": "integer"}}}, "common.schema.json": {"$defs": {"id": {"type": "string"}}}},
+      "root": "a.schema.json",
+      "expected": {"schema": {"properties": {"x": {"$ref": "#/$defs/id"}, "y": {"$ref": "#/$defs/common_id"}}, "$defs": {"id": {"type": "integer"}, "common_id": {"type": "string"}}}}
+    },
+    {
+      "name": "collision-first-path-keeps-name",
+      "covers": "with none in the root document, the first document path keeps the name",
+      "documents": {"r.schema.json": {"properties": {"p": {"$ref": "y.schema.json#/$defs/id"}, "q": {"$ref": "x.schema.json#/$defs/id"}}}, "x.schema.json": {"$defs": {"id": {"type": "string"}}}, "y.schema.json": {"$defs": {"id": {"type": "integer"}}}},
+      "root": "r.schema.json",
+      "expected": {"schema": {"properties": {"p": {"$ref": "#/$defs/y_id"}, "q": {"$ref": "#/$defs/id"}}, "$defs": {"id": {"type": "string"}, "y_id": {"type": "integer"}}}}
+    },
+    {
+      "name": "same-content-is-one-definition",
+      "covers": "definitions with one name and the same content without references are one",
+      "documents": {"r.schema.json": {"properties": {"p": {"$ref": "x.schema.json#/$defs/id"}, "q": {"$ref": "y.schema.json#/$defs/id"}}}, "x.schema.json": {"$defs": {"id": {"type": "string", "minLength": 1}}}, "y.schema.json": {"$defs": {"id": {"type": "string", "minLength": 1}}}},
+      "root": "r.schema.json",
+      "expected": {"schema": {"properties": {"p": {"$ref": "#/$defs/id"}, "q": {"$ref": "#/$defs/id"}}, "$defs": {"id": {"type": "string", "minLength": 1}}}}
+    },
+    {
+      "name": "same-text-with-references-is-two",
+      "covers": "the same text holding a reference that names different definitions stays two",
+      "documents": {"r.schema.json": {"properties": {"a": {"$ref": "x.schema.json#/$defs/v"}, "b": {"$ref": "y.schema.json#/$defs/v"}}}, "x.schema.json": {"$defs": {"v": {"items": {"$ref": "#/$defs/w"}}, "w": {"type": "string"}}}, "y.schema.json": {"$defs": {"v": {"items": {"$ref": "#/$defs/w"}}, "w": {"type": "integer"}}}},
+      "root": "r.schema.json",
+      "expected": {"schema": {"properties": {"a": {"$ref": "#/$defs/v"}, "b": {"$ref": "#/$defs/y_v"}}, "$defs": {"v": {"items": {"$ref": "#/$defs/w"}}, "w": {"type": "string"}, "y_v": {"items": {"$ref": "#/$defs/y_w"}}, "y_w": {"type": "integer"}}}}
+    },
+    {
+      "name": "prefixed-name-taken",
+      "covers": "a prefixed name already taken gets the first free number",
+      "documents": {"r.schema.json": {"properties": {"a": {"$ref": "#/$defs/id"}, "b": {"$ref": "#/$defs/common_id"}, "c": {"$ref": "common.schema.json#/$defs/id"}}, "$defs": {"id": {"type": "integer"}, "common_id": {"type": "boolean"}}}, "common.schema.json": {"$defs": {"id": {"type": "string"}}}},
+      "root": "r.schema.json",
+      "expected": {"schema": {"properties": {"a": {"$ref": "#/$defs/id"}, "b": {"$ref": "#/$defs/common_id"}, "c": {"$ref": "#/$defs/common_id_2"}}, "$defs": {"id": {"type": "integer"}, "common_id": {"type": "boolean"}, "common_id_2": {"type": "string"}}}}
+    },
+    {
+      "name": "stem-from-file-name",
+      "covers": "the prefix is the file name without .schema.json, other characters written _",
+      "documents": {"r.schema.json": {"properties": {"a": {"$ref": "#/$defs/id"}, "b": {"$ref": "out/cli-output.schema.json#/$defs/id"}}, "$defs": {"id": {"type": "integer"}}}, "out/cli-output.schema.json": {"$defs": {"id": {"type": "string"}}}},
+      "root": "r.schema.json",
+      "expected": {"schema": {"properties": {"a": {"$ref": "#/$defs/id"}, "b": {"$ref": "#/$defs/cli_output_id"}}, "$defs": {"id": {"type": "integer"}, "cli_output_id": {"type": "string"}}}}
+    },
+    {
+      "name": "alias-is-its-target",
+      "covers": "a definition that only references one of the same name elsewhere is that definition",
+      "documents": {"r.schema.json": {"properties": {"e": {"$ref": "#/$defs/fault"}}, "$defs": {"fault": {"$ref": "envelope.schema.json#/$defs/fault"}}}, "envelope.schema.json": {"$defs": {"fault": {"type": "object", "required": ["code"]}}}},
+      "root": "r.schema.json",
+      "expected": {"schema": {"properties": {"e": {"$ref": "#/$defs/fault"}}, "$defs": {"fault": {"type": "object", "required": ["code"]}}}}
+    },
+    {
+      "name": "root-reference-followed",
+      "covers": "a root that is nothing but a reference is followed, and its target's document is the primary",
+      "documents": {"a.schema.json": {"$defs": {"p": {"$ref": "b.schema.json#/$defs/q"}}}, "b.schema.json": {"$defs": {"q": {"type": "object", "properties": {"z": {"$ref": "#/$defs/z"}}}, "z": {"type": "null"}}}},
+      "root": "a.schema.json#/$defs/p",
+      "expected": {"schema": {"type": "object", "properties": {"z": {"$ref": "#/$defs/z"}}, "$defs": {"z": {"type": "null"}}}}
+    },
+    {
+      "name": "literals-are-data",
+      "covers": "$ref under const, enum, default, examples and dependentRequired, and names under properties, are data",
+      "documents": {"a.schema.json": {"const": {"$ref": "#/$defs/missing"}, "enum": [{"$ref": "x"}], "default": {"$ref": "y"}, "examples": [{"$ref": "z"}], "dependentRequired": {"$ref": ["a"]}, "properties": {"$ref": {"type": "string"}}}},
+      "root": "a.schema.json",
+      "expected": {"schema": {"const": {"$ref": "#/$defs/missing"}, "enum": [{"$ref": "x"}], "default": {"$ref": "y"}, "examples": [{"$ref": "z"}], "dependentRequired": {"$ref": ["a"]}, "properties": {"$ref": {"type": "string"}}}}
+    },
+    {
+      "name": "recursive-definition",
+      "covers": "a definition that reaches itself is bundled once",
+      "documents": {"a.schema.json": {"$defs": {"node": {"type": "object", "properties": {"kids": {"type": "array", "items": {"$ref": "#/$defs/node"}}}}}}},
+      "root": "a.schema.json#/$defs/node",
+      "expected": {"schema": {"type": "object", "properties": {"kids": {"type": "array", "items": {"$ref": "#/$defs/node"}}}, "$defs": {"node": {"type": "object", "properties": {"kids": {"type": "array", "items": {"$ref": "#/$defs/node"}}}}}}}
+    },
+    {
+      "name": "escaped-definition-name",
+      "covers": "a name holding a slash is escaped in the rewritten reference",
+      "documents": {"a.schema.json": {"items": {"$ref": "#/$defs/a~1b"}, "$defs": {"a/b": {"type": "string"}}}},
+      "root": "a.schema.json",
+      "expected": {"schema": {"items": {"$ref": "#/$defs/a~1b"}, "$defs": {"a/b": {"type": "string"}}}}
+    },
+    {
+      "name": "root-names-nothing",
+      "covers": "a root reference that names nothing in its document is refused",
+      "documents": {"a.schema.json": {"type": "string"}},
+      "root": "a.schema.json#/$defs/none",
+      "expected": {"refused": true}
+    },
+    {
+      "name": "root-in-unknown-document",
+      "covers": "a root reference to a document outside the set is refused",
+      "documents": {"a.schema.json": {"type": "string"}},
+      "root": "missing.schema.json",
+      "expected": {"refused": true}
+    },
+    {
+      "name": "reference-to-unknown-document",
+      "covers": "a reached reference to a document outside the set is refused",
+      "documents": {"a.schema.json": {"properties": {"x": {"$ref": "missing.schema.json#/$defs/a"}}}},
+      "root": "a.schema.json",
+      "expected": {"refused": true}
+    },
+    {
+      "name": "unknown-definition",
+      "covers": "a reference to a missing definition is refused",
+      "documents": {"a.schema.json": {"properties": {"x": {"$ref": "#/$defs/none"}}}},
+      "root": "a.schema.json",
+      "expected": {"refused": true}
+    },
+    {
+      "name": "not-a-definition",
+      "covers": "a reference to something other than a definition is refused",
+      "documents": {"a.schema.json": {"properties": {"x": {"$ref": "#/properties/y"}, "y": {"type": "string"}}}},
+      "root": "a.schema.json",
+      "expected": {"refused": true}
+    },
+    {
+      "name": "whole-document-reference",
+      "covers": "a reference to a whole document names no definition and is refused",
+      "documents": {"a.schema.json": {"properties": {"x": {"$ref": "b.schema.json"}}}, "b.schema.json": {"type": "string"}},
+      "root": "a.schema.json",
+      "expected": {"refused": true}
+    },
+    {
+      "name": "above-the-common-folder",
+      "covers": "a path that climbs above the common folder is refused",
+      "documents": {"a.schema.json": {"properties": {"x": {"$ref": "../b.schema.json#/$defs/b"}}}, "b.schema.json": {"$defs": {"b": {}}}},
+      "root": "a.schema.json",
+      "expected": {"refused": true}
+    }
+  ]
+}
