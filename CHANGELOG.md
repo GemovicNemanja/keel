@@ -7,7 +7,7 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
 
 ## Unreleased
 
-No release has been tagged.
+## 0.1.0 - 2026-12-17
 
 ### Added
 
