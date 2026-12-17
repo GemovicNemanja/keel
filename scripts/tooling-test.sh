@@ -395,6 +395,14 @@ plant "a pattern that does not compile" "scripts/state-patterns.txt:3: not a Per
   sh -c 'echo "openStore(" >> scripts/state-patterns.txt'
 plant "a state-register line without its arguments" "write state-register <register> <decisions folder>" \
   sh -c 'echo "state-register spec/state.json" >> scripts/conventions.rules'
+plant "a register present but no JSON" "spec/state.json is not valid JSON" sh -c 'echo "{" > spec/state.json'
+# The register is optional: a repository that keeps none says so and passes, with a note.
+expect_pass "a repository that keeps no register" "this repository keeps no state register" -- \
+  sh -c 'rm spec/state.json && perl -pi -e "s/^state-register .*/state-register none/" scripts/conventions.rules &&
+    scripts/keel/repo/conventions.sh'
+reset_tree
+plant "a state-register none line with more arguments" "write state-register none alone" \
+  perl -pi -e 's/^state-register .*/state-register none spec\/state.json/' scripts/conventions.rules
 plant "a shared rule block that differs by one byte" "AGENTS.md:6: differs from the shared rule file-over-app" \
   perl -pi -e 's/^(\*\*File over app\.\*\* The person)/$1s/' AGENTS.md
 plant "a shared rule block with a line added" \

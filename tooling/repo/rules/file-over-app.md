@@ -18,8 +18,9 @@ editor can read and change. The app is a view and a helper over them.
      of something that happened which the files cannot reconstruct.
    Losing any piece never loosens anything. A piece whose alteration is not detected says so and
    names the threat-model section that accepts it. The product says which classes it allows;
-   allowing another is a change to this rule. A product may list every piece in a state register;
-   one that does keeps it complete, and its check enforces it.
+   allowing another is a change to this rule. A product may keep a state register that lists every
+   piece; one that does keeps it complete, and the state-register check enforces it. A product
+   without a register is not out of compliance.
 3. **Hand edits are first-class.** Any editor may change any file at any time. The app detects,
    validates and records the change, never prevents it, and never reverts it without the person.
    An automatic write changes only the bytes it targets. A hand edit that would loosen a value the
