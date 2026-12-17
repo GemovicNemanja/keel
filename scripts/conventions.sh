@@ -8,8 +8,8 @@
 #   scripts/conventions.sh pr               check a pull request described by CI's environment
 #
 # Each refusal is one line that names the file and the fix. The caps, the plan identifiers, the
-# rule-file layout, the scope of the product-name check and the macOS floor have their one home
-# here. scripts/conventions-test.sh plants a violation for every check and expects its refusal.
+# rule-file layout, the scope of the product-name and domain-word checks, the unsafe code that needs
+# a SAFETY: comment, the budget rows and the macOS floor have their one home here. scripts/conventions-test.sh plants a violation for every check and expects its refusal.
 # Requires Perl with JSON::PP, which is in Perl's core.
 set -euo pipefail
 export LC_ALL=C
@@ -161,8 +161,16 @@ keel_ids_in() {
   fi
 }
 
+# emoji_in <where> <text>: refuses an emoji anywhere in a commit message, its body included.
+emoji_in() {
+  if perl_match "" "$EMOJI" "$2"; then
+    err "$1: remove the emoji"
+    return 1
+  fi
+}
+
 # A commit message, as the commit-msg hook gets it: comment lines dropped, the subject checked as
-# above, and the whole text for Keel ticket IDs, product names and consumer identifiers.
+# above, and the whole text for emoji, Keel ticket IDs, product names and consumer identifiers.
 check_message() {
   local text subject ok=0
   text="$(grep -v '^#' "$1" || true)"
@@ -171,6 +179,7 @@ check_message() {
     "Merge "*) ;;
     *) check_subject "$subject" || ok=1 ;;
   esac
+  emoji_in "the commit message" "$text" || ok=1
   keel_ids_in "the commit message" "$text" || ok=1
   public_text "the commit message" "$text" ids || ok=1
   return $ok
@@ -221,6 +230,7 @@ check_pr() {
   fi
   local messages
   messages="$(git log --format=%B "$range")" || messages=
+  emoji_in "a commit message in $range" "$messages" || ok=1
   keel_ids_in "a commit message in $range" "$messages" || ok=1
   public_text "a commit message in $range" "$messages" ids || ok=1
   return $ok
@@ -257,6 +267,8 @@ check_files() {
     PRODUCT_LIST="$PRODUCT_LIST" PRODUCT_CHECK="$PRODUCT_CHECK" perl - <<'PERL' || ok=1
 use strict;
 use warnings;
+# The refusals below quote section signs, so the source is read as UTF-8 like the files it checks.
+use utf8;
 binmode STDERR, ":encoding(UTF-8)";
 use JSON::PP ();
 
@@ -277,7 +289,8 @@ my $size_cap = 512 * 1024;
 # The macOS floor (AGENTS.md §5): Package.swift declares exactly this one.
 my $macos_floor = ".macOS(.v15)";
 
-my $unsafe = qr/\@unchecked\s+Sendable|\bnonisolated\(unsafe\)|\bunowned\(unsafe\)|\bUnsafe(?:Mutable)?(?:Raw)?(?:Buffer)?Pointer\b|\bunsafeBitCast\b/;
+# The unsafe code of AGENTS.md §5: each use carries a // SAFETY: comment.
+my $unsafe = qr/\@unchecked\s+Sendable|\bnonisolated\(unsafe\)|\bunowned\(unsafe\)|\b(?:Autoreleasing)?Unsafe(?:Mutable)?(?:Raw)?(?:Buffer)?Pointer\b|\bOpaquePointer\b|\bunsafeBitCast\b/;
 
 sub read_file {
   my ($file) = @_;
@@ -288,14 +301,24 @@ sub read_file {
   return $bytes // "";
 }
 
-sub word_list {
-  my ($file) = @_;
+# The domain-word lists are vendored from the consumers that keep one, a file each under
+# scripts/domain-words/, and the check refuses the words of all of them.
+my $word_lists = "scripts/domain-words";
+sub word_lists {
   my %words;
-  for my $line (split /\n/, read_file($file) // "") {
-    $line =~ s/#.*//;
-    $words{lc $1} = 1 if $line =~ /^\s*(\S+)\s*$/;
+  my @lists = sort glob("$word_lists/*.txt");
+  refuse("$word_lists/", "holds no word list; vendor each consumer's list as a .txt file there") unless @lists;
+  for my $file (@lists) {
+    my ($n, $count) = (0, 0);
+    for my $line (split /\n/, read_file($file) // "") {
+      $n++;
+      $line =~ s/#.*//;
+      next if $line =~ /^\s*$/;
+      if ($line =~ /^\s*([a-z0-9]+)\s*$/) { $words{$1} = 1; $count++ }
+      else { refuse("$file:$n", "write one lowercase word of letters and digits") }
+    }
+    refuse($file, "holds no words") unless $count;
   }
-  refuse($file, "holds no words") unless %words;
   return %words;
 }
 
@@ -310,7 +333,7 @@ load_products($ENV{PRODUCT_LIST});
 for (@product_errors) { print STDERR "conventions: $_\n"; $bad = 1 }
 
 # Domain words: refused as whole words and plurals, with reviewed exceptions.
-my %deny = word_list("scripts/domain-words.txt");
+my %deny = word_lists();
 my %allow;
 my $n = 0;
 for my $line (split /\n/, read_file("scripts/domain-words-allow.txt") // "") {
@@ -318,7 +341,7 @@ for my $line (split /\n/, read_file("scripts/domain-words-allow.txt") // "") {
   next if $line =~ /^\s*(?:#|$)/;
   my ($word, $path, $reason) = $line =~ /^(\S+)\s+(\S+)\s+(.*\S)\s*$/;
   if (!defined $reason) { refuse("scripts/domain-words-allow.txt:$n", "write <word> <path> <reason>"); next }
-  refuse("scripts/domain-words-allow.txt:$n", "\"$word\" is not in scripts/domain-words.txt; remove the line") unless $deny{lc $word};
+  refuse("scripts/domain-words-allow.txt:$n", "\"$word\" is in no list under $word_lists/; remove the line") unless $deny{lc $word};
   refuse("scripts/domain-words-allow.txt:$n", "$path does not exist; remove the line") unless -e $path;
   $allow{lc $word}{$path} = 1;
 }
@@ -395,6 +418,34 @@ if (-f "Package.swift") {
   refuse("Package.swift", "\"$_\" is not the macOS floor $macos_floor; guard newer APIs with availability instead") for grep { $_ ne $macos_floor } @floors;
 }
 
+# Size budgets (PLAN.md §5.2): scripts/budgets.tsv has one row for each product of PLAN.md §2.1 and
+# nothing else, so every package under Sources/ has one. `make size` measures against them.
+{
+  my $budgets = "scripts/budgets.tsv";
+  my %planned;
+  my $section = "";
+  for my $line (split /\n/, read_file("PLAN.md") // "") {
+    $section = $1 if $line =~ /^###\s+([0-9.]+)\s/;
+    $planned{$1} = 1 if $section eq "2.1" && $line =~ /^\|\s*`(Keel[A-Za-z0-9]*)`\s*\|/;
+  }
+  refuse("PLAN.md", "§2.1 lists no product; the budget check reads its table") unless %planned;
+  my (%budgeted, $n);
+  for my $line (split /\n/, read_file($budgets) // "") {
+    $n++;
+    next if $line =~ /^\s*(?:#|$)/;
+    my ($product, $lines) = $line =~ /^(\S+)\t+([1-9][0-9]*)\s*$/;
+    if (!defined $lines) { refuse("$budgets:$n", "write <product><tab><source lines>"); next }
+    refuse("$budgets:$n", "$product has a second row") if $budgeted{$product}++;
+    refuse("$budgets:$n", "$product is not a product of PLAN.md §2.1; remove the row") unless $planned{$product};
+  }
+  refuse($budgets, "no row for $_, a product of PLAN.md §2.1") for grep { !$budgeted{$_} } sort keys %planned;
+  for my $dir (sort glob("Sources/*")) {
+    next unless -d $dir;
+    (my $product = $dir) =~ s{^Sources/}{};
+    refuse($dir, "has no row in $budgets; packages are the products of PLAN.md §2.1") unless $budgeted{$product};
+  }
+}
+
 my (%decision_files, %index_links);
 for my $file (@files) {
   check_product($file, $file);
@@ -432,14 +483,15 @@ for my $file (@files) {
 
   my $swift = $file =~ /\.swift$/;
   my $test_source = $swift && $file =~ m{(?:^|/)Tests/};
-  # Product names are checked in every line of every file. Domain words are checked in the Swift of
-  # the packages, their tests and the manifest, and in spec/: JSON whole (fixtures included) and
-  # Markdown table rows, since prose may give an invented example.
-  my $code_scope = $file =~ m{^(?:Sources|Tests|tooling)/} || $file eq "Package.swift";
-  my $spec_scope = $file =~ m{^spec/} && $file =~ /\.(?:json|md)$/;
-  my $spec_checked = $spec_scope && $file =~ /\.json$/;
+  # Product names are checked in every line of every file. Domain words are checked in code and
+  # contracts: every text file of the packages, their tests, the tooling consumers vendor, spec/
+  # (fixtures included) and the manifest, whole, except Markdown, where only table rows are checked,
+  # since prose may give an invented example.
   my $markdown = $file =~ /\.md$/;
-  my ($fenced, $prev) = (0, "");
+  my $domain_scope = $file =~ m{^(?:Sources|Tests|tooling|spec)/} || $file eq "Package.swift";
+  my $fenced = 0;
+  # The comment lines directly above the current Swift line, where its SAFETY: comment must be.
+  my @comments_above;
 
   for my $i (0 .. $#lines) {
     my $line = $lines[$i];
@@ -478,9 +530,8 @@ for my $file (@files) {
       next if $file eq $home || $file eq "scripts/single-home.tsv";
       refuse($where, "states a fact whose one home is $home ($pattern); point at it instead") if $line =~ $re;
     }
-    my $spec_line = $spec_checked || ($spec_scope && $line =~ /^\s*\|/);
     check_product($where, $line);
-    check_domain($file, $ln, $line) if ($swift && $code_scope) || $spec_line;
+    check_domain($file, $ln, $line) if $domain_scope && (!$markdown || $line =~ /^\s*\|/);
     if ($swift) {
       if ($test_source && $line =~ m{~/|/Users/|\bNSHomeDirectory\b|\bhomeDirectoryForCurrentUser\b}) {
         refuse($where, "a home folder in a test; tests use a disposable folder under the temporary directory");
@@ -489,10 +540,13 @@ for my $file (@files) {
       if (!$test_source && $code =~ /\b(?:fatalError|preconditionFailure)\(/) {
         refuse($where, "\"$&\" outside tests; return a typed error");
       }
-      if (!$test_source && $code =~ $unsafe && $prev !~ m{//\s*SAFETY:}) {
-        refuse($where, "\"$&\" needs a // SAFETY: comment on the line above");
+      # Unsafe code needs its SAFETY: comment in tests too: a test's data race is still a race.
+      if ($code =~ /($unsafe)/) {
+        my $hit = $1;
+        refuse($where, "\"$hit\" needs a // SAFETY: comment on the line above stating the invariant")
+          unless grep { m{^\s*//\s*SAFETY:\s*\S} } @comments_above;
       }
-      $prev = $line if $line =~ /\S/;
+      if ($line =~ m{^\s*//}) { push @comments_above, $line } else { @comments_above = () }
     }
   }
 }

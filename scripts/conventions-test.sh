@@ -18,6 +18,15 @@ mkdir -p "$REPO"
   | (cd "$SRC" && perl -0ne 'chomp; print "$_\0" if -e || -l') \
   | (cd "$SRC" && tar -cf - --null -T -) | (cd "$REPO" && tar -xf -)
 cd "$REPO"
+# The pre-commit hook runs this test with GIT_DIR, GIT_INDEX_FILE and the like pointing at the
+# repository being committed, where `git init` and `git config` below would rewrite its
+# configuration and index. Every git command here acts on the copy only: those variables go, and
+# the test stops before writing anything while git still sees a repository around the copy.
+unset $(git rev-parse --local-env-vars)
+if git rev-parse --git-dir >/dev/null 2>&1; then
+  echo "conventions-test: FAIL git sees a repository around the throwaway copy; refusing to write to it" >&2
+  exit 1
+fi
 git init --quiet -b main
 git config user.name "Conventions Test"
 git config user.email "test@example.invalid"
@@ -42,8 +51,9 @@ printf '# Invented names for the convention test; %s is only a comment.\n%s\n\n 
 export KEEL_PRODUCT_NAMES_FILE="$LIST"
 unset CI
 
-# A well-formed package, so the baseline holds Swift for the code checks to read.
-PKG=KeelSample
+# A well-formed package, so the baseline holds Swift for the code checks to read. It takes the name
+# of a product the plan lists, so it has a row in scripts/budgets.tsv.
+PKG=KeelText
 mkdir -p "Sources/$PKG" "Tests/${PKG}Tests"
 printf '# Agent rules — %s\n\nA package the convention test plants.\n' "$PKG" > "Sources/$PKG/AGENTS.md"
 ln -s AGENTS.md "Sources/$PKG/CLAUDE.md"
@@ -209,7 +219,7 @@ plant "domain word in a spec table" "the domain word \"workout\"" \
   sh -c 'mkdir -p spec/sample && printf "# Sample\n\n| Key | Use |\n|---|---|\n| name | a workout |\n" > spec/sample/README.md'
 plant "stale allowlist entry" "does not exist; remove the line" \
   sh -c 'echo "kcal spec/gone.json the registry names the symbol" >> scripts/domain-words-allow.txt'
-plant "allowlist word not denied" "is not in scripts/domain-words.txt" \
+plant "allowlist word not denied" "is in no list under scripts/domain-words/" \
   sh -c 'echo "banana README.md not a domain word here" >> scripts/domain-words-allow.txt'
 LIMIT_TEXT="At most ""three agents work here."
 plant "single-home fact" "states a fact whose one home is AGENTS.md" \
@@ -225,6 +235,63 @@ plant "unsafe code without SAFETY" "needs a // SAFETY: comment" \
 plant "home folder in a test" "a home folder in a test" \
   sh -c "printf 'let p = \"~/x\"\n' > Tests/${PKG}Tests/P.swift"
 
+# Domain words: every vendored list counts, and the scope is code and contracts in Sources/, Tests/,
+# tooling/ and spec/, with Markdown checked only in its table rows.
+plant "domain word in vendored tooling" "tooling/repo/hook.sh:2: the domain word \"recipes\"" \
+  sh -c 'mkdir -p tooling/repo && printf "#!/bin/sh\n# lists recipes\n" > tooling/repo/hook.sh'
+plant "domain word in a tooling table" "the domain word \"moods\"" \
+  sh -c 'mkdir -p tooling/repo && printf "# Tooling\n\n| Key | Use |\n|---|---|\n| a | moods |\n" > tooling/repo/README.md'
+plant "domain word in a spec corpus file" "spec/sample/cases.yaml:1: the domain word \"insulin\"" \
+  sh -c 'mkdir -p spec/sample && echo "# Sample" > spec/sample/README.md && echo "dose: insulin" > spec/sample/cases.yaml'
+plant "domain word in a package resource" "the domain word \"vehicles\"" \
+  sh -c "printf '{\"vehicles\": 1}\n' > Sources/$PKG/data.json"
+plant "domain word in a test" "the domain word \"glucose\"" \
+  sh -c "printf 'let glucoseLevel = 1\n' > Tests/${PKG}Tests/Level.swift"
+plant "domain word from a second vendored list" "the domain word \"widgetry\"" \
+  sh -c "printf '# A second list.\nwidgetry\n' > scripts/domain-words/second-consumer.txt && printf 'let widgetry = 1\n' > Sources/$PKG/W.swift"
+plant "a malformed word list line" "scripts/domain-words/first-consumer.txt:" \
+  sh -c 'echo "Two Words" >> scripts/domain-words/first-consumer.txt'
+plant "a word list without words" "scripts/domain-words/empty.txt: holds no words" \
+  sh -c 'echo "# nothing yet" > scripts/domain-words/empty.txt'
+plant "no word list at all" "scripts/domain-words/: holds no word list" \
+  sh -c 'rm -r scripts/domain-words'
+
+# Emoji in more places than the line check above: a symbol and a flag.
+plant "emoji symbol in Swift" "remove the emoji" \
+  sh -c "printf 'let s = \"%s\"\n' '$(printf '\xe2\x9c\x85')' > Sources/$PKG/S.swift"
+plant "emoji flag in a spec fixture" "remove the emoji" \
+  sh -c "mkdir -p spec/sample/fixtures && printf '# Sample\n\ncases.json\n' > spec/sample/README.md && printf '{\"f\": \"%s\"}\n' '$(printf '\xf0\x9f\x87\xa9\xf0\x9f\x87\xaa')' > spec/sample/fixtures/cases.json"
+
+# SAFETY: comments state an invariant, sit directly above the unsafe code, and are needed in tests too.
+plant "empty SAFETY comment" "needs a // SAFETY: comment on the line above stating the invariant" \
+  sh -c "printf '// SAFETY:\nfinal class A: @unchecked Sendable {}\n' > Sources/$PKG/A.swift"
+plant "SAFETY comment apart from its code" "needs a // SAFETY: comment" \
+  sh -c "printf '// SAFETY: never mutated.\n\nnonisolated(unsafe) var a = 1\n' > Sources/$PKG/A.swift"
+plant "SAFETY comment above other code" "needs a // SAFETY: comment" \
+  sh -c "printf '// SAFETY: never mutated.\nlet b = 2\nnonisolated(unsafe) var a = 1\n' > Sources/$PKG/A.swift"
+plant "unsafe code in a test without SAFETY" "\"unowned(unsafe)\" needs a // SAFETY: comment" \
+  sh -c "printf 'final class T { unowned(unsafe) let o: AnyObject; init(o: AnyObject) { self.o = o } }\n' > Tests/${PKG}Tests/T.swift"
+plant "unsafe pointer without SAFETY" "\"UnsafeMutableRawBufferPointer\" needs a // SAFETY: comment" \
+  sh -c "printf 'func f(_ p: UnsafeMutableRawBufferPointer) {}\n' > Sources/$PKG/P.swift"
+plant "opaque pointer without SAFETY" "\"OpaquePointer\" needs a // SAFETY: comment" \
+  sh -c "printf 'func f(_ p: OpaquePointer) {}\n' > Sources/$PKG/P.swift"
+plant "unsafeBitCast without SAFETY" "\"unsafeBitCast\" needs a // SAFETY: comment" \
+  sh -c "printf 'let x = unsafeBitCast(1, to: UInt.self)\n' > Sources/$PKG/P.swift"
+
+# Size budgets: one row per product of PLAN.md §2.1, and one for every package.
+plant "package without a budget row" "Sources/KeelExtra: has no row in scripts/budgets.tsv" \
+  sh -c 'mkdir -p Sources/KeelExtra Tests/KeelExtraTests && printf "# Agent rules\n" > Sources/KeelExtra/AGENTS.md && ln -s AGENTS.md Sources/KeelExtra/CLAUDE.md && echo "let x = 1" > Sources/KeelExtra/X.swift'
+plant "budget row for an unplanned product" "KeelExtra is not a product of PLAN.md §2.1" \
+  sh -c 'printf "KeelExtra\t100\n" >> scripts/budgets.tsv'
+plant "planned product without a budget row" "no row for KeelText, a product of PLAN.md §2.1" \
+  sh -c 'grep -v "^KeelText	" scripts/budgets.tsv > b.tmp && mv b.tmp scripts/budgets.tsv'
+plant "a second budget row" "KeelYAML has a second row" \
+  sh -c 'printf "KeelYAML\t900\n" >> scripts/budgets.tsv'
+plant "a malformed budget row" "write <product><tab><source lines>" \
+  sh -c 'echo "KeelYAML about 800" >> scripts/budgets.tsv'
+plant "a plan without products" "§2.1 lists no product" \
+  sh -c 'perl -i -ne "print unless /^\| \x60Keel/" PLAN.md'
+
 # What passes: the floor alone, an allowlisted word in its file, unsafe code with its SAFETY
 # comment, a domain word in spec prose, and a Keel ticket ID in the plan.
 printf '%s\n  platforms: [.macOS(.v15)]\n)\n' "$MANIFEST_HEAD" > Package.swift
@@ -233,6 +300,9 @@ echo "protein Sources/$PKG/Allowed.swift a reviewed exception for this test" >> 
 printf '// SAFETY: the value is never mutated after init.\nfinal class B: @unchecked Sendable {}\n' > "Sources/$PKG/B.swift"
 mkdir -p spec/sample && printf '# Sample\n\nProse may name a workout as an example.\n' > spec/sample/README.md
 echo "Keel's own $TICKET is planned here." >> PLAN.md
+printf '// SAFETY: the pointer is valid for the call,\n// as the caller guarantees.\nfunc f(_ p: OpaquePointer) {}\n' > "Sources/$PKG/C.swift"
+printf '// SAFETY: written once before any test reads it.\nnonisolated(unsafe) var shared = 1\n' > "Tests/${PKG}Tests/Shared.swift"
+mkdir -p tooling/repo && printf '# Tooling\n\nProse may name a recipe as an example.\n' > tooling/repo/README.md
 expect_pass "the floor, an allowlisted word, documented unsafe code, prose and a Keel ticket pass" -- conventions
 reset_tree
 
@@ -308,6 +378,8 @@ expect_refusal "a merge commit message naming a product" "the commit message: a 
   conventions message "$WORK/msg-merge-product"
 expect_refusal "a commit body naming a Keel ticket" "remove plan identifiers" -- conventions message "$WORK/msg-keel-ticket"
 expect_refusal "a commit message with a bad subject" "with a type from" -- conventions message "$WORK/msg-bad-subject"
+printf 'feat(yaml): report the byte span of each scalar\n\nDone %s\n' "$EMOJI_TEXT" > "$WORK/msg-emoji"
+expect_refusal "a commit body with an emoji" "the commit message: remove the emoji" -- conventions message "$WORK/msg-emoji"
 
 # Pull requests, as CI describes them.
 base="$(git rev-parse HEAD)"
@@ -352,8 +424,74 @@ git commit --quiet --no-gpg-sign -m "feat: add another thing" -m "Part of $TICKE
 expect_refusal "a pull request commit body naming a Keel ticket" "a commit message in" -- env PR_TITLE="feat: add a thing" \
   PR_BODY="$body" HEAD_REF=feat/a-thing BASE_REF=main BASE_SHA="$base" HEAD_SHA="$(git rev-parse HEAD)" \
   scripts/conventions.sh pr
+git reset --quiet --hard HEAD~1
+echo "y" > docs/y.txt
+git add docs/y.txt
+git commit --quiet --no-gpg-sign -m "feat: add another thing" -m "Done $EMOJI_TEXT"
+expect_refusal "a pull request commit body with an emoji" "remove the emoji" -- env PR_TITLE="feat: add a thing" \
+  PR_BODY="$body" HEAD_REF=feat/a-thing BASE_REF=main BASE_SHA="$base" HEAD_SHA="$(git rev-parse HEAD)" \
+  scripts/conventions.sh pr
 git checkout --quiet main
 reset_tree
+
+# Size budgets: `make size` measures each product's Swift lines, blank and comment lines left out,
+# and fails when one passes its budget.
+expect_pass "the sizes are within budget" "KeelText                    1/200      2" -- scripts/size.sh
+for i in $(seq 1 200); do echo "let v$i = $i"; done > "Sources/$PKG/Big.swift"
+printf '// a comment\n\n/* a block */\n' >> "Sources/$PKG/Big.swift"
+expect_refusal "a product over its budget" "size: KeelText has 201 source lines, over its budget of 200" -- scripts/size.sh
+expect_refusal "the report marks it" "201/200      2  +200 / +0  over budget" -- scripts/size.sh HEAD
+reset_tree
+expect_refusal "an unknown ref" "size: no commit no-such-ref" -- scripts/size.sh no-such-ref
+
+# The API-break check, against a clone with a stand-in for swift that records its arguments and
+# answers as SwiftPM's diagnosis does.
+API="$WORK/api"
+git clone --quiet "$REPO" "$API"
+git -C "$API" config user.name "Conventions Test"
+git -C "$API" config user.email "test@example.invalid"
+mkdir -p "$WORK/bin"
+cat > "$WORK/bin/swift" <<'STUB'
+#!/usr/bin/env bash
+printf '%s\n' "$*" > "$STUB_ARGS"
+printf '%s\n' "$STUB_OUT"
+exit "$STUB_STATUS"
+STUB
+chmod +x "$WORK/bin/swift"
+# api_break <dir> <status> <output>: runs the check in <dir> with the stand-in answering so.
+api_break() {
+  (cd "$1" && SWIFT="$WORK/bin/swift" STUB_ARGS="$WORK/swift-args" STUB_STATUS="$2" STUB_OUT="$3" scripts/api-break.sh)
+}
+tag_api() { git -C "$API" -c tag.gpgSign=false tag -a "$1" -m "$1"; }
+commit_api() { git -C "$API" add --all && git -C "$API" commit --quiet --no-gpg-sign -m "$1"; }
+NO_BREAK="No breaking changes detected in $PKG"
+BREAK=$'1 breaking change detected in '"$PKG"$':\n  API breakage: func two() has been removed'
+BUILD_ERROR=$'error: Build failed'
+expect_pass "no manifest skips the check" "skipped, the repository has no Package.swift" -- api_break "$API" 1 "$BREAK"
+printf '%s\n  platforms: [.macOS(.v15)]\n)\n' "$MANIFEST_HEAD" > "$API/Package.swift"
+commit_api "build: add the manifest"
+expect_pass "no release tag skips the check" "skipped, no release tag" -- api_break "$API" 1 "$BREAK"
+git -C "$API" -c tag.gpgSign=false tag -a v0.1.0 -m v0.1.0 HEAD~1
+expect_pass "a tag without a manifest skips the check" "the last release tag v0.1.0 has no Package.swift" -- \
+  api_break "$API" 1 "$BREAK"
+tag_api v0.2.0
+echo "notes" > "$API/docs/notes.txt"
+commit_api "docs: add notes"
+expect_pass "no break passes" "no breaking change since v0.2.0" -- api_break "$API" 0 "$NO_BREAK"
+if [ "$(cat "$WORK/swift-args")" != "package diagnose-api-breaking-changes v0.2.0" ]; then
+  fail "the diagnosis ran as '$(cat "$WORK/swift-args")', not against the last tag v0.2.0"
+fi
+expect_refusal "an unannounced break" "a public API break since v0.2.0 that CHANGELOG.md does not announce" -- \
+  api_break "$API" 1 "$BREAK"
+expect_refusal "a diagnosis that fails is not a pass" "the diagnosis against v0.2.0 failed" -- api_break "$API" 1 "$BUILD_ERROR"
+printf '# Changelog\n\n## Unreleased\n\n### Breaking\n\n## 0.2.0\n\n### Breaking\n\n- An older break.\n' > "$API/CHANGELOG.md"
+expect_refusal "a Breaking heading without an entry" "does not announce" -- api_break "$API" 1 "$BREAK"
+printf '# Changelog\n\n## Unreleased\n\n### Added\n\n- A thing.\n\n## 0.2.0\n\n### Breaking\n\n- An older break.\n' > "$API/CHANGELOG.md"
+expect_refusal "a Breaking entry of an older release" "does not announce" -- api_break "$API" 1 "$BREAK"
+printf '# Changelog\n\n## Unreleased\n\n### Breaking\n\n- `two()` is removed: call `one()` twice.\n' > "$API/CHANGELOG.md"
+expect_pass "an announced break passes" "is announced in CHANGELOG.md" -- api_break "$API" 1 "$BREAK"
+git clone --quiet --depth 1 "file://$API" "$WORK/api-shallow"
+expect_refusal "a shallow clone fails" "the clone is shallow" -- api_break "$WORK/api-shallow" 0 "$NO_BREAK"
 
 if [ "$failures" -gt 0 ]; then
   echo "conventions-test: $failures of $cases cases failed" >&2
