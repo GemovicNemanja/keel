@@ -1,0 +1,159 @@
+{
+  "$schema": "../corpus.schema.json",
+  "formatVersion": 1,
+  "description": "Multi-line constructs: flow collections and scalars across lines, folded scalars and keep chomping.",
+  "cases": [
+    {
+      "name": "sequence", "covers": "multi-line-flow", "by": ["multi-line-flow"],
+      "input": {"text": "a: [1,\n  2]\n"},
+      "expected": {
+        "accept": {"value": {"a": [1, 2]}, "nodes": [{"pointer": "/a", "kind": "sequence", "span": {"start": 3, "end": 11}}]},
+        "refuse": {"error": {"kind": "multiline", "span": {"start": 3, "end": 11}}}
+      }
+    },
+    {
+      "name": "mapping", "covers": "multi-line-flow", "by": ["multi-line-flow"],
+      "input": {"text": "a: {\n  b: 1,\n  c: 2\n  }\n"},
+      "expected": {
+        "accept": {"value": {"a": {"b": 1, "c": 2}}},
+        "refuse": {"error": {"kind": "multiline", "span": {"start": 3, "end": 23}}}
+      }
+    },
+    {
+      "name": "innermost-first", "covers": "multi-line-flow", "by": ["multi-line-flow"],
+      "input": {"text": "d: {\n  e: [1,\n    2],\n }\n"},
+      "expected": {
+        "accept": {"value": {"d": {"e": [1, 2]}}},
+        "refuse": {"error": {"kind": "multiline", "span": {"start": 10, "end": 20}}}
+      }
+    },
+    {
+      "name": "continuation-not-indented", "covers": "multi-line-flow",
+      "input": {"text": "a: [1,\n2]\n"},
+      "expected": {"error": {"kind": "syntax", "span": {"start": 0, "end": 10}}}
+    },
+    {
+      "name": "one-line-or-block", "covers": "multi-line-flow",
+      "input": {"text": "a: [1, 2]\nb:\n  - 1\n  - 2\n"},
+      "expected": {"value": {"a": [1, 2], "b": [1, 2]}}
+    },
+    {
+      "name": "plain", "covers": "multi-line-scalars", "by": ["multi-line-scalars"],
+      "input": {"text": "a: one\n  two\nb: x\n"},
+      "expected": {
+        "accept": {"value": {"a": "one two", "b": "x"}, "nodes": [{"pointer": "/a", "kind": "string", "span": {"start": 3, "end": 12}}]},
+        "refuse": {"error": {"kind": "multiline", "span": {"start": 3, "end": 12}}}
+      }
+    },
+    {
+      "name": "plain-with-a-blank-line", "covers": "multi-line-scalars", "by": ["multi-line-scalars"],
+      "input": {"text": "a: one\n  two\n\n  three\nb: x\n"},
+      "expected": {
+        "accept": {"value": {"a": "one two\nthree", "b": "x"}, "nodes": [{"pointer": "/a", "kind": "string", "span": {"start": 3, "end": 21}}]},
+        "refuse": {"error": {"kind": "multiline", "span": {"start": 3, "end": 21}}}
+      }
+    },
+    {
+      "name": "double-quoted", "covers": "multi-line-scalars", "by": ["multi-line-scalars"],
+      "input": {"text": "a: \"one\n  two\"\n"},
+      "expected": {
+        "accept": {"value": {"a": "one two"}},
+        "refuse": {"error": {"kind": "multiline", "span": {"start": 3, "end": 14}}}
+      }
+    },
+    {
+      "name": "single-quoted", "covers": "multi-line-scalars", "by": ["multi-line-scalars"],
+      "input": {"text": "a: 'it''s\n  here'\n"},
+      "expected": {
+        "accept": {"value": {"a": "it's here"}},
+        "refuse": {"error": {"kind": "multiline", "span": {"start": 3, "end": 17}}}
+      }
+    },
+    {
+      "name": "escaped-line-break", "covers": "multi-line-scalars", "by": ["multi-line-scalars"],
+      "input": {"text": "a: \"one\\\n  two\"\n"},
+      "expected": {
+        "accept": {"value": {"a": "onetwo"}},
+        "refuse": {"error": {"kind": "multiline", "span": {"start": 3, "end": 15}}}
+      }
+    },
+    {
+      "name": "continuation-with-a-colon", "covers": "multi-line-scalars",
+      "input": {"text": "a: one\n  two: three\n"},
+      "expected": {"error": {"kind": "syntax", "span": {"start": 0, "end": 20}}}
+    },
+    {
+      "name": "literal-scalar-instead", "covers": "multi-line-scalars",
+      "input": {"text": "a: |\n  one\n  two\n"},
+      "expected": {"value": {"a": "one\ntwo\n"}}
+    },
+    {
+      "name": "folded", "covers": "folded-scalars", "by": ["folded-scalars"],
+      "input": {"text": "a: >\n  one\n  two\n"},
+      "expected": {
+        "accept": {"value": {"a": "one two\n"}, "nodes": [{"pointer": "/a", "kind": "string", "span": {"start": 3, "end": 16}}]},
+        "refuse": {"error": {"kind": "multiline", "span": {"start": 3, "end": 4}}}
+      }
+    },
+    {
+      "name": "folding-rules", "covers": "folded-scalars", "by": ["folded-scalars"],
+      "input": {"text": "a: >\n  a\n  b\n\n  c\n   d\n  e\n"},
+      "expected": {
+        "accept": {"value": {"a": "a b\nc\n d\ne\n"}},
+        "refuse": {"error": {"kind": "multiline", "span": {"start": 3, "end": 4}}}
+      }
+    },
+    {
+      "name": "folded-strip", "covers": "folded-scalars", "by": ["folded-scalars"],
+      "input": {"text": "a: >-\n  x\n"},
+      "expected": {
+        "accept": {"value": {"a": "x"}},
+        "refuse": {"error": {"kind": "multiline", "span": {"start": 3, "end": 5}}}
+      }
+    },
+    {
+      "name": "folded-keep", "covers": "folded-scalars", "by": ["folded-scalars", "keep-chomping"],
+      "input": {"text": "a: >+\n  x\n\n"},
+      "expected": {
+        "accept": {"accept": {"value": {"a": "x\n\n"}}, "refuse": {"error": {"kind": "forbidden_feature", "span": {"start": 3, "end": 5}}}},
+        "refuse": {"error": {"kind": "multiline", "span": {"start": 3, "end": 5}}}
+      }
+    },
+    {
+      "name": "folded-indentation-indicator", "covers": "folded-scalars",
+      "input": {"text": "a: >2\n   x\n"},
+      "expected": {"error": {"kind": "forbidden_feature", "span": {"start": 3, "end": 5}}}
+    },
+    {
+      "name": "literal-instead-of-folded", "covers": "folded-scalars",
+      "input": {"text": "a: |\n  one\n  two\n"},
+      "expected": {"value": {"a": "one\ntwo\n"}}
+    },
+    {
+      "name": "keep", "covers": "keep-chomping", "by": ["keep-chomping"],
+      "input": {"text": "a: |+\n  x\n\n\nb: 1\n"},
+      "expected": {
+        "accept": {"value": {"a": "x\n\n\n", "b": 1}},
+        "refuse": {"error": {"kind": "forbidden_feature", "span": {"start": 3, "end": 5}}}
+      }
+    },
+    {
+      "name": "keep-without-trailing-lines", "covers": "keep-chomping", "by": ["keep-chomping"],
+      "input": {"text": "a: |+\n  x\n"},
+      "expected": {
+        "accept": {"value": {"a": "x\n"}},
+        "refuse": {"error": {"kind": "forbidden_feature", "span": {"start": 3, "end": 5}}}
+      }
+    },
+    {
+      "name": "keep-and-indentation-indicator", "covers": "keep-chomping",
+      "input": {"text": "a: |+2\n   x\n"},
+      "expected": {"error": {"kind": "forbidden_feature", "span": {"start": 3, "end": 6}}}
+    },
+    {
+      "name": "strip-and-clip", "covers": "keep-chomping",
+      "input": {"text": "a: |-\n  x\n\nb: |\n  y\n\n"},
+      "expected": {"value": {"a": "x", "b": "y\n"}}
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Keel strict YAML profile, format version 1",
+  "description": "A profile: one option for every switch of the strict YAML subset. What each switch and option means is in README.md, Switches.",
+  "type": "object",
+  "required": ["formatVersion", "name", "description", "rules"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "formatVersion": { "const": 1 },
+    "name": {
+      "description": "Lowercase words joined by hyphens that say what the profile allows; the file is named <name>.json.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "maxLength": 64
+    },
+    "description": { "description": "What the profile accepts and refuses, in a sentence or two.", "type": "string", "minLength": 1 },
+    "rules": {
+      "description": "Every switch, each set to one of its options.",
+      "type": "object",
+      "required": [
+        "byte-order-mark",
+        "null",
+        "exponents",
+        "plain-dates",
+        "flow-plain-colon",
+        "multi-line-flow",
+        "multi-line-scalars",
+        "folded-scalars",
+        "keep-chomping",
+        "error-kinds"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "byte-order-mark": { "$ref": "#/$defs/byte-order-mark" },
+        "null": { "$ref": "#/$defs/null" },
+        "exponents": { "$ref": "#/$defs/exponents" },
+        "plain-dates": { "$ref": "#/$defs/plain-dates" },
+        "flow-plain-colon": { "$ref": "#/$defs/flow-plain-colon" },
+        "multi-line-flow": { "$ref": "#/$defs/multi-line-flow" },
+        "multi-line-scalars": { "$ref": "#/$defs/multi-line-scalars" },
+        "folded-scalars": { "$ref": "#/$defs/folded-scalars" },
+        "keep-chomping": { "$ref": "#/$defs/keep-chomping" },
+        "error-kinds": { "$ref": "#/$defs/error-kinds" }
+      }
+    }
+  },
+  "$defs": {
+    "switch": {
+      "description": "The name of a switch.",
+      "enum": [
+        "byte-order-mark",
+        "null",
+        "exponents",
+        "plain-dates",
+        "flow-plain-colon",
+        "multi-line-flow",
+        "multi-line-scalars",
+        "folded-scalars",
+        "keep-chomping",
+        "error-kinds"
+      ]
+    },
+    "byte-order-mark": { "enum": ["refuse", "skip"] },
+    "null": { "enum": ["accept", "refuse"] },
+    "exponents": { "enum": ["accept", "refuse"] },
+    "plain-dates": { "enum": ["accept", "refuse"] },
+    "flow-plain-colon": { "enum": ["accept", "refuse"] },
+    "multi-line-flow": { "enum": ["accept", "refuse"] },
+    "multi-line-scalars": { "enum": ["accept", "refuse"] },
+    "folded-scalars": { "enum": ["accept", "refuse"] },
+    "keep-chomping": { "enum": ["accept", "refuse"] },
+    "error-kinds": { "enum": ["merged", "split"] }
+  }
+}
