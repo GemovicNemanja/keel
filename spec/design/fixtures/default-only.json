@@ -1,0 +1,49 @@
+{
+  "description": "No override: every value is the default. Aliases resolve in the asked appearance, tints multiply alpha, heat ramps derive from the hue, and a contrast appearance with no value of its own reads its base appearance.",
+  "input": { "default": "../default.json", "override": null },
+  "expected": {
+    "refused": false,
+    "diagnostics": [],
+    "appearances": ["light", "dark"],
+    "resolved": {
+      "light": {
+        "color.canvas": "#f1f5f9ff",
+        "color.on-danger": "#ffffffff",
+        "data.grid": "#cbd5e1ff",
+        "data.goal": "#94a3b8ff",
+        "data.missing": "#f8fafcff",
+        "data.empty": "#e2e8f0ff",
+        "data.heat.violet": ["#7c3aed29", "#7c3aed5c", "#7c3aed99", "#7c3aedd6", "#7c3aedff"],
+        "type.size.body": 13,
+        "type.family.mono": ["ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
+        "radius.xl": 10,
+        "glass.surfaces": ["menu-panel", "menu-switch"],
+        "glass.menu-panel.fill": "#ffffff94",
+        "glass.menu-panel.shadow": { "x": 0, "y": 18, "blur": 44, "spread": 0, "color": "#0f172a38" },
+        "glass.menu-panel.solid.fill": "#ffffffff",
+        "glass.menu-switch.selected-highlight": "#ffffffff",
+        "glass.menu-switch.solid.track": "#f8fafcff"
+      },
+      "dark": {
+        "color.canvas": "#12151bff",
+        "color.accent-bg": "#8b5cf629",
+        "color.on-danger": "#ffffffff",
+        "data.grid": "#313745ff",
+        "data.missing-ring": "#313745ff",
+        "data.heat.violet": ["#a78bfa29", "#a78bfa5c", "#a78bfa99", "#a78bfad6", "#a78bfaff"],
+        "glass.menu-panel.fill": "#1a1e268c",
+        "glass.menu-panel.border": "#ffffff24",
+        "glass.menu-panel.highlight": "#ffffff1f",
+        "glass.menu-switch.selected": "#ffffff2e",
+        "glass.menu-switch.selected-shadow": { "x": 0, "y": 1, "blur": 3, "spread": 0, "color": "#0000004d" }
+      },
+      "dark-contrast": {
+        "color.canvas": "#12151bff",
+        "data.grid": "#313745ff"
+      },
+      "light-contrast": {
+        "color.edge": "#cbd5e1ff"
+      }
+    }
+  }
+}

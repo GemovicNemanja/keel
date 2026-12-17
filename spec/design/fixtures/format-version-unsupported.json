@@ -1,0 +1,17 @@
+{
+  "description": "A file in a format version Keel does not know is refused whole: nothing in it applies.",
+  "input": {
+    "default": "../default.json",
+    "override": { "formatVersion": 2, "color": { "canvas": "#000000" } }
+  },
+  "expected": {
+    "refused": true,
+    "diagnostics": [
+      { "severity": "error", "code": "format_version_unsupported", "path": "formatVersion" }
+    ],
+    "resolved": {
+      "light": { "color.canvas": "#f1f5f9ff" },
+      "dark": { "color.canvas": "#12151bff" }
+    }
+  }
+}

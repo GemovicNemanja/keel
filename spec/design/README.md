@@ -1,0 +1,323 @@
+# Design configuration
+
+Keel's look is data. One JSON file defines every colour, type size, space, radius, shadow and glass value an app draws with, and the rule for which surfaces are glass. This folder is the contract for that file.
+
+| File | What it is |
+|---|---|
+| `README.md` | This contract: the layers, the format, merging, aliases, appearances, validation, versioning and the consumers. |
+| `design.schema.json` | The JSON Schema (2020-12) of one configuration file, default or override. |
+| `default.json` | Keel's default configuration. Every app that imports Keel draws with it unless it overrides values. |
+| `examples/` | Override files: `one-colour.json`, `accent-and-radius.json`, `dark-only-language.json`. |
+| `fixtures/` | Inputs (default plus override) with expected diagnostics and resolved values, which Keel's tests load. |
+
+## 1. Layers
+
+- **The default.** Keel ships one configuration, `default.json`. An app that registers nothing draws with it.
+- **The app's file.** An app may register one configuration file of its own, in the same format. Every value present in it overrides the default; every value it leaves out is read from the default. An override can be a single colour in a single appearance or a whole design language.
+- **Nothing else.** There are two layers, never more: the default and at most one registered file. A later registration replaces the earlier one; it does not stack on it.
+- **Immediately.** The app registers its file at launch, before its first scene is built, so the first frame already draws with it. Resolution is synchronous and has no side effects beyond the diagnostics it returns. Every view reads the resolved values from the SwiftUI environment (section 10), so a new registration redraws every view at once, with no relaunch.
+- **Live in debug builds.** When Keel is compiled with the `DEBUG` condition, a file registered by URL is watched: each change to it is read, validated and resolved again, and the new values replace the old ones in the running app. A change that makes the file unreadable or refused (half-written JSON, for example) keeps the last good resolution and reports its diagnostics. Release builds read the file once, at registration, and never watch it.
+
+## 2. The file
+
+A configuration file is one JSON object, UTF-8, with these top-level members:
+
+| Member | Required | Meaning |
+|---|---|---|
+| `formatVersion` | yes | The format version, an integer. This document defines version `1`. |
+| `$schema` | no | A path or URL to the schema, for editors. Never merged. |
+| `description` | no | What the file is, for people. Never merged. |
+| `appearances` | no | The appearances the design supports: `["light", "dark"]`, `["light"]` or `["dark"]`. |
+| `color`, `data`, `type`, `space`, `radius`, `shadow`, `glass` | no | Groups of tokens (section 7). |
+
+**Keys and key paths.** A group is an object of keys; a leaf is a key that holds a token. A key path joins keys with dots from the top: `color.edge`, `type.size.body`, `glass.menu-panel.solid.fill`. Keys are lowercase with hyphens, or digits (`space.12`). The set of key paths and the token type of each is fixed by the schema; a file cannot add keys.
+
+**Token types.**
+
+| Type | Plain value | Notes |
+|---|---|---|
+| colour | `"#rrggbb"`, `"#rrggbbaa"` (alpha as a byte), an alias, or a tint `{ "color": <hex or alias>, "opacity": 0-1 }` | sRGB. A tint multiplies the colour's alpha by `opacity`. |
+| dimension | a number of points, at least 0, or an alias | Sizes, spaces, radii, blur. |
+| factor | a number at least 0, or an alias | Unitless multipliers (`glass.backdrop-saturation`). |
+| weight | an integer 1-1000, or an alias | 400 is regular, 700 bold. |
+| shadow | `{ "x", "y", "blur", "spread", "color" }` (numbers in points and a plain colour), or an alias | A drop shadow. |
+| heat levels | an array of five opacities, each above 0 and at most 1, strictly ascending | Section 7.2. |
+| family | an array of font family names, at least one | First available wins. `system-ui` and `ui-monospace` name the platform's own faces. |
+| list | an array of names from a fixed set, no repeats | `appearances`, `data.hue-order`, `glass.surfaces`. |
+
+**Appearances.** There are four: `light`, `dark`, `light-contrast` and `dark-contrast`. The contrast appearances are the base appearance with the system's Increase Contrast setting on.
+
+A leaf value is either **plain**, the same in every appearance, or an **appearance object** whose members are named by appearance and hold plain values: `{ "light": "#f1f5f9", "dark": "#12151b" }`. Reading a leaf in appearance A takes the plain value, or else member A, or else, for a contrast appearance, the member of its base appearance. The keys of type family and list (`appearances`, `data.hue-order`, `type.family.*`, `glass.surfaces`) are appearance-independent: they take plain values only.
+
+An appearance object and a tint or shadow are told apart by their member names: an object at a colour key with a `color` member is a tint, an object at a shadow key with any of `x`, `y`, `blur`, `spread` or `color` is a shadow, and any other object is an appearance object.
+
+## 3. Merging
+
+Merging the app's file (O) over the default (D) gives one merged configuration M. It is defined per key path:
+
+1. **Groups merge by key.** For a group in O, each of its keys is merged into the same group of D, recursively. A key O does not name keeps D's value.
+2. **Plain values replace.** A plain leaf in O replaces D's leaf whole, in every appearance, contrast members included.
+3. **Appearance objects merge by member.** For an appearance object in O, D's leaf is first written as an appearance object (a plain value P becomes `{ "light": P, "dark": P }`), then each member O names replaces or adds that member. Members O leaves out keep D's members. So `{ "dark": "#3a4252" }` changes dark only, and dark with Increase Contrast too, unless D has a `dark-contrast` member, which then stays.
+4. **Arrays replace.** An array is a leaf: O's array replaces D's whole, never element by element (`data.heat-levels`, `data.hue-order`, `type.family.*`, `glass.surfaces`, `appearances`).
+5. **Tints and shadows replace.** A tint or a shadow is one plain value: O's replaces D's whole, never member by member.
+6. **Invalid means absent.** A value of O that fails validation (section 6) takes no part in the merge: its key keeps D's value. Validation is per value, so one bad value never discards the rest of the file.
+
+The merge is the same for every consumer and every platform; `fixtures/merge-rules.json` checks it.
+
+## 4. Aliases
+
+An alias is a string `"{key.path}"` in place of a plain value: `"data": { "grid": "{color.edge}" }`. It names another leaf of the same token type.
+
+- **Late binding.** Aliases are resolved after merging, in the appearance being read. So when an app overrides `color.edge`, every key that aliases it (`data.grid`, `data.missing-ring`, the solid borders of the glass surfaces) follows without being named. `fixtures/one-colour.json` checks it.
+- **Overriding an aliased key.** A plain value or an appearance member in O at an aliased key replaces the alias where it applies: `"grid": { "dark": "#222222" }` fixes dark (and dark with Increase Contrast) to that colour and leaves the light alias in place. A new alias at that key re-points it: `"goal": "{color.muted}"`. `fixtures/alias-override.json` checks both.
+- **Tints of aliases.** A tint's `color` may be an alias: `{ "color": "{color.accent}", "opacity": 0.16 }` follows the accent. Alpha multiplies along a chain: an alias to a tinted value, tinted again, takes both opacities.
+- **Chains** are allowed and resolve to the end. A chain that returns to a key on it is a cycle.
+- **Allowed types.** Aliases point at colour, dimension, factor, weight and shadow leaves, of the same type as the key that holds them. Arrays cannot be aliased and cannot hold aliases.
+- **Failures.** An alias whose target is not a leaf (`alias_unknown_target`), whose target has another type (`alias_type_mismatch`), or that is part of a cycle (`alias_cycle`) is dropped if it came from O, and its key keeps D's value in that appearance; resolution then runs again. For a cycle, every value of O on the cycle is dropped. The default never fails to resolve on its own (section 5), so this always ends.
+
+## 5. Resolution
+
+Resolving M in one appearance gives one plain value per key path, with no aliases left:
+
+- **Colours** resolve to red, green and blue bytes and an alpha between 0 and 1. The alpha of `#rrggbbaa` is `aa / 255`; each tint along the way multiplies it by its opacity. The canonical text form, which fixtures compare, is lowercase `#rrggbbaa` with `aa = floor(alpha * 255 + 0.5 + 1e-9)`. Drawing code uses the alpha itself, unrounded.
+- **Heat ramps** are derived, never written: `data.heat.<hue>` is that hue five times, its alpha multiplied by each of `data.heat-levels` in turn. Writing a `data.heat` key in a file is an unknown key.
+- **Every other type** resolves to its plain value; a shadow's colour resolves as a colour.
+- **The default is complete.** `default.json` names every key path the schema defines, and resolves in all four appearances with no diagnostics. Keel's tests check both; the merged configuration therefore always has a value at every key in every appearance.
+- **Supported appearances.** When the resolved `appearances` holds one appearance, the app always draws it (KeelDesign sets the window and view colour scheme), and Increase Contrast still selects its contrast appearance. Values for an appearance a design does not support are kept but never drawn.
+
+## 6. Validation and diagnostics
+
+Keel validates the app's file when it is registered, and the default in its own tests. Each problem is one diagnostic:
+
+| Code | Severity | Raised when | Effect |
+|---|---|---|---|
+| `file_unreadable` | error | The registered URL cannot be read. | The file is refused; the default applies alone. |
+| `json_invalid` | error | The bytes are not one JSON object in UTF-8. | Refused. |
+| `format_version_missing` | error | `formatVersion` is absent. | Refused. |
+| `format_version_unsupported` | error | `formatVersion` is not a version this Keel reads. | Refused. |
+| `unknown_key` | warning | A key the schema does not define, at any depth. | Ignored. |
+| `unknown_appearance` | warning | An appearance object member that is not one of the four appearances. | That member is ignored. |
+| `type_mismatch` | error | A value of the wrong JSON shape for its key: a string where a number belongs, an appearance object at an appearance-independent key, a non-object where a group belongs. | That value is dropped. |
+| `value_out_of_range` | error | The right shape but an invalid value: an opacity outside 0-1, a negative dimension, a weight outside 1-1000, heat levels not five or not strictly ascending, an unknown or repeated name in a list, an empty `appearances` or family. | That value is dropped. |
+| `alias_unknown_target` | error | An alias names no leaf. | Dropped (section 4). |
+| `alias_type_mismatch` | error | An alias names a leaf of another type. | Dropped. |
+| `alias_cycle` | error | An alias is on a cycle. | Every value of the app's file on the cycle is dropped. |
+
+A diagnostic carries its `severity`, `code`, the key `path` (`formatVersion` for the two format-version codes, empty for `file_unreadable` and `json_invalid`) and, for one appearance member, its `appearance`. Registration returns them. Debug builds also print each one to the console through `os.Logger` (subsystem the app's bundle identifier, category `design`); release builds log errors only. No diagnostic is ever shown to the person using the app, and none stops the app: the worst case is the default.
+
+The schema checks every shape, range and name rule above that JSON Schema can express. Strictly ascending heat levels, alias targets, alias types and cycles are checked by Keel's resolver only. A consumer that validates with the schema alone treats each schema failure inside a value as that value being absent, exactly as section 3 rule 6 says, and must refuse a whole file only for the four refusal codes.
+
+## 7. The tokens
+
+Values live in `default.json` only; this section says what each key is for. Section 9 says why the canvas names are not recorded here.
+
+### 7.1 Colour roles (`color.*`)
+
+| Key | Its job |
+|---|---|
+| `canvas` | A window's ground, under its panels. |
+| `surface` | A panel, a secondary button, a title bar and a footer; the menu panel where glass is off. |
+| `inset` | Code and output lines, a notice, a segmented switch's track where glass is off. |
+| `raised` | A selected row, a tile, an off switch's track, a neutral badge. |
+| `edge` | Every hairline: a panel's border, rules, dividers. |
+| `control-edge` | The border of a secondary or small button and of a field; an off switch's knob. |
+| `ink` | Titles and strong words. |
+| `body` | Values, sentences, a button's label. |
+| `muted` | Labels, captions, meta lines, glyphs that carry no state. |
+| `action`, `action-text` | The primary button and an on switch's track, and the text and knob on it. |
+| `accent`, `accent-bg` | The interface's one hue, for focus and selection marks, and its tinted background. |
+| `ok`, `ok-bg` | Success or a met state, and its badge fill. |
+| `warn`, `warn-bg` | Needs attention, and its badge fill. |
+| `danger`, `danger-bg` | Failure or a destructive word, and its badge fill. |
+| `danger-border` | A danger panel's border. |
+| `danger-fill`, `on-danger` | A destructive button's fill, and the text on it. |
+
+### 7.2 Data (`data.*`)
+
+| Key | Its job |
+|---|---|
+| `hue.violet`, `hue.sky`, `hue.amber`, `hue.pink`, `hue.teal`, `hue.orange`, `hue.lime`, `hue.slate` | The eight data hues that tell series apart. A hue never carries a judgement and is never used for text. |
+| `hue-order` | The order in which a writer picks a hue for a new series. |
+| `heat-levels` | The five opacities of a heat ramp; each hue's ramp is derived from it (section 5). |
+| `grid` | Chart grid lines and axes. Default: an alias of `color.edge`. |
+| `goal` | A goal or reference line. Default: an alias of `color.control-edge`. |
+| `missing` | The fill of a missing value. Default: an alias of `color.inset`. |
+| `missing-ring` | The outline of a missing value. Default: an alias of `color.edge`. |
+| `empty` | An empty track or cell. Default: an alias of `color.raised`. |
+
+### 7.3 Type, space, radius and shadow
+
+| Keys | Their job |
+|---|---|
+| `type.family.text`, `type.family.mono` | The text face and the face for quoted data. Keel bundles the default text face's files and registers them at launch; when no listed family is available the platform's system face is used. |
+| `type.size.display`, `title`, `metric`, `heading`, `body`, `caption`, `section`, `mono` | The type scale in points: a display number, a window's or sheet's title, a metric's value, a panel heading, body text, captions and meta lines, uppercase section labels, quoted data. |
+| `type.weight.regular`, `medium`, `semibold`, `bold` | The four weights the design uses. |
+| `space.2` to `space.24` | The spacing scale, named by its default value in points. |
+| `radius.sm`, `md`, `lg`, `xl` | Corner radii: a badge, a button or row or field, a panel, a large card. |
+| `shadow.floating` | The shadow under a floating panel (the menu panel). |
+| `shadow.selected` | The shadow under a selected segment of a segmented switch. |
+
+### 7.4 Glass (`glass.*`)
+
+**The glass rule.** `glass.surfaces` lists the surfaces drawn as glass. Keel knows two: `menu-panel`, the panel opened from the menu bar icon, and `menu-switch`, the segmented switch inside it. The default lists both. Every other surface (windows, sheets, popovers, floating panels, controls in windows) is always solid and takes its colours from `color.*`; no key makes it glass. An app turns glass off by setting `"surfaces": []`.
+
+| Keys | Their job |
+|---|---|
+| `backdrop-blur`, `backdrop-saturation` | The blur radius and saturation of what shows through glass, where Keel draws the material itself (offscreen snapshots, consumers without a system material). |
+| `menu-panel.fill`, `border`, `highlight` | The panel's tint over the material, its 1 point border, and its 1 point light along the top edge inside the border. The default fill is `color.surface` at an opacity, so it follows the surface. |
+| `menu-panel.shadow`, `radius` | The panel's shadow and corner where Keel draws the panel's shape itself; the system's own panel keeps its own. |
+| `menu-panel.solid.fill`, `solid.border` | The panel where it is solid. No highlight is drawn. |
+| `menu-switch.track`, `track-border`, `track-highlight` | The switch's track tint, border and top light. The switch is a capsule. |
+| `menu-switch.selected`, `selected-border`, `selected-highlight`, `selected-shadow` | The selected segment's fill, border, top light and shadow. |
+| `menu-switch.solid.track`, `track-border`, `selected`, `selected-border` | The switch where it is solid. No highlight or shadow is drawn. |
+
+**When glass is solid.** A glass surface is drawn with its `solid` values when it is not in `glass.surfaces`, when Reduce Transparency is on, or when Increase Contrast is on. Otherwise:
+
+| Platform | Menu panel | Segmented switch |
+|---|---|---|
+| macOS 26 and later | The system's Liquid Glass material under `fill`, with `border` and `highlight` over it. | Its tints, borders and lights over the panel's material. |
+| macOS 15 | The system's behind-window material (`NSVisualEffectView`) under the same `fill`, `border` and `highlight`. | The same. |
+| Offscreen snapshots | `backdrop-blur` and `backdrop-saturation` applied to a fixed backdrop, under the same tints. | The same. |
+
+Only the macOS 26 row uses an API that needs macOS 26 (`glassEffect(_:in:)` with `Glass.tint(_:)`); everything else in this format works from macOS 15.
+
+## 8. Versioning
+
+- **`formatVersion`** is an integer in every file, independent of Keel's release version. This document is version 1.
+- **Additive changes keep the version:** a new key, a new token, a new appearance-independent list member. An older file stays valid; a newer file read by an older Keel gets `unknown_key` warnings for the new keys and keeps the rest.
+- **Breaking changes raise it:** removing or renaming a key, changing a key's type or meaning, changing the merge, alias or resolution rules. Each raise is a section of this document that maps every version-N file to version N+1, with fixtures for the mapping.
+- **Keel reads every version it has published,** mapping older files forward on load, so an app's file never stops working because Keel moved on. A file newer than the running Keel is refused (`format_version_unsupported`) and the default applies.
+- **Default changes are releases.** A changed value in `default.json` changes every app that does not override it, so it is listed in Keel's changelog, and a changed expected value in `fixtures/` is a breaking change for consumers' tests.
+
+## 9. Names on the canvas
+
+Keel's keys are neutral. The canvas that the default values come from, and the apps that draw with them, use their own names for the same values; the record mapping every key to the canvas token and the app names it was seeded from names products, so the first consumer keeps it in its own plan. It is not part of this contract.
+
+## 10. Consumers
+
+### 10.1 Swift (KeelDesignConfig and KeelDesign)
+
+A sketch of the public API. Names are settled in those packages' pull requests, under Keel's public API gate. The model, merge and resolver are `KeelDesignConfig` and import only Foundation, so they build and run their fixture tests on Linux; the SwiftUI layer is `KeelDesign`, Darwin only. Everything builds for macOS 15 except the glass material's macOS 26 path, which sits behind `if #available(macOS 26, *)`.
+
+```swift
+// KeelDesignConfig: Foundation only.
+public struct DesignConfiguration: Sendable, Equatable {
+    public static let keelDefault: DesignConfiguration          // default.json, bundled
+    public init(data: Data) throws(DesignFileError)            // json_invalid, format_version_*
+    public init(contentsOf url: URL) throws(DesignFileError)   // also file_unreadable
+}
+
+public enum DesignAppearance: String, CaseIterable, Sendable {
+    case light, dark
+    case lightContrast = "light-contrast", darkContrast = "dark-contrast"
+}
+
+public struct DesignDiagnostic: Sendable, Equatable {
+    public enum Severity: String, Sendable { case error, warning }
+    public let severity: Severity
+    public let code: String          // section 6
+    public let path: String          // key path (section 6)
+    public let appearance: String?   // the member's name as written; unknown_appearance names an unknown one
+}
+
+public struct ResolvedDesign: Sendable, Equatable {
+    public let appearances: [DesignAppearance]                 // light, dark or both
+    public func tokens(_ appearance: DesignAppearance) -> DesignTokens
+}
+
+public enum DesignResolver {
+    /// Pure: merges `override` over `base` and resolves every appearance.
+    public static func resolve(_ override: DesignConfiguration?,
+                               over base: DesignConfiguration = .keelDefault)
+        -> (design: ResolvedDesign, diagnostics: [DesignDiagnostic])
+}
+
+public struct DesignTokens: Sendable, Equatable {
+    public let color: ColorRoles      // canvas, surface, ..., controlEdge, onDanger
+    public let data: DataTokens       // hue(_:), hueOrder, heat(_:) (five colours), grid, goal, ...
+    public let type: TypeTokens       // family.text, family.mono, size.*, weight.*
+    public let space: SpaceScale
+    public let radius: Radii
+    public let shadow: Shadows
+    public let glass: GlassTokens     // surfaces, menuPanel, menuSwitch, backdrop
+}
+
+// KeelDesign: SwiftUI, Darwin only.
+@MainActor public enum KeelDesign {
+    /// Registers the app's file (nil: the default alone), resolves it, publishes the result
+    /// to every view, and with DEBUG watches `url` and reapplies each change.
+    @discardableResult public static func register(configuration url: URL?) -> [DesignDiagnostic]
+    @discardableResult public static func register(configuration: DesignConfiguration?) -> [DesignDiagnostic]
+    /// The resolved design in force; observable, for AppKit code and tests.
+    public static var resolved: ResolvedDesign { get }
+}
+
+extension EnvironmentValues {
+    /// The tokens for the view's appearance, set by `keelDesign()`.
+    @Entry public var keelTokens: DesignTokens = DesignResolver.resolve(nil).design.tokens(.light)
+}
+
+extension View {
+    /// Applied once at the root of each scene: reads `colorScheme` and `colorSchemeContrast`,
+    /// picks the appearance, sets `keelTokens`, and fixes the colour scheme when the design
+    /// supports one appearance only.
+    public func keelDesign() -> some View
+    /// Draws `surface` as glass or solid per section 7.4, reading
+    /// `accessibilityReduceTransparency` and `colorSchemeContrast`.
+    public func keelGlass(_ surface: GlassSurface) -> some View
+}
+```
+
+An app calls `KeelDesign.register(configuration:)` in its `App` initializer, or in `applicationWillFinishLaunching` for an AppKit app, with its bundled file. In debug builds it may pass the file's path in its source tree instead, so an edit there redraws the running app. The watcher observes the file's folder, because editors replace files by renaming, and coalesces bursts of events into one reload. Views read `@Environment(\.keelTokens)`; nothing reads a colour literal.
+
+### 10.2 Other languages
+
+A consumer in another language, such as a plugin written in JavaScript, reads `default.json` and the app's file and applies sections 3 to 6 itself: the same merge, aliases, appearances and canonical colours. It validates with `design.schema.json`, refuses a file only for the four refusal codes, and treats any other invalid value as absent. It runs the `fixtures/` cases as its conformance tests; a case it fails is a bug in the consumer, never a change to the fixture. It does not need to emit Keel's exact diagnostics, but the resolved values it draws must equal the fixtures'.
+
+## 11. Examples and fixtures
+
+`examples/` holds three override files, each valid against the schema:
+
+- `one-colour.json`: one colour in one appearance (the dark edge), showing that aliases of it follow.
+- `accent-and-radius.json`: a new accent with an accent background that aliases it, and two radii.
+- `dark-only-language.json`: a complete alternative language that supports dark only, with its own Increase Contrast values, heat levels, hue order, system face, radii and shadows, and no glass. It sets every value except the five data roles, which follow its colours through the default's aliases, the space scale, which it keeps, and the glass tints and backdrop, which no surface draws while glass is off.
+
+Each file in `fixtures/` is one case:
+
+```json
+{
+  "description": "What the case proves.",
+  "input": {
+    "default": "../default.json",
+    "override": null | { "formatVersion": 1, "...": "..." } | "../examples/<name>.json"
+  },
+  "expected": {
+    "refused": false,
+    "diagnostics": [ { "severity": "error", "code": "type_mismatch", "path": "color.surface" } ],
+    "appearances": ["light", "dark"],
+    "resolved": {
+      "dark": { "data.grid": "#313745ff", "radius.md": 6 }
+    }
+  }
+}
+```
+
+Paths are relative to the fixture. `diagnostics` is the exact set, in any order, and an empty array means none. `appearances` is checked when present. `resolved` lists some key paths per appearance, with colours in canonical form, shadows with a canonical colour, and derived heat ramps under `data.heat.<hue>`; every listed value must match, and keys not listed are not checked. Keel's tests load every file in the folder through its fixture loader and fail on an empty folder.
+
+| Fixture | Proves |
+|---|---|
+| `default-only.json` | Defaults, alias resolution per appearance, tints, heat ramps, contrast fallback. |
+| `one-colour.json` | A one-colour override and the aliases that follow it. |
+| `accent-and-radius.json` | A tinted alias of an overridden colour; keys left out keep the default. |
+| `dark-only-language.json` | One supported appearance, contrast members, replaced arrays, glass off. |
+| `alias-override.json` | Overriding an aliased key per appearance; re-pointing an alias; a tinted alias. |
+| `merge-rules.json` | Member-wise merging, contrast members, a plain default split by appearance, arrays replaced. |
+| `diagnostics.json` | Every per-value diagnostic, including a cycle, and that the rest of the file still applies. |
+| `format-version-unsupported.json`, `format-version-missing.json` | Whole-file refusal. |
+
+## 12. Where the default values come from
+
+- **Colour roles, data, type, space and radii** are the design canvas's tokens, light and dark, with aliases kept as aliases (`data/grid` is `edge`, and so on). The dark values are the cooler blue-grey palette.
+- **Glass** values are the values the owner decided for the menu bar panel (decision record 0001 fixes where glass appears): the panel's tint in each appearance, its dark border and top light, the switch's track, border, selected fill and selected border. The values that decision leaves to the canvas (the light panel's border and top light, the switch's top lights, both shadows, the panel's 16 point corner, the 40 point blur and 1.5 saturation) are read from the canvas's menu artboards. The panel's tint is written as `color.surface` at the decided opacities, which equals the decided colours in both appearances.
+- **Heat levels** are the canvas's violet ramp, whose alphas are 16, 36, 60, 84 and 100 percent; the derived ramp reproduces each `data/heat-n` token byte for byte.
+- **Not in the default:** Increase Contrast values (the canvas defines none, so contrast appearances read their base); border and fill roles for `ok` and `warn` (the canvas defines them for `danger` only); line heights and letter spacing (not canvas tokens).

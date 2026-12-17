@@ -1,0 +1,23 @@
+{
+  "description": "Two colours and two radii. The dark accent background is a tinted alias of the overridden accent; the radii the file leaves out stay the default's.",
+  "input": { "default": "../default.json", "override": "../examples/accent-and-radius.json" },
+  "expected": {
+    "refused": false,
+    "diagnostics": [],
+    "resolved": {
+      "light": {
+        "color.accent": "#0f766eff",
+        "color.accent-bg": "#f0fdfaff",
+        "radius.sm": 4,
+        "radius.md": 8,
+        "radius.lg": 12,
+        "radius.xl": 10
+      },
+      "dark": {
+        "color.accent": "#2dd4bfff",
+        "color.accent-bg": "#2dd4bf29",
+        "data.hue.violet": "#a78bfaff"
+      }
+    }
+  }
+}

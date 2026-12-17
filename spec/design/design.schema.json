@@ -1,0 +1,350 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Keel design configuration, format version 1",
+  "description": "One design configuration file: Keel's default or an app's override. Every key but formatVersion is optional here; the default must also be complete, which Keel's tests check (README.md, the default). Rules the schema cannot express (ascending heat levels, alias targets and their types, cycles) are in README.md.",
+  "type": "object",
+  "required": ["formatVersion"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "formatVersion": { "const": 1 },
+    "description": { "type": "string" },
+    "appearances": { "$ref": "#/$defs/appearances" },
+    "color": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "canvas": { "$ref": "#/$defs/color" },
+        "surface": { "$ref": "#/$defs/color" },
+        "inset": { "$ref": "#/$defs/color" },
+        "raised": { "$ref": "#/$defs/color" },
+        "edge": { "$ref": "#/$defs/color" },
+        "control-edge": { "$ref": "#/$defs/color" },
+        "ink": { "$ref": "#/$defs/color" },
+        "body": { "$ref": "#/$defs/color" },
+        "muted": { "$ref": "#/$defs/color" },
+        "action": { "$ref": "#/$defs/color" },
+        "action-text": { "$ref": "#/$defs/color" },
+        "accent": { "$ref": "#/$defs/color" },
+        "accent-bg": { "$ref": "#/$defs/color" },
+        "ok": { "$ref": "#/$defs/color" },
+        "ok-bg": { "$ref": "#/$defs/color" },
+        "warn": { "$ref": "#/$defs/color" },
+        "warn-bg": { "$ref": "#/$defs/color" },
+        "danger": { "$ref": "#/$defs/color" },
+        "danger-bg": { "$ref": "#/$defs/color" },
+        "danger-border": { "$ref": "#/$defs/color" },
+        "danger-fill": { "$ref": "#/$defs/color" },
+        "on-danger": { "$ref": "#/$defs/color" }
+      }
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "hue": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "violet": { "$ref": "#/$defs/color" },
+            "sky": { "$ref": "#/$defs/color" },
+            "amber": { "$ref": "#/$defs/color" },
+            "pink": { "$ref": "#/$defs/color" },
+            "teal": { "$ref": "#/$defs/color" },
+            "orange": { "$ref": "#/$defs/color" },
+            "lime": { "$ref": "#/$defs/color" },
+            "slate": { "$ref": "#/$defs/color" }
+          }
+        },
+        "hue-order": { "$ref": "#/$defs/hue-order" },
+        "heat-levels": { "$ref": "#/$defs/heat-levels" },
+        "grid": { "$ref": "#/$defs/color" },
+        "goal": { "$ref": "#/$defs/color" },
+        "missing": { "$ref": "#/$defs/color" },
+        "missing-ring": { "$ref": "#/$defs/color" },
+        "empty": { "$ref": "#/$defs/color" }
+      }
+    },
+    "type": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "family": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "text": { "$ref": "#/$defs/family" },
+            "mono": { "$ref": "#/$defs/family" }
+          }
+        },
+        "size": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "display": { "$ref": "#/$defs/dimension" },
+            "title": { "$ref": "#/$defs/dimension" },
+            "metric": { "$ref": "#/$defs/dimension" },
+            "heading": { "$ref": "#/$defs/dimension" },
+            "body": { "$ref": "#/$defs/dimension" },
+            "caption": { "$ref": "#/$defs/dimension" },
+            "section": { "$ref": "#/$defs/dimension" },
+            "mono": { "$ref": "#/$defs/dimension" }
+          }
+        },
+        "weight": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "regular": { "$ref": "#/$defs/weight" },
+            "medium": { "$ref": "#/$defs/weight" },
+            "semibold": { "$ref": "#/$defs/weight" },
+            "bold": { "$ref": "#/$defs/weight" }
+          }
+        }
+      }
+    },
+    "space": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "2": { "$ref": "#/$defs/dimension" },
+        "4": { "$ref": "#/$defs/dimension" },
+        "6": { "$ref": "#/$defs/dimension" },
+        "8": { "$ref": "#/$defs/dimension" },
+        "10": { "$ref": "#/$defs/dimension" },
+        "12": { "$ref": "#/$defs/dimension" },
+        "16": { "$ref": "#/$defs/dimension" },
+        "20": { "$ref": "#/$defs/dimension" },
+        "24": { "$ref": "#/$defs/dimension" }
+      }
+    },
+    "radius": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sm": { "$ref": "#/$defs/dimension" },
+        "md": { "$ref": "#/$defs/dimension" },
+        "lg": { "$ref": "#/$defs/dimension" },
+        "xl": { "$ref": "#/$defs/dimension" }
+      }
+    },
+    "shadow": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "floating": { "$ref": "#/$defs/shadow" },
+        "selected": { "$ref": "#/$defs/shadow" }
+      }
+    },
+    "glass": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "surfaces": { "$ref": "#/$defs/glass-surfaces" },
+        "backdrop-blur": { "$ref": "#/$defs/dimension" },
+        "backdrop-saturation": { "$ref": "#/$defs/factor" },
+        "menu-panel": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "fill": { "$ref": "#/$defs/color" },
+            "border": { "$ref": "#/$defs/color" },
+            "highlight": { "$ref": "#/$defs/color" },
+            "shadow": { "$ref": "#/$defs/shadow" },
+            "radius": { "$ref": "#/$defs/dimension" },
+            "solid": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "fill": { "$ref": "#/$defs/color" },
+                "border": { "$ref": "#/$defs/color" }
+              }
+            }
+          }
+        },
+        "menu-switch": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "track": { "$ref": "#/$defs/color" },
+            "track-border": { "$ref": "#/$defs/color" },
+            "track-highlight": { "$ref": "#/$defs/color" },
+            "selected": { "$ref": "#/$defs/color" },
+            "selected-border": { "$ref": "#/$defs/color" },
+            "selected-highlight": { "$ref": "#/$defs/color" },
+            "selected-shadow": { "$ref": "#/$defs/shadow" },
+            "solid": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "track": { "$ref": "#/$defs/color" },
+                "track-border": { "$ref": "#/$defs/color" },
+                "selected": { "$ref": "#/$defs/color" },
+                "selected-border": { "$ref": "#/$defs/color" }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "appearance-name": {
+      "description": "An appearance a value can be given for. A contrast member is read while Increase Contrast is on; when it is absent, the member of the same base appearance is read.",
+      "enum": ["light", "dark", "light-contrast", "dark-contrast"]
+    },
+    "alias": {
+      "description": "A reference to another key of the same token type, resolved in the same appearance after merging: {group.key}.",
+      "type": "string",
+      "pattern": "^\\{[a-z0-9][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+\\}$"
+    },
+    "hex": {
+      "description": "sRGB colour, #rrggbb or #rrggbbaa (alpha as a byte).",
+      "type": "string",
+      "pattern": "^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"
+    },
+    "tint": {
+      "description": "A colour, literal or alias, with its alpha multiplied by opacity.",
+      "type": "object",
+      "required": ["color", "opacity"],
+      "additionalProperties": false,
+      "properties": {
+        "color": { "oneOf": [{ "$ref": "#/$defs/hex" }, { "$ref": "#/$defs/alias" }] },
+        "opacity": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "color-plain": {
+      "oneOf": [{ "$ref": "#/$defs/hex" }, { "$ref": "#/$defs/alias" }, { "$ref": "#/$defs/tint" }]
+    },
+    "color": {
+      "oneOf": [
+        { "$ref": "#/$defs/color-plain" },
+        {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "$ref": "#/$defs/appearance-name" },
+          "additionalProperties": { "$ref": "#/$defs/color-plain" }
+        }
+      ]
+    },
+    "dimension-plain": {
+      "description": "A length in points.",
+      "oneOf": [{ "type": "number", "minimum": 0 }, { "$ref": "#/$defs/alias" }]
+    },
+    "dimension": {
+      "oneOf": [
+        { "$ref": "#/$defs/dimension-plain" },
+        {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "$ref": "#/$defs/appearance-name" },
+          "additionalProperties": { "$ref": "#/$defs/dimension-plain" }
+        }
+      ]
+    },
+    "factor-plain": {
+      "description": "A unitless multiplier.",
+      "oneOf": [{ "type": "number", "minimum": 0 }, { "$ref": "#/$defs/alias" }]
+    },
+    "factor": {
+      "oneOf": [
+        { "$ref": "#/$defs/factor-plain" },
+        {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "$ref": "#/$defs/appearance-name" },
+          "additionalProperties": { "$ref": "#/$defs/factor-plain" }
+        }
+      ]
+    },
+    "weight-plain": {
+      "description": "A font weight on the 1-1000 scale (400 regular, 700 bold).",
+      "oneOf": [{ "type": "integer", "minimum": 1, "maximum": 1000 }, { "$ref": "#/$defs/alias" }]
+    },
+    "weight": {
+      "oneOf": [
+        { "$ref": "#/$defs/weight-plain" },
+        {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "$ref": "#/$defs/appearance-name" },
+          "additionalProperties": { "$ref": "#/$defs/weight-plain" }
+        }
+      ]
+    },
+    "shadow-spec": {
+      "description": "A drop shadow in points: offset x and y, blur radius, spread, and its colour.",
+      "type": "object",
+      "required": ["x", "y", "blur", "spread", "color"],
+      "additionalProperties": false,
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "blur": { "type": "number", "minimum": 0 },
+        "spread": { "type": "number" },
+        "color": { "$ref": "#/$defs/color-plain" }
+      }
+    },
+    "shadow-plain": {
+      "oneOf": [{ "$ref": "#/$defs/shadow-spec" }, { "$ref": "#/$defs/alias" }]
+    },
+    "shadow": {
+      "oneOf": [
+        { "$ref": "#/$defs/shadow-plain" },
+        {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "$ref": "#/$defs/appearance-name" },
+          "additionalProperties": { "$ref": "#/$defs/shadow-plain" }
+        }
+      ]
+    },
+    "heat-levels-plain": {
+      "description": "Five opacities, ascending, that shade a hue for the five heat levels.",
+      "type": "array",
+      "minItems": 5,
+      "maxItems": 5,
+      "items": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }
+    },
+    "heat-levels": {
+      "oneOf": [
+        { "$ref": "#/$defs/heat-levels-plain" },
+        {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "$ref": "#/$defs/appearance-name" },
+          "additionalProperties": { "$ref": "#/$defs/heat-levels-plain" }
+        }
+      ]
+    },
+    "family": {
+      "description": "Font family names, first available wins. ui-monospace and system-ui name the platform's own faces.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "hue-name": {
+      "enum": ["violet", "sky", "amber", "pink", "teal", "orange", "lime", "slate"]
+    },
+    "hue-order": {
+      "description": "The order in which writers pick a hue for a new series.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/hue-name" }
+    },
+    "appearances": {
+      "description": "The appearances this design supports. With one, the app always draws that appearance.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "enum": ["light", "dark"] }
+    },
+    "glass-surfaces": {
+      "description": "The surfaces drawn as glass; every other surface is solid.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "enum": ["menu-panel", "menu-switch"] }
+    }
+  }
+}

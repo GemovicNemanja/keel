@@ -1,0 +1,29 @@
+# Words that only ever name a domain. `make conventions` refuses each one, and its plural, as a
+# whole word in Sources/, Tests/, tooling/, Package.swift, spec JSON and spec tables. Keel's packages are
+# generic building blocks, so a domain word in them is a product's need leaking in.
+# A reviewed exception goes in scripts/domain-words-allow.txt with its reason.
+bodyweight
+calorie
+cardio
+country
+e1rm
+epley
+exercise
+food
+glucose
+handicap
+insulin
+kcal
+lunar
+meal
+medication
+mood
+moon
+nutrient
+plant
+prayer
+protein
+recipe
+rpe
+vehicle
+workout

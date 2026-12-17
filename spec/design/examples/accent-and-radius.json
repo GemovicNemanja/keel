@@ -1,0 +1,16 @@
+{
+  "$schema": "../design.schema.json",
+  "formatVersion": 1,
+  "description": "A different accent and softer corners. The dark accent background is an alias of the accent at 16% opacity, so it follows the accent.",
+  "color": {
+    "accent": { "light": "#0f766e", "dark": "#2dd4bf" },
+    "accent-bg": {
+      "light": "#f0fdfa",
+      "dark": { "color": "{color.accent}", "opacity": 0.16 }
+    }
+  },
+  "radius": {
+    "md": 8,
+    "lg": 12
+  }
+}

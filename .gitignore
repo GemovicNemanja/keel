@@ -1,0 +1,15 @@
+# SwiftPM and Xcode output. Build output stays inside the checkout, so removing a worktree removes
+# its build.
+/.build/
+/build/
+.swiftpm/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+# Agent worktrees live here. Left untracked, one can be swept into a commit as an embedded
+# repository.
+/.claude/worktrees/
+# Each person's own Claude Code settings.
+/.claude/settings.local.json
+# Finder's folder records.
+.DS_Store

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Read(~/.claude.json)",
+      "Read(~/.claude/settings.json)",
+      "Read(~/.codex/**)",
+      "Read(~/.cursor/mcp.json)",
+      "Read(~/Library/Application Support/Claude/**)",
+      "Edit(~/.claude.json)",
+      "Edit(~/.claude/settings.json)",
+      "Edit(~/.codex/**)",
+      "Edit(~/.cursor/mcp.json)",
+      "Edit(~/Library/Application Support/Claude/**)",
+      "Bash(git commit --no-verify:*)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git push --force-with-lease:*)"
+    ]
+  }
+}

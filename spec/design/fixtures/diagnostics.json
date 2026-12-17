@@ -1,0 +1,60 @@
+{
+  "description": "Every per-value diagnostic. Each offending value is dropped or ignored and its key keeps the default's value; the rest of the file still applies (the dark edge).",
+  "input": {
+    "default": "../default.json",
+    "override": {
+      "formatVersion": 1,
+      "color": {
+        "cnavas": "#000000",
+        "surface": 12,
+        "accent": { "color": "#ff0000", "opacity": 1.5 },
+        "edge": { "dark": "#3a4252", "dusk": "#000000" },
+        "muted": "{color.nothing}",
+        "body": "{type.size.body}",
+        "ink": "{color.action}",
+        "action": "{color.ink}"
+      },
+      "data": { "heat-levels": [0.5, 0.4, 0.6, 0.8, 1] },
+      "type": { "family": { "text": { "dark": ["Inter"] } } },
+      "radius": { "md": -2 },
+      "space": "wide"
+    }
+  },
+  "expected": {
+    "refused": false,
+    "diagnostics": [
+      { "severity": "warning", "code": "unknown_key", "path": "color.cnavas" },
+      { "severity": "error", "code": "type_mismatch", "path": "color.surface" },
+      { "severity": "error", "code": "value_out_of_range", "path": "color.accent" },
+      { "severity": "warning", "code": "unknown_appearance", "path": "color.edge", "appearance": "dusk" },
+      { "severity": "error", "code": "value_out_of_range", "path": "data.heat-levels" },
+      { "severity": "error", "code": "type_mismatch", "path": "type.family.text" },
+      { "severity": "error", "code": "value_out_of_range", "path": "radius.md" },
+      { "severity": "error", "code": "type_mismatch", "path": "space" },
+      { "severity": "error", "code": "alias_unknown_target", "path": "color.muted" },
+      { "severity": "error", "code": "alias_type_mismatch", "path": "color.body" },
+      { "severity": "error", "code": "alias_cycle", "path": "color.ink" },
+      { "severity": "error", "code": "alias_cycle", "path": "color.action" }
+    ],
+    "resolved": {
+      "light": {
+        "color.canvas": "#f1f5f9ff",
+        "color.surface": "#ffffffff",
+        "color.accent": "#7c3aedff",
+        "color.edge": "#cbd5e1ff",
+        "color.muted": "#475569ff",
+        "color.body": "#334155ff",
+        "color.ink": "#0f172aff",
+        "color.action": "#1e293bff",
+        "type.family.text": ["Inter"],
+        "radius.md": 6,
+        "space.8": 8
+      },
+      "dark": {
+        "color.edge": "#3a4252ff",
+        "data.grid": "#3a4252ff",
+        "data.heat.violet": ["#a78bfa29", "#a78bfa5c", "#a78bfa99", "#a78bfad6", "#a78bfaff"]
+      }
+    }
+  }
+}

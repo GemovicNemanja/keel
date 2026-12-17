@@ -1,0 +1,11 @@
+# Dependabot keeps the pinned GitHub Actions current, once a month, against main. Swift package
+# updates stay deliberate: one pull request each, with the reason in its Why section.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: main
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: ci

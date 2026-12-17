@@ -1,0 +1,97 @@
+{
+  "$schema": "../design.schema.json",
+  "formatVersion": 1,
+  "description": "A complete alternative design language that is dark only: warm greys, an amber accent, the system face, larger radii and no glass. It sets every value but the five data roles (grid, goal, missing, missing-ring, empty), which the default already aliases to colour roles this file sets, the space scale, which it keeps, and the glass tints and backdrop, which no surface draws while glass is off. Increase Contrast gets its own hairlines, muted text and heat levels.",
+  "appearances": ["dark"],
+  "color": {
+    "canvas": { "dark": "#161412" },
+    "surface": { "dark": "#1f1c19" },
+    "inset": { "dark": "#1a1816" },
+    "raised": { "dark": "#2b2723" },
+    "edge": { "dark": "#3a352f", "dark-contrast": "#5a5249" },
+    "control-edge": { "dark": "#7a7167", "dark-contrast": "#9a9084" },
+    "ink": { "dark": "#f5f1ea" },
+    "body": { "dark": "#ddd6cb" },
+    "muted": { "dark": "#a89f92", "dark-contrast": "#c4bbae" },
+    "action": { "dark": "#f0e6d6" },
+    "action-text": { "dark": "#1f1c19" },
+    "accent": { "dark": "#f59e0b" },
+    "accent-bg": { "dark": { "color": "{color.accent}", "opacity": 0.16 } },
+    "ok": { "dark": "#4ade80" },
+    "ok-bg": { "dark": { "color": "#22c55e", "opacity": 0.16 } },
+    "warn": { "dark": "#fbbf24" },
+    "warn-bg": { "dark": { "color": "#f59e0b", "opacity": 0.16 } },
+    "danger": { "dark": "#f87171" },
+    "danger-bg": { "dark": { "color": "#ef4444", "opacity": 0.14 } },
+    "danger-border": { "dark": { "color": "#ef4444", "opacity": 0.32 } },
+    "danger-fill": { "dark": "#dc2626" },
+    "on-danger": { "dark": "#ffffff" }
+  },
+  "data": {
+    "hue": {
+      "violet": { "dark": "#c4b5fd" },
+      "sky": { "dark": "#7dd3fc" },
+      "amber": { "dark": "#fcd34d" },
+      "pink": { "dark": "#f9a8d4" },
+      "teal": { "dark": "#5eead4" },
+      "orange": { "dark": "#fdba74" },
+      "lime": { "dark": "#bef264" },
+      "slate": { "dark": "#cbd5e1" }
+    },
+    "hue-order": ["amber", "sky", "pink", "teal", "violet", "orange", "lime", "slate"],
+    "heat-levels": {
+      "dark": [0.2, 0.4, 0.6, 0.8, 1],
+      "dark-contrast": [0.35, 0.5, 0.7, 0.85, 1]
+    }
+  },
+  "type": {
+    "family": {
+      "text": ["system-ui"],
+      "mono": ["ui-monospace"]
+    },
+    "size": {
+      "display": 28,
+      "title": 20,
+      "metric": 24,
+      "heading": 14,
+      "body": 13,
+      "caption": 11,
+      "section": 11,
+      "mono": 12
+    },
+    "weight": {
+      "regular": 400,
+      "medium": 500,
+      "semibold": 600,
+      "bold": 700
+    }
+  },
+  "radius": {
+    "sm": 6,
+    "md": 8,
+    "lg": 12,
+    "xl": 16
+  },
+  "shadow": {
+    "floating": { "dark": { "x": 0, "y": 12, "blur": 32, "spread": 0, "color": { "color": "#000000", "opacity": 0.6 } } },
+    "selected": { "dark": { "x": 0, "y": 1, "blur": 2, "spread": 0, "color": { "color": "#000000", "opacity": 0.4 } } }
+  },
+  "glass": {
+    "surfaces": [],
+    "menu-panel": {
+      "radius": 12,
+      "solid": {
+        "fill": "{color.surface}",
+        "border": "{color.edge}"
+      }
+    },
+    "menu-switch": {
+      "solid": {
+        "track": "{color.inset}",
+        "track-border": "{color.edge}",
+        "selected": "{color.raised}",
+        "selected-border": "{color.control-edge}"
+      }
+    }
+  }
+}

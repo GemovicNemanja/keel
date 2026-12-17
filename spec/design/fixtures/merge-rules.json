@@ -1,0 +1,43 @@
+{
+  "description": "Merge rules: an appearance object merges member by member over the default, a contrast member applies only with Increase Contrast, a plain default value splits into appearances when one is overridden, and arrays are replaced, never merged.",
+  "input": {
+    "default": "../default.json",
+    "override": {
+      "formatVersion": 1,
+      "color": {
+        "ink": { "dark-contrast": "#ffffff" },
+        "on-danger": { "light": "#000000" }
+      },
+      "data": {
+        "heat-levels": [0.2, 0.4, 0.6, 0.8, 1],
+        "hue-order": ["teal", "sky"]
+      },
+      "type": { "family": { "text": ["Helvetica Neue"] } }
+    }
+  },
+  "expected": {
+    "refused": false,
+    "diagnostics": [],
+    "resolved": {
+      "light": {
+        "color.ink": "#0f172aff",
+        "color.on-danger": "#000000ff",
+        "data.heat.violet": ["#7c3aed33", "#7c3aed66", "#7c3aed99", "#7c3aedcc", "#7c3aedff"],
+        "data.hue-order": ["teal", "sky"],
+        "type.family.text": ["Helvetica Neue"]
+      },
+      "light-contrast": {
+        "color.ink": "#0f172aff",
+        "color.on-danger": "#000000ff"
+      },
+      "dark": {
+        "color.ink": "#eef1f8ff",
+        "color.on-danger": "#ffffffff"
+      },
+      "dark-contrast": {
+        "color.ink": "#ffffffff",
+        "color.on-danger": "#ffffffff"
+      }
+    }
+  }
+}

@@ -1,0 +1,12 @@
+---
+description: Points Cursor at Keel's rules. AGENTS.md is the one source of truth.
+alwaysApply: true
+---
+
+Keel is a set of Swift packages and repository tooling shared by Mac apps: generic building blocks with no product-specific code, a macOS 15 floor and a public API that never breaks without a breaking version (the minor while Keel is 0.x).
+
+**Read [`AGENTS.md`](mdc:AGENTS.md) before any non-trivial change.** It holds every rule; this file restates none of them.
+
+- What to build: `PLAN.md` and the contracts under `spec/`.
+- How to work a ticket: [`docs/agent-guide.md`](mdc:docs/agent-guide.md).
+- A package's own rules: the `AGENTS.md` in its folder under `Sources/`.

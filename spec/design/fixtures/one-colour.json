@@ -1,0 +1,26 @@
+{
+  "description": "One colour in one appearance: the dark edge changes, every alias of the edge follows it in dark and in dark with Increase Contrast, and light is untouched.",
+  "input": { "default": "../default.json", "override": "../examples/one-colour.json" },
+  "expected": {
+    "refused": false,
+    "diagnostics": [],
+    "resolved": {
+      "light": {
+        "color.edge": "#cbd5e1ff",
+        "data.grid": "#cbd5e1ff"
+      },
+      "dark": {
+        "color.edge": "#3a4252ff",
+        "data.grid": "#3a4252ff",
+        "data.missing-ring": "#3a4252ff",
+        "glass.menu-panel.solid.border": "#3a4252ff",
+        "glass.menu-switch.solid.selected-border": "#3a4252ff",
+        "color.canvas": "#12151bff"
+      },
+      "dark-contrast": {
+        "color.edge": "#3a4252ff",
+        "data.grid": "#3a4252ff"
+      }
+    }
+  }
+}

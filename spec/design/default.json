@@ -1,0 +1,156 @@
+{
+  "$schema": "./design.schema.json",
+  "formatVersion": 1,
+  "description": "Keel's default design configuration. Every app that imports Keel draws with these values unless its own configuration overrides them.",
+  "appearances": ["light", "dark"],
+  "color": {
+    "canvas": { "light": "#f1f5f9", "dark": "#12151b" },
+    "surface": { "light": "#ffffff", "dark": "#1a1e26" },
+    "inset": { "light": "#f8fafc", "dark": "#151820" },
+    "raised": { "light": "#e2e8f0", "dark": "#262b36" },
+    "edge": { "light": "#cbd5e1", "dark": "#313745" },
+    "control-edge": { "light": "#94a3b8", "dark": "#6b7389" },
+    "ink": { "light": "#0f172a", "dark": "#eef1f8" },
+    "body": { "light": "#334155", "dark": "#d2d7e4" },
+    "muted": { "light": "#475569", "dark": "#99a1b7" },
+    "action": { "light": "#1e293b", "dark": "#dfe3f0" },
+    "action-text": { "light": "#ffffff", "dark": "#161a22" },
+    "accent": { "light": "#7c3aed", "dark": "#a78bfa" },
+    "accent-bg": { "light": "#f5f3ff", "dark": "#8b5cf629" },
+    "ok": { "light": "#047857", "dark": "#34d399" },
+    "ok-bg": { "light": "#ecfdf5", "dark": "#10b98129" },
+    "warn": { "light": "#92400e", "dark": "#f59e42" },
+    "warn-bg": { "light": "#fffbeb", "dark": "#f59e4229" },
+    "danger": { "light": "#b91c1c", "dark": "#fb7185" },
+    "danger-bg": { "light": "#fef2f2", "dark": "#f43f5e24" },
+    "danger-border": { "light": "#fecaca", "dark": "#f43f5e52" },
+    "danger-fill": { "light": "#b91c1c", "dark": "#be123c" },
+    "on-danger": "#ffffff"
+  },
+  "data": {
+    "hue": {
+      "violet": { "light": "#7c3aed", "dark": "#a78bfa" },
+      "sky": { "light": "#0369a1", "dark": "#38bdf8" },
+      "amber": { "light": "#b45309", "dark": "#fbbf24" },
+      "pink": { "light": "#db2777", "dark": "#f472b6" },
+      "teal": { "light": "#0f766e", "dark": "#2dd4bf" },
+      "orange": { "light": "#c2410c", "dark": "#fb923c" },
+      "lime": { "light": "#4d7c0f", "dark": "#a3e635" },
+      "slate": { "light": "#64748b", "dark": "#94a3b8" }
+    },
+    "hue-order": ["violet", "sky", "amber", "pink", "teal", "orange", "lime", "slate"],
+    "heat-levels": [0.16, 0.36, 0.6, 0.84, 1],
+    "grid": "{color.edge}",
+    "goal": "{color.control-edge}",
+    "missing": "{color.inset}",
+    "missing-ring": "{color.edge}",
+    "empty": "{color.raised}"
+  },
+  "type": {
+    "family": {
+      "text": ["Inter"],
+      "mono": ["ui-monospace", "SFMono-Regular", "Menlo", "monospace"]
+    },
+    "size": {
+      "display": 26,
+      "title": 22,
+      "metric": 22,
+      "heading": 15,
+      "body": 13,
+      "caption": 12,
+      "section": 11,
+      "mono": 12
+    },
+    "weight": {
+      "regular": 400,
+      "medium": 500,
+      "semibold": 600,
+      "bold": 700
+    }
+  },
+  "space": {
+    "2": 2,
+    "4": 4,
+    "6": 6,
+    "8": 8,
+    "10": 10,
+    "12": 12,
+    "16": 16,
+    "20": 20,
+    "24": 24
+  },
+  "radius": {
+    "sm": 4,
+    "md": 6,
+    "lg": 8,
+    "xl": 10
+  },
+  "shadow": {
+    "floating": {
+      "light": { "x": 0, "y": 18, "blur": 44, "spread": 0, "color": { "color": "#0f172a", "opacity": 0.22 } },
+      "dark": { "x": 0, "y": 18, "blur": 44, "spread": 0, "color": { "color": "#040814", "opacity": 0.5 } }
+    },
+    "selected": {
+      "light": { "x": 0, "y": 1, "blur": 3, "spread": 0, "color": { "color": "#0f172a", "opacity": 0.12 } },
+      "dark": { "x": 0, "y": 1, "blur": 3, "spread": 0, "color": { "color": "#000000", "opacity": 0.3 } }
+    }
+  },
+  "glass": {
+    "surfaces": ["menu-panel", "menu-switch"],
+    "backdrop-blur": 40,
+    "backdrop-saturation": 1.5,
+    "menu-panel": {
+      "fill": {
+        "light": { "color": "{color.surface}", "opacity": 0.58 },
+        "dark": { "color": "{color.surface}", "opacity": 0.55 }
+      },
+      "border": {
+        "light": { "color": "#ffffff", "opacity": 0.7 },
+        "dark": { "color": "#ffffff", "opacity": 0.14 }
+      },
+      "highlight": {
+        "light": { "color": "#ffffff", "opacity": 0.75 },
+        "dark": { "color": "#ffffff", "opacity": 0.12 }
+      },
+      "shadow": "{shadow.floating}",
+      "radius": 16,
+      "solid": {
+        "fill": "{color.surface}",
+        "border": "{color.edge}"
+      }
+    },
+    "menu-switch": {
+      "track": {
+        "light": { "color": "#ffffff", "opacity": 0.28 },
+        "dark": { "color": "#ffffff", "opacity": 0.06 }
+      },
+      "track-border": {
+        "light": { "color": "#ffffff", "opacity": 0.55 },
+        "dark": { "color": "#ffffff", "opacity": 0.14 }
+      },
+      "track-highlight": {
+        "light": { "color": "#ffffff", "opacity": 0.6 },
+        "dark": { "color": "#ffffff", "opacity": 0.1 }
+      },
+      "selected": {
+        "light": { "color": "#ffffff", "opacity": 0.75 },
+        "dark": { "color": "#ffffff", "opacity": 0.18 }
+      },
+      "selected-border": {
+        "light": { "color": "#ffffff", "opacity": 0.9 },
+        "dark": { "color": "#ffffff", "opacity": 0.22 }
+      },
+      "selected-highlight": {
+        "light": "#ffffff",
+        "dark": { "color": "#ffffff", "opacity": 0.25 }
+      },
+      "selected-shadow": "{shadow.selected}",
+      "solid": {
+        "track": "{color.inset}",
+        "track-border": "{color.edge}",
+        "selected": "{color.surface}",
+        "selected-border": "{color.edge}"
+      }
+    }
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "description": "A complete dark-only language: one appearance, contrast values of its own, data roles that follow its colours through the default's aliases, arrays replaced whole, and no glass.",
+  "input": { "default": "../default.json", "override": "../examples/dark-only-language.json" },
+  "expected": {
+    "refused": false,
+    "diagnostics": [],
+    "appearances": ["dark"],
+    "resolved": {
+      "dark": {
+        "color.canvas": "#161412ff",
+        "color.edge": "#3a352fff",
+        "color.accent-bg": "#f59e0b29",
+        "data.grid": "#3a352fff",
+        "data.goal": "#7a7167ff",
+        "data.missing": "#1a1816ff",
+        "data.empty": "#2b2723ff",
+        "data.hue-order": ["amber", "sky", "pink", "teal", "violet", "orange", "lime", "slate"],
+        "data.heat.amber": ["#fcd34d33", "#fcd34d66", "#fcd34d99", "#fcd34dcc", "#fcd34dff"],
+        "type.family.text": ["system-ui"],
+        "type.size.title": 20,
+        "space.12": 12,
+        "radius.md": 8,
+        "glass.surfaces": [],
+        "glass.menu-panel.radius": 12,
+        "glass.menu-panel.solid.fill": "#1f1c19ff",
+        "glass.menu-switch.solid.selected": "#2b2723ff",
+        "glass.menu-switch.solid.selected-border": "#7a7167ff",
+        "glass.menu-panel.shadow": { "x": 0, "y": 12, "blur": 32, "spread": 0, "color": "#00000099" }
+      },
+      "dark-contrast": {
+        "color.canvas": "#161412ff",
+        "color.edge": "#5a5249ff",
+        "color.muted": "#c4bbaeff",
+        "data.grid": "#5a5249ff",
+        "data.goal": "#9a9084ff",
+        "glass.menu-switch.solid.selected-border": "#9a9084ff",
+        "data.heat.amber": ["#fcd34d59", "#fcd34d80", "#fcd34db3", "#fcd34dd9", "#fcd34dff"]
+      },
+      "light": {
+        "color.canvas": "#f1f5f9ff"
+      }
+    }
+  }
+}

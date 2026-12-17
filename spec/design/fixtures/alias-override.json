@@ -1,0 +1,43 @@
+{
+  "description": "Overriding an aliased key: a literal stops the alias in the appearances it names and keeps it in the others; a new alias re-points the key; an aliased tint follows its new target.",
+  "input": {
+    "default": "../default.json",
+    "override": {
+      "formatVersion": 1,
+      "color": { "edge": "#334155" },
+      "data": {
+        "grid": { "dark": "#222222" },
+        "goal": "{color.muted}"
+      },
+      "glass": {
+        "menu-panel": { "fill": { "dark": { "color": "{color.canvas}", "opacity": 0.5 } } }
+      }
+    }
+  },
+  "expected": {
+    "refused": false,
+    "diagnostics": [],
+    "resolved": {
+      "light": {
+        "color.edge": "#334155ff",
+        "data.grid": "#334155ff",
+        "data.missing-ring": "#334155ff",
+        "data.goal": "#475569ff",
+        "glass.menu-panel.fill": "#ffffff94"
+      },
+      "dark": {
+        "color.edge": "#334155ff",
+        "data.grid": "#222222ff",
+        "data.missing-ring": "#334155ff",
+        "data.goal": "#99a1b7ff",
+        "glass.menu-panel.fill": "#12151b80"
+      },
+      "dark-contrast": {
+        "data.grid": "#222222ff"
+      },
+      "light-contrast": {
+        "data.grid": "#334155ff"
+      }
+    }
+  }
+}

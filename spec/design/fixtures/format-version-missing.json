@@ -1,0 +1,16 @@
+{
+  "description": "A file without formatVersion is refused whole.",
+  "input": {
+    "default": "../default.json",
+    "override": { "color": { "canvas": "#000000" } }
+  },
+  "expected": {
+    "refused": true,
+    "diagnostics": [
+      { "severity": "error", "code": "format_version_missing", "path": "formatVersion" }
+    ],
+    "resolved": {
+      "light": { "color.canvas": "#f1f5f9ff" }
+    }
+  }
+}

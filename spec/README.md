@@ -1,0 +1,19 @@
+# Specifications
+
+`spec/` is the single home of Keel's contracts: schemas, data files, conformance corpora and decision records. Packages implement them; apps run the corpora in their own tests, in any language.
+
+| Area | What it holds |
+|---|---|
+| [`design/`](design/README.md) | The design configuration: its format, schema, default file, examples and layering corpus. |
+| [`decisions/`](decisions/README.md) | Decision records, immutable once merged. |
+
+`PLAN.md` section 2.2 lists the areas the plan adds; each arrives with its ticket and its own `README.md`.
+
+## Rules for every area
+
+- **Contracts before code.** An area's contract and its cases merge before the code that passes them.
+- **Schemas first.** Every data file has a published JSON Schema (2020-12) and carries its own format version.
+- **Cases are the contract.** A corpus or fixture case's expected outcome is what every consumer's tests check. A consumer that fails a case has a bug; it never edits the case. Changing an expected outcome is a breaking change (`AGENTS.md` non-negotiable 1).
+- **Every fixture file is named** in its area's `README.md`, so a contract change shows what it moves; `make conventions` checks it.
+- **Versioning.** A change that makes a valid data file invalid, or changes what it means, raises that file's format version and comes with a case proving a file of the old version still reads.
+- **Neutral names.** No product's name appears in a schema, a data file, a case or a table here (`AGENTS.md` non-negotiable 2).

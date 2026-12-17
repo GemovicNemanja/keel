@@ -1,0 +1,48 @@
+.DEFAULT_GOAL := help
+.PHONY: help setup conventions test-scripts check fmt fmt-check lint test build
+
+help: ## Show the available targets
+	@awk 'BEGIN {FS = ":.*?## "; printf "Usage: make <target>\n\nTargets:\n"} \
+	/^[a-zA-Z_-]+:.*?## / {printf "  %-13s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+
+# The Swift steps run only once Package.swift exists. Until then each says so and passes, so the
+# repository checks run on their own.
+HAS_PACKAGE = test -f Package.swift
+NO_PACKAGE = echo "$@: skipped, the repository has no Package.swift"
+SWIFT_DIRS = $(wildcard Sources Tests)
+
+setup: ## Install the repository's git hooks (once per clone)
+	git config core.hooksPath .githooks
+	@echo "git hooks installed from .githooks"
+
+conventions: ## Check rule files, caps, emoji, plan identifiers, product names, links and the macOS floor
+	scripts/conventions.sh
+
+# The convention checks are tested against a throwaway git repository: each check gets a planted
+# violation and must refuse it.
+test-scripts: ## Test the convention checks
+	scripts/conventions-test.sh
+
+check: conventions fmt-check lint test ## Run every check that Linux CI runs, cheapest first
+
+fmt: ## Format the Swift sources in place
+	@if $(HAS_PACKAGE); then swift format format --in-place --recursive $(SWIFT_DIRS) Package.swift; \
+	else $(NO_PACKAGE); fi
+
+fmt-check: ## Check the Swift formatting and the swift-format rules without changing files
+	@if $(HAS_PACKAGE); then swift format lint --strict --recursive $(SWIFT_DIRS) Package.swift; \
+	else $(NO_PACKAGE); fi
+
+# Warnings are errors everywhere (AGENTS.md §5).
+lint: ## Build every target with warnings as errors
+	@if $(HAS_PACKAGE); then swift build --build-tests -Xswiftc -warnings-as-errors; else $(NO_PACKAGE); fi
+
+# --force-resolved-versions turns a stale Package.resolved into an error instead of a silent rewrite.
+# Parallel agents share one Mac (AGENTS.md §11), so each test run caps its workers.
+TEST_WORKERS ?= 4
+test: test-scripts ## Run the tests (TEST_WORKERS=<n> sets the parallel workers)
+	@if $(HAS_PACKAGE); then swift test --parallel --num-workers $(TEST_WORKERS) --force-resolved-versions; \
+	else $(NO_PACKAGE); fi
+
+build: ## Build the packages
+	@if $(HAS_PACKAGE); then swift build --force-resolved-versions; else $(NO_PACKAGE); fi

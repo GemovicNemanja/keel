@@ -1,0 +1,4 @@
+# Facts with one home. Each line is a Perl pattern, a tab, and the one file allowed to state it.
+# `make conventions` refuses a match anywhere else. A fact found twice in review
+# becomes a line here (AGENTS.md §8).
+(?i)\bat most (?:two|three|four|five|six|seven|eight|nine|ten|[0-9]+) agents	AGENTS.md

@@ -1,0 +1,8 @@
+{
+  "$schema": "../design.schema.json",
+  "formatVersion": 1,
+  "description": "The smallest override: one colour in one appearance. Dark hairlines are lighter; light is untouched, and every key that aliases the edge (data grid, missing ring, the solid menu border) follows it.",
+  "color": {
+    "edge": { "dark": "#3a4252" }
+  }
+}

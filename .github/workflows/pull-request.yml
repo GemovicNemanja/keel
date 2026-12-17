@@ -1,0 +1,59 @@
+name: pull request
+
+# Checks the pull request's own metadata: its title, branch name, commit subjects and template
+# sections. It lives apart from ci.yml so that editing a title or description re-runs only this
+# check, never the builds.
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pull-request-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  metadata:
+    name: metadata
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          # The commit subject check walks the history between the base and the head.
+          fetch-depth: 0
+
+      # The product-name list is private (AGENTS.md non-negotiable 2). The secret KEEL_PRODUCT_NAMES
+      # holds one name per line; this step writes it to a file only this runner can read and never
+      # prints it. A pull request from a fork gets no secrets, so there the check is skipped and the
+      # job summary says so; every other run fails without the secret. Dependabot's pull requests
+      # read Dependabot secrets, so the same secret is set there too.
+      - name: Product-name list
+        env:
+          KEEL_PRODUCT_NAMES: ${{ secrets.KEEL_PRODUCT_NAMES }}
+          FROM_FORK: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
+        run: |
+          if [ -n "$KEEL_PRODUCT_NAMES" ]; then
+            list="$RUNNER_TEMP/keel-product-names"
+            (umask 077 && printf '%s\n' "$KEEL_PRODUCT_NAMES" > "$list")
+            echo "KEEL_PRODUCT_NAMES_FILE=$list" >> "$GITHUB_ENV"
+          elif [ "$FROM_FORK" = true ]; then
+            echo "The product-name check was skipped: the private list is unavailable to a pull request from a fork. The maintainer's CI run covers it." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::error::The KEEL_PRODUCT_NAMES secret is not set for this repository's own run (Actions secrets, and Dependabot secrets for Dependabot's pull requests)."
+            exit 1
+          fi
+
+      - name: Pull request conventions
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: scripts/conventions.sh pr

@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Rejects a commit message whose subject breaks the Conventional Commits rules in AGENTS.md §9, or
+# whose text holds a Keel ticket ID (§5) or names a consuming product or a consumer's ticket, spike or
+# decision (non-negotiable 2).
+# Merge commits keep git's own subject.
+set -euo pipefail
+
+exec "$(git rev-parse --show-toplevel)/scripts/conventions.sh" message "$1"
