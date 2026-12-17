@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Keel diagnostic, with the registry of diagnostic codes in $defs/registry",
+  "description": "One diagnostic: a problem found in a file, where it is and how to fix it. $defs/registry is the shape of a consumer's registry of the codes it reports. Rules a schema cannot express (span order, how lines and columns are counted, edits that do not overlap, codes the registry holds) are in README.md, Diagnostics.",
+  "type": "object",
+  "required": ["code", "severity"],
+  "additionalProperties": false,
+  "properties": {
+    "code": { "$ref": "#/$defs/code" },
+    "severity": { "$ref": "#/$defs/severity" },
+    "message": { "description": "The sentence for a person, from the registry.", "type": "string", "minLength": 1 },
+    "file": {
+      "description": "The file, relative to the root the consumer names, with / between folders.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[^/\\\\][^\\\\]*$"
+    },
+    "span": { "$ref": "#/$defs/span" },
+    "pointer": {
+      "description": "A JSON pointer to the value in the file's structured data.",
+      "type": "string",
+      "pattern": "^(/([^~/]|~[01])*)*$"
+    },
+    "line": { "description": "The 1-based line.", "type": "integer", "minimum": 1 },
+    "column": { "description": "The 1-based column on that line.", "type": "integer", "minimum": 1 },
+    "fix": {
+      "description": "Edits that fix the problem when applied together.",
+      "type": "object",
+      "required": ["safety", "edits"],
+      "additionalProperties": false,
+      "properties": {
+        "safety": {
+          "description": "safe: applied without asking; offered: applied only when asked.",
+          "enum": ["safe", "offered"]
+        },
+        "edits": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["span", "text"],
+            "additionalProperties": false,
+            "properties": {
+              "span": { "$ref": "#/$defs/span" },
+              "text": { "description": "The text that replaces the span's bytes.", "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  },
+  "dependentRequired": { "column": ["line"] },
+  "$defs": {
+    "code": { "type": "string", "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$", "maxLength": 64 },
+    "severity": {
+      "description": "error: the affected unit is left out; warning: it is kept and flagged; info: it is kept and shown only when asked.",
+      "enum": ["error", "warning", "info"]
+    },
+    "span": {
+      "description": "Half-open byte offsets into the file's original bytes.",
+      "type": "object",
+      "required": ["start", "end"],
+      "additionalProperties": false,
+      "properties": {
+        "start": { "type": "integer", "minimum": 0 },
+        "end": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "registry": {
+      "description": "A consumer's registry of diagnostic codes: every code it reports, once.",
+      "type": "object",
+      "required": ["formatVersion", "description", "codes"],
+      "additionalProperties": false,
+      "properties": {
+        "$schema": { "type": "string" },
+        "formatVersion": { "const": 1 },
+        "description": { "type": "string", "minLength": 1 },
+        "codes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["code", "severity", "meaning", "message"],
+            "additionalProperties": false,
+            "properties": {
+              "code": { "$ref": "#/$defs/code" },
+              "severity": { "$ref": "#/$defs/severity" },
+              "stage": {
+                "description": "The processing stage that reports it, named by the consumer.",
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$"
+              },
+              "meaning": { "description": "When the code is reported, for whoever implements it.", "type": "string", "minLength": 1 },
+              "message": { "description": "The sentence a diagnostic with this code carries.", "type": "string", "minLength": 1 },
+              "hint": { "description": "What fixes the problem, for a person or an agent.", "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    }
+  }
+}

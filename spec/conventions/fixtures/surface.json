@@ -1,0 +1,224 @@
+{
+  "$schema": "../fixtures.schema.json",
+  "formatVersion": 1,
+  "description": "Tool surfaces: each tool's members, its annotations and the withheld operations.",
+  "schema": "../surface.schema.json",
+  "cases": [
+    {
+      "name": "one-read-only-tool",
+      "covers": "a surface with one tool",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "The tools of a small server.",
+          "tools": [
+            {
+              "name": "item_list",
+              "operation": "item.list",
+              "title": "List items",
+              "description": "Lists the items the caller can see, newest first.",
+              "input": "schemas/item-list.input.json",
+              "output": "schemas/item-list.output.json",
+              "annotations": { "readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false },
+              "access": "read"
+            }
+          ]
+        }
+      },
+      "expected": { "valid": true }
+    },
+    {
+      "name": "tools-and-withheld-operations",
+      "covers": "a writing tool, a schema reference with a fragment, and an operation kept off the surface",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "The tools of a server that writes.",
+          "tools": [
+            {
+              "name": "item_update",
+              "operation": "item.update",
+              "title": "Update an item",
+              "description": "Changes an item's fields; repeating the call with the same expected revision changes nothing more.",
+              "input": "operations.schema.json#/$defs/item_update/input",
+              "output": "operations.schema.json#/$defs/item_update/output",
+              "annotations": { "readOnlyHint": false, "destructiveHint": true, "idempotentHint": true, "openWorldHint": false },
+              "access": "write"
+            }
+          ],
+          "withheld": [{ "operation": "access.grant", "reason": "Only the person grants access, in the app." }]
+        }
+      },
+      "expected": { "valid": true }
+    },
+    {
+      "name": "no-tools",
+      "covers": "a surface offers at least one tool",
+      "input": { "json": { "formatVersion": 1, "description": "Empty.", "tools": [] } },
+      "expected": { "valid": false, "pointer": "/tools" }
+    },
+    {
+      "name": "tool-name-with-a-hyphen",
+      "covers": "a tool name is lowercase words joined by underscores",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "A hyphenated tool name.",
+          "tools": [
+            {
+              "name": "item-list",
+              "operation": "item.list",
+              "title": "List items",
+              "description": "Lists items.",
+              "input": "in.json",
+              "output": "out.json",
+              "annotations": { "readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false },
+              "access": "read"
+            }
+          ]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/tools/0/name" }
+    },
+    {
+      "name": "annotation-left-out",
+      "covers": "every annotation is set",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "No open-world hint.",
+          "tools": [
+            {
+              "name": "item_list",
+              "operation": "item.list",
+              "title": "List items",
+              "description": "Lists items.",
+              "input": "in.json",
+              "output": "out.json",
+              "annotations": { "readOnlyHint": true, "destructiveHint": false, "idempotentHint": true },
+              "access": "read"
+            }
+          ]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/tools/0/annotations" }
+    },
+    {
+      "name": "read-only-and-destructive",
+      "covers": "a read-only tool is not destructive",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "Contradictory hints.",
+          "tools": [
+            {
+              "name": "item_list",
+              "operation": "item.list",
+              "title": "List items",
+              "description": "Lists items.",
+              "input": "in.json",
+              "output": "out.json",
+              "annotations": { "readOnlyHint": true, "destructiveHint": true, "idempotentHint": true, "openWorldHint": false },
+              "access": "read"
+            }
+          ]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/tools/0/annotations/destructiveHint" }
+    },
+    {
+      "name": "title-too-long",
+      "covers": "a title is at most 60 characters",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "A long title.",
+          "tools": [
+            {
+              "name": "item_list",
+              "operation": "item.list",
+              "title": "List every item the caller can see, newest first, with its fields",
+              "description": "Lists items.",
+              "input": "in.json",
+              "output": "out.json",
+              "annotations": { "readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false },
+              "access": "read"
+            }
+          ]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/tools/0/title" }
+    },
+    {
+      "name": "input-by-url",
+      "covers": "a schema is referred to by its path, never fetched",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "A schema named by URL.",
+          "tools": [
+            {
+              "name": "item_list",
+              "operation": "item.list",
+              "title": "List items",
+              "description": "Lists items.",
+              "input": "https://example.com/in.json",
+              "output": "out.json",
+              "annotations": { "readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false },
+              "access": "read"
+            }
+          ]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/tools/0/input" }
+    },
+    {
+      "name": "withheld-without-a-reason",
+      "covers": "a withheld operation says why",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "A withheld operation with no reason.",
+          "tools": [
+            {
+              "name": "item_list",
+              "operation": "item.list",
+              "title": "List items",
+              "description": "Lists items.",
+              "input": "in.json",
+              "output": "out.json",
+              "annotations": { "readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false },
+              "access": "read"
+            }
+          ],
+          "withheld": [{ "operation": "access.grant" }]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/withheld/0" }
+    },
+    {
+      "name": "unknown-tool-member",
+      "covers": "a tool has only the members the schema names",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "A tool with an extra member.",
+          "tools": [
+            {
+              "name": "item_list",
+              "operation": "item.list",
+              "title": "List items",
+              "description": "Lists items.",
+              "input": "in.json",
+              "output": "out.json",
+              "annotations": { "readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false },
+              "access": "read",
+              "hidden": true
+            }
+          ]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/tools/0/hidden" }
+    }
+  ]
+}

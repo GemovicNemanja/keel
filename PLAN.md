@@ -93,7 +93,7 @@ Origins follow the reuse study behind Keel, kept with the first consumer's plann
 | Path | What it holds | Lands with |
 |---|---|---|
 | `spec/README.md` | Areas, the fixture-manifest convention, schemas first, versioning of data files | K0 |
-| `spec/conventions/` | `fixtures.schema.json`, `diagnostic.schema.json` (severity with `info`, span, pointer, line and column, fix), `settings-catalogue.schema.json`, `surface.schema.json`, `error-registry.schema.json`, `crash-points.md` | K3 |
+| `spec/conventions/` | `fixtures.schema.json`, `diagnostic.schema.json` (severity with `info`, span, pointer, line and column, fix; the code registry in its `$defs`), `settings-catalogue.schema.json`, `surface.schema.json`, `error-registry.schema.json`, `crash-points.schema.json`; valid and invalid samples of each in `fixtures/` | K3 |
 | `spec/yaml/` | The rule table, one profile per consumer named by what it allows, the valid and invalid corpus | K5 |
 | `spec/jsonschema/` | Validator cases: schema, instance, expected failure pointer | K11 |
 | `spec/jsonrpc/` | MCP conformance transcripts for both eras: faults, negotiation, paging, validation, mirroring | K12, K13 |

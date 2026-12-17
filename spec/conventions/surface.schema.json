@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Keel tool surface, format version 1",
+  "description": "A consumer's MCP tool surface: every tool it offers, with the operation it calls, its input and output schemas, its annotations and the least access it needs, and every operation it keeps off the surface, with the reason. Rules a schema cannot express (unique names, schema references that resolve, every operation listed once) are in README.md, Tool surface.",
+  "type": "object",
+  "required": ["formatVersion", "description", "tools"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "formatVersion": { "const": 1 },
+    "description": { "type": "string", "minLength": 1 },
+    "tools": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/tool" } },
+    "withheld": {
+      "description": "Operations deliberately offered as no tool.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["operation", "reason"],
+        "additionalProperties": false,
+        "properties": {
+          "operation": { "$ref": "#/$defs/operation" },
+          "reason": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "operation": {
+      "description": "The consumer's name for an operation: dot-separated lowercase words with underscores.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*$",
+      "maxLength": 128
+    },
+    "schema-reference": {
+      "description": "A schema file, by its path relative to the surface file, optionally with a JSON pointer fragment.",
+      "type": "string",
+      "pattern": "^[^#:]+\\.json(#(/([^~/]|~[01])*)*)?$"
+    },
+    "tool": {
+      "type": "object",
+      "required": ["name", "operation", "title", "description", "input", "output", "annotations", "access"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "description": "The tool's name on the wire: lowercase words joined by underscores, within the names MCP allows.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$",
+          "maxLength": 64
+        },
+        "operation": { "$ref": "#/$defs/operation" },
+        "title": { "description": "The tool's title for people.", "type": "string", "minLength": 1, "maxLength": 60 },
+        "description": { "description": "The tool's description for the model.", "type": "string", "minLength": 1, "maxLength": 400 },
+        "input": { "description": "The schema of the tool's arguments.", "$ref": "#/$defs/schema-reference" },
+        "output": { "description": "The schema of the tool's result.", "$ref": "#/$defs/schema-reference" },
+        "annotations": {
+          "description": "MCP's tool annotations, every one set, since the protocol's defaults are the cautious ones.",
+          "type": "object",
+          "required": ["readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint"],
+          "additionalProperties": false,
+          "properties": {
+            "readOnlyHint": { "type": "boolean" },
+            "destructiveHint": { "type": "boolean" },
+            "idempotentHint": { "type": "boolean" },
+            "openWorldHint": { "type": "boolean" }
+          },
+          "if": { "properties": { "readOnlyHint": { "const": true } } },
+          "then": { "properties": { "destructiveHint": { "const": false } } }
+        },
+        "access": {
+          "description": "The least access level that may call the tool, named by the consumer.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        }
+      }
+    }
+  }
+}

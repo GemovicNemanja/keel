@@ -1,0 +1,138 @@
+{
+  "$schema": "../fixtures.schema.json",
+  "formatVersion": 1,
+  "description": "Registries of diagnostic codes: the members of each code.",
+  "schema": "../diagnostic.schema.json#/$defs/registry",
+  "cases": [
+    {
+      "name": "one-code",
+      "covers": "a registry with one code and its required members",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "The diagnostics of a file format.",
+          "codes": [
+            {
+              "code": "file_too_large",
+              "severity": "error",
+              "meaning": "The file is larger than the format's size limit.",
+              "message": "This file is too large to read."
+            }
+          ]
+        }
+      },
+      "expected": { "valid": true }
+    },
+    {
+      "name": "codes-with-stage-and-hint",
+      "covers": "the optional stage and hint",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "The diagnostics of a file format.",
+          "codes": [
+            {
+              "code": "key_renamed",
+              "severity": "info",
+              "stage": "schema_bind",
+              "meaning": "A key is spelled the way an earlier version spelled it.",
+              "message": "This key has a new name.",
+              "hint": "Apply the fix to write the new name."
+            },
+            {
+              "code": "value_out_of_range",
+              "severity": "error",
+              "stage": "schema_bind",
+              "meaning": "A number is outside the bounds its field declares.",
+              "message": "This value is outside the allowed range.",
+              "hint": "Write a value within the bounds the field declares."
+            }
+          ]
+        }
+      },
+      "expected": { "valid": true }
+    },
+    {
+      "name": "no-codes",
+      "covers": "a registry holds at least one code",
+      "input": { "json": { "formatVersion": 1, "description": "Empty.", "codes": [] } },
+      "expected": { "valid": false, "pointer": "/codes" }
+    },
+    {
+      "name": "code-without-a-message",
+      "covers": "every code carries its sentence",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "A code without a message.",
+          "codes": [{ "code": "file_too_large", "severity": "error", "meaning": "Too large." }]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/codes/0" }
+    },
+    {
+      "name": "severity-unknown",
+      "covers": "a code's severity is error, warning or info",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "An unknown severity.",
+          "codes": [{ "code": "file_too_large", "severity": "fatal", "meaning": "Too large.", "message": "This file is too large to read." }]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/codes/0/severity" }
+    },
+    {
+      "name": "format-version-two",
+      "covers": "the registry's format version is 1",
+      "input": {
+        "json": {
+          "formatVersion": 2,
+          "description": "A later version.",
+          "codes": [{ "code": "file_too_large", "severity": "error", "meaning": "Too large.", "message": "This file is too large to read." }]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/formatVersion" }
+    },
+    {
+      "name": "stage-with-a-space",
+      "covers": "a stage is lowercase words joined by underscores",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "A stage with a space.",
+          "codes": [
+            {
+              "code": "file_too_large",
+              "severity": "error",
+              "stage": "read bytes",
+              "meaning": "Too large.",
+              "message": "This file is too large to read."
+            }
+          ]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/codes/0/stage" }
+    },
+    {
+      "name": "unknown-member",
+      "covers": "a code has only the members the schema names",
+      "input": {
+        "json": {
+          "formatVersion": 1,
+          "description": "A code with an extra member.",
+          "codes": [
+            {
+              "code": "file_too_large",
+              "severity": "error",
+              "meaning": "Too large.",
+              "message": "This file is too large to read.",
+              "fixable": false
+            }
+          ]
+        }
+      },
+      "expected": { "valid": false, "pointer": "/codes/0/fixable" }
+    }
+  ]
+}

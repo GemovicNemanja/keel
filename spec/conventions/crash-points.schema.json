@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Keel crash points, format version 1",
+  "description": "A consumer's crash points: every point at which its process may be killed without warning, named by the operation it sits in and the step it follows, with what a restart finds, what recovery settles and what holds afterwards. Rules a schema cannot express (unique points, each point's name starting with its operation, how the test uses them) are in README.md, Crash points.",
+  "type": "object",
+  "required": ["formatVersion", "description", "points"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "formatVersion": { "const": 1 },
+    "description": { "type": "string", "minLength": 1 },
+    "points": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["point", "operation", "after", "finds", "settles", "holds"],
+        "additionalProperties": false,
+        "properties": {
+          "point": {
+            "description": "<operation>.<step>, lowercase words with underscores.",
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*$"
+          },
+          "operation": { "description": "The operation the point sits in.", "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+          "after": { "description": "The step the point follows.", "type": "string", "minLength": 1 },
+          "finds": { "description": "What a restart finds in the persistent state.", "type": "string", "minLength": 1 },
+          "settles": { "description": "What recovery changes, or that it changes nothing.", "type": "string", "minLength": 1 },
+          "holds": { "description": "The invariant that is true once recovery ends.", "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  }
+}

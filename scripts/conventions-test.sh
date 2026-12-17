@@ -185,6 +185,27 @@ plant "index row without decision" "which has no file" \
   sh -c 'mkdir -p spec/decisions && printf "# Decisions\n\n| [9999](9999-gone.md) | Gone |\n" > spec/decisions/README.md'
 plant "fixture manifest not listed" "is not listed in spec/sample/README.md" \
   sh -c 'mkdir -p spec/sample/fixtures && echo "# Sample" > spec/sample/README.md && echo "{}" > spec/sample/fixtures/cases.json'
+# plant_sample <cases>: an area with an integer schema and a schema-sample manifest holding <cases>.
+plant_sample() {
+  mkdir -p spec/sample/fixtures
+  printf '# Sample\n\ncases.json\n' > spec/sample/README.md
+  printf '{"$schema": "https://json-schema.org/draft/2020-12/schema", "type": "integer"}\n' > spec/sample/thing.schema.json
+  printf '{"formatVersion": 1, "description": "Samples.", "schema": "../thing.schema.json", "cases": [%s]}\n' "$1" \
+    > spec/sample/fixtures/cases.json
+}
+SAMPLE_VALID='{"name": "one", "covers": "a", "input": {"json": 1}, "expected": {"valid": true}}'
+SAMPLE_INVALID='{"name": "two", "covers": "a", "input": {"json": "x"}, "expected": {"valid": false, "pointer": ""}}'
+plant "schema sample with the wrong outcome" 'case "one" should be valid' \
+  plant_sample '{"name": "one", "covers": "a", "input": {"json": "x"}, "expected": {"valid": true}}, '"$SAMPLE_INVALID"
+plant "schema without an invalid sample" "spec/sample/thing.schema.json: has no invalid sample" \
+  plant_sample "$SAMPLE_VALID"
+plant "schema-sample manifest the manifest schema refuses" "lacks the required member" \
+  plant_sample '{"name": "one", "covers": "a", "input": {"json": 1}}, '"$SAMPLE_INVALID"
+plant "conventions schema without samples" "spec/conventions/extra.schema.json: has no schema samples" \
+  sh -c 'printf "{\"\$schema\": \"https://json-schema.org/draft/2020-12/schema\"}\n" > spec/conventions/extra.schema.json'
+plant_sample "$SAMPLE_VALID, $SAMPLE_INVALID"
+expect_pass "a schema-sample manifest with both outcomes" -- conventions
+reset_tree
 plant "product name in Swift" "a product name" \
   sh -c "printf 'let ${PRODUCT_IDENT} = 1\n' > Sources/$PKG/Paths.swift"
 plant "product name in a test" "a product name" \
