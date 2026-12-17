@@ -1,0 +1,35 @@
+# The first consumer app's domain words, vendored: its own list's words, copied unchanged and in its
+# order. When that list changes, a Keel pull request copies the change here; Keel adds no word of
+# its own. Each consumer that keeps a list has one file in this folder, named by its role, never by
+# the product.
+#
+# `make conventions` refuses every word of every list here, and its plural, as a whole word in code
+# and contracts (scripts/conventions.sh holds the scope). Keel's packages are generic building
+# blocks, so a domain word in them is a product's need leaking in. One lowercase word of letters and
+# digits per line, '#' starting a comment. A reviewed exception goes in
+# scripts/domain-words-allow.txt with its reason.
+bodyweight
+calorie
+cardio
+country
+e1rm
+epley
+exercise
+food
+glucose
+handicap
+insulin
+kcal
+lunar
+meal
+medication
+mood
+moon
+nutrient
+plant
+prayer
+protein
+recipe
+rpe
+vehicle
+workout

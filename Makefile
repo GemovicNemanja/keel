@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup conventions test-scripts check fmt fmt-check lint test build
+.PHONY: help setup conventions test-scripts check fmt fmt-check lint test api-break build size
 
 help: ## Show the available targets
 	@awk 'BEGIN {FS = ":.*?## "; printf "Usage: make <target>\n\nTargets:\n"} \
@@ -15,7 +15,7 @@ setup: ## Install the repository's git hooks (once per clone)
 	git config core.hooksPath .githooks
 	@echo "git hooks installed from .githooks"
 
-conventions: ## Check rule files, caps, emoji, plan identifiers, product names, links, schema samples and the macOS floor
+conventions: ## Check rule files, caps, identifiers, product and domain words, budgets, links, schema samples, the floor
 	scripts/conventions.sh
 
 # The convention checks are tested against a throwaway git repository: each check gets a planted
@@ -24,7 +24,7 @@ test-scripts: ## Test the convention checks and the schema checker
 	scripts/conventions-test.sh
 	scripts/schema-check-test.sh
 
-check: conventions fmt-check lint test ## Run every check that Linux CI runs, cheapest first
+check: conventions fmt-check lint test api-break ## Run every check that Linux CI runs, cheapest first
 
 fmt: ## Format the Swift sources in place
 	@if $(HAS_PACKAGE); then swift format format --in-place --recursive $(SWIFT_DIRS) Package.swift; \
@@ -45,5 +45,12 @@ test: test-scripts ## Run the tests (TEST_WORKERS=<n> sets the parallel workers)
 	@if $(HAS_PACKAGE); then swift test --parallel --num-workers $(TEST_WORKERS) --force-resolved-versions; \
 	else $(NO_PACKAGE); fi
 
+# SwiftPM's diagnosis against the last release tag; a break passes only when CHANGELOG.md announces it.
+api-break: ## Refuse a public API break since the last release tag that CHANGELOG.md doesn't announce
+	@scripts/api-break.sh
+
 build: ## Build the packages
 	@if $(HAS_PACKAGE); then swift build --force-resolved-versions; else $(NO_PACKAGE); fi
+
+size: ## Measure each product against scripts/budgets.tsv (DIFF=<ref> adds the growth)
+	@scripts/size.sh $(DIFF)
