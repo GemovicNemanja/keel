@@ -1,0 +1,21 @@
+// swift-tools-version: 6.0
+import PackageDescription
+
+// One library product per target, macOS 15 the floor, Swift 6 language mode. Every target keeps its
+// rule files out of the build. A product that uses an Apple framework joins only behind
+// canImport(Darwin), so the package resolves and builds on Linux.
+
+let rules = ["AGENTS.md", "CLAUDE.md"]
+
+let package = Package(
+  name: "keel",
+  platforms: [.macOS(.v15)],
+  products: [
+    .library(name: "KeelFixtures", targets: ["KeelFixtures"])
+  ],
+  targets: [
+    .target(name: "KeelFixtures", exclude: rules),
+    .testTarget(name: "KeelFixturesTests", dependencies: ["KeelFixtures"]),
+  ],
+  swiftLanguageModes: [.v6]
+)

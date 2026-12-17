@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Refuses a commit on the protected or the integration branch (the product file's
+# repository.branches), then runs `make check`. Never bypass it with --no-verify.
+set -euo pipefail
+
+KEEL="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+ROOT="$(git rev-parse --show-toplevel)"
+
+# The first commit of a repository is the one change that cannot come through a pull request, so a
+# branch is refused only once the repository has a commit.
+branch="$(git symbolic-ref --short -q HEAD || true)"
+if git rev-parse --verify --quiet HEAD >/dev/null; then
+  for refused in "$(KEEL_ROOT="$ROOT" "$KEEL/product.sh" get repository.branches.protected)" \
+    "$(KEEL_ROOT="$ROOT" "$KEEL/product.sh" get repository.branches.integration)"; do
+    if [ -n "$refused" ] && [ "$branch" = "$refused" ]; then
+      echo "pre-commit: never commit to $refused; create a topic branch <type>/<short-title>" >&2
+      exit 1
+    fi
+  done
+fi
+
+exec make --no-print-directory -C "$ROOT" check
