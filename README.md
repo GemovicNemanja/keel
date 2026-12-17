@@ -10,8 +10,8 @@ Packages support macOS 15 and later. A piece that needs a newer macOS (the glass
 design system) says so and falls back to a macOS 15 path. Packages marked Linux also build and
 test on Linux.
 
-This repository holds the plan and the setup for building Keel, and no package code.
-[`PLAN.md`](PLAN.md) is the authority on what is built, in which order.
+This repository holds the packages built so far, the contracts they implement and the setup for
+building the rest. [`PLAN.md`](PLAN.md) is the authority on what is built, in which order.
 
 ## Packages, as planned
 
@@ -53,7 +53,7 @@ language can run, and `tooling/` the repository, release and update scripts apps
    format: every value the file sets takes effect, and every value it leaves out comes from
    Keel's default. The format and its schema live in `spec/design/`.
 4. Run the conformance suites from `spec/` in the app's own tests where it implements a contract
-   itself.
+   itself: `KeelFixtures` reads them from the pinned Keel checkout (`SpecFolder.keel()`).
 5. To bump, read the `CHANGELOG.md` sections in between and apply each Breaking entry's
    migration notes in the same change.
 
