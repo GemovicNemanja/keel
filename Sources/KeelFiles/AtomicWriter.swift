@@ -310,8 +310,9 @@ extension AtomicWriter {
       case EEXIST:
         _ = try check(expectation, try found(at: file))
         throw .exists(current: nil)
-      case ENOTSUP, EOPNOTSUPP, ENOSYS:
-        // A volume without hard links gets the rename, after the absence check above.
+      case ENOTSUP, EOPNOTSUPP, ENOSYS, EPERM:
+        // A volume without hard links gets the rename, after the absence check above; Linux
+        // reports such a volume with EPERM.
         try system { () throws(SystemError) in try Posix.call { rename(temporary, file) } }
       case let code:
         throw .system(code: code)
