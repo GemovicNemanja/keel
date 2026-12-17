@@ -25,6 +25,10 @@ EMOJI='[\x{1F000}-\x{1FAFF}\x{2600}-\x{27BF}\x{2B50}\x{2B55}\x{FE0F}]'
 KEEL_IDS='\bK[0-9]+(?:\.[0-9]+)?\b|\b[Mm]ilestone [0-9]+\b'
 CONSUMER_IDS='\bM[0-9]+\.[0-9]+\b|\bS-[0-9]+\b|\bU?OD-[0-9]+\b'
 PLAN_IDS="$KEEL_IDS|$CONSUMER_IDS"
+# Fixture manifests follow this schema, and every schema in these folders has schema samples
+# (spec/conventions/README.md), which scripts/schema-check.pl runs.
+MANIFEST_SCHEMA=spec/conventions/fixtures.schema.json
+SAMPLED_SCHEMAS=spec/conventions
 # The consumers' product names are never in this public repository, not even hashed. The check reads
 # them from a private list outside it: the file KEEL_PRODUCT_NAMES_FILE names, or by default
 # ~/.config/keel/product-names, one lowercase name of letters and digits per line, '#' starting a
@@ -523,6 +527,18 @@ for my $file (@files) {
 
 exit $bad;
 PERL
+
+  # Schema samples (spec/conventions/README.md): every fixture manifest in spec/ that names a schema
+  # is run against it, and every schema in the sampled folders has a valid and an invalid sample.
+  local manifests=() out line
+  while IFS= read -r -d '' file; do
+    [[ "$file" =~ ^spec/[^/]+/fixtures/[^/]+\.json$ ]] && [ -f "$file" ] && manifests+=("$file")
+  done < "$list"
+  if ! out="$(scripts/schema-check.pl samples --manifest-schema "$MANIFEST_SCHEMA" \
+    $(printf -- '--cover %s ' $SAMPLED_SCHEMAS) ${manifests[@]+"${manifests[@]}"} 2>&1)"; then
+    while IFS= read -r line; do err "$line"; done <<< "$out"
+    ok=1
+  fi
   return $ok
 }
 

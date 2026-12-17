@@ -1,0 +1,148 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Keel fixture manifest, format version 1",
+  "description": "One group of fixture cases: each case's input and its expected outcome. An area's README says what its cases' expected outcomes hold. A manifest with a schema member is a schema-sample manifest, whose cases are documents with the outcome of validating them. Rules a schema cannot express (unique case names, stored file sizes, how inputs are built) are in README.md, Fixture manifests.",
+  "type": "object",
+  "required": ["formatVersion", "description", "cases"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "formatVersion": { "const": 1 },
+    "description": { "description": "What the group covers.", "type": "string", "minLength": 1 },
+    "schema": {
+      "description": "For a schema-sample manifest: the schema its cases are validated against, a path relative to the manifest, optionally with a JSON pointer fragment.",
+      "type": "string",
+      "pattern": "^[^#:]+\\.schema\\.json(#(/([^~/]|~[01])*)*)?$"
+    },
+    "cases": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/case" } }
+  },
+  "if": { "required": ["schema"] },
+  "then": { "properties": { "cases": { "items": { "$ref": "#/$defs/sample-case" } } } },
+  "$defs": {
+    "name": {
+      "description": "Lowercase words joined by hyphens, unique in the manifest.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "maxLength": 80
+    },
+    "case": {
+      "description": "One case. Members other than these are the area's own, named in its README, such as a list of inputs under a name of its own.",
+      "type": "object",
+      "required": ["name", "covers", "expected"],
+      "properties": {
+        "name": { "$ref": "#/$defs/name" },
+        "covers": { "description": "The rule or code the case proves.", "type": "string", "minLength": 1 },
+        "input": { "$ref": "#/$defs/input" },
+        "expected": { "description": "The expected outcome, in the shape the area's README defines." }
+      }
+    },
+    "sample-case": {
+      "type": "object",
+      "required": ["name", "covers", "input", "expected"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "$ref": "#/$defs/name" },
+        "covers": { "type": "string", "minLength": 1 },
+        "input": { "$ref": "#/$defs/json" },
+        "expected": {
+          "type": "object",
+          "required": ["valid"],
+          "additionalProperties": false,
+          "properties": {
+            "valid": { "type": "boolean" },
+            "pointer": {
+              "description": "For an invalid sample: the JSON pointer into the document where the failure is reported (README.md, Schema samples).",
+              "$ref": "#/$defs/pointer"
+            }
+          },
+          "if": { "properties": { "valid": { "const": false } } },
+          "then": { "required": ["pointer"] },
+          "else": { "not": { "required": ["pointer"] } }
+        }
+      }
+    },
+    "pointer": { "type": "string", "pattern": "^(/([^~/]|~[01])*)*$" },
+    "input": {
+      "description": "Exactly one input form.",
+      "oneOf": [
+        { "$ref": "#/$defs/text" },
+        { "$ref": "#/$defs/json" },
+        { "$ref": "#/$defs/file" },
+        { "$ref": "#/$defs/base" },
+        { "$ref": "#/$defs/generate" }
+      ]
+    },
+    "part": {
+      "description": "The prefix or suffix of a generated input.",
+      "oneOf": [{ "$ref": "#/$defs/text" }, { "$ref": "#/$defs/file" }, { "$ref": "#/$defs/base" }]
+    },
+    "text": {
+      "description": "A short input, exactly the UTF-8 bytes of this string.",
+      "type": "object",
+      "required": ["text"],
+      "additionalProperties": false,
+      "properties": { "text": { "type": "string" } }
+    },
+    "json": {
+      "description": "A JSON document whose content, not its byte layout, is under test.",
+      "type": "object",
+      "required": ["json"],
+      "additionalProperties": false,
+      "properties": { "json": true }
+    },
+    "file": {
+      "description": "A stored file, read as bytes.",
+      "type": "object",
+      "required": ["file"],
+      "additionalProperties": false,
+      "properties": { "file": { "$ref": "#/$defs/stored" } }
+    },
+    "base": {
+      "description": "A stored file with edits applied in order.",
+      "type": "object",
+      "required": ["base", "edits"],
+      "additionalProperties": false,
+      "properties": {
+        "base": { "$ref": "#/$defs/stored" },
+        "edits": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["replace", "with"],
+            "additionalProperties": false,
+            "properties": {
+              "replace": { "type": "string", "minLength": 1 },
+              "with": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "generate": {
+      "description": "An input too large to store, built from its parts.",
+      "type": "object",
+      "required": ["generate"],
+      "additionalProperties": false,
+      "properties": {
+        "generate": {
+          "type": "object",
+          "required": ["repeat", "length", "sha256"],
+          "additionalProperties": false,
+          "properties": {
+            "prefix": { "$ref": "#/$defs/part" },
+            "repeat": { "type": "string", "minLength": 1, "pattern": "^[\\x00-\\x7F]+$" },
+            "suffix": { "$ref": "#/$defs/part" },
+            "length": { "description": "The input's length in bytes.", "type": "integer", "minimum": 0 },
+            "sha256": { "description": "The lowercase hexadecimal SHA-256 of the input.", "type": "string", "pattern": "^[0-9a-f]{64}$" }
+          }
+        }
+      }
+    },
+    "stored": {
+      "description": "A path under the manifest's files/ folder.",
+      "type": "string",
+      "pattern": "^files/([A-Za-z0-9_-][A-Za-z0-9._-]*/)*[A-Za-z0-9_-][A-Za-z0-9._-]*$"
+    }
+  }
+}

@@ -57,7 +57,7 @@ Any app adopts it by depending on its packages at an exact version (`README.md`)
 | `Package.swift`, `Sources/<Package>/`, `Tests/` | The Swift packages, each with its own `AGENTS.md`, and one test target per package. |
 | `spikes/<slug>/` | Throwaway spike prototypes, never built by `make check`. |
 | `tooling/` | What consumers vendor at a pinned tag: repository, public-mirror, release and update scripts. |
-| `Makefile`, `scripts/` | Every command (`make help`); the checks behind them, the domain-word lists, `gh.sh` and `merge-pr.sh`. The product-name list is never here (non-negotiable 2). |
+| `Makefile`, `scripts/` | Every command (`make help`); the checks behind them, the schema checker `schema-check.pl`, the domain-word lists, `gh.sh` and `merge-pr.sh`. The product-name list is never here (non-negotiable 2). |
 | `.githooks/`, `.github/`, `.cursor/`, `.claude/` | Hooks `make setup` installs; CI, the pull request template, Dependabot; Cursor's pointer here; Claude Code settings that only deny. |
 
 The map includes paths that tickets create. A pull request that adds or renames a top-level path or a package updates it.
@@ -179,7 +179,7 @@ Every commit subject follows `<type>(<optional-scope>): <imperative summary>`: o
 - **Before every push**, run `make check`. It runs everything Linux CI runs. The hook runs it too, so keep it fast; split a slow step rather than skip it.
 - **Darwin-only code.** When a change touches a package marked Darwin, also run `make test` on a Mac, since Linux CI compiles it out.
 
-`make check` runs, cheapest first: `make conventions` (`scripts/conventions.sh`; the agent guide lists its checks; it needs the private product-name list, non-negotiable 2), `make fmt-check`, `make lint` and `make test`, which runs the Swift tests and `scripts/conventions-test.sh`.
+`make check` runs, cheapest first: `make conventions` (`scripts/conventions.sh`; the agent guide lists its checks; it needs the private product-name list, non-negotiable 2), `make fmt-check`, `make lint` and `make test`, which runs the Swift tests, `scripts/conventions-test.sh` and `scripts/schema-check-test.sh`.
 The Swift steps say so and pass while the repository has no `Package.swift`. Outside `make check`: `make build`, `make fmt`.
 
 - **CI.** `ci.yml`'s `linux` job runs `make check` on every pull request into `main`; its `macos` job runs `make check` on tags `v*` and by hand. `pull-request.yml`'s `metadata` job runs `scripts/conventions.sh pr` (title, branch, commit subjects, the template's sections) whenever a pull request is opened, updated or edited.

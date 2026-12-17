@@ -1,0 +1,183 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Keel settings catalogue, format version 1",
+  "description": "A consumer's catalogue of settings keys: each key's type, default, scopes, combine rule, class, the comment written above it, and the test that proves code honours it. Rules a schema cannot express (unique keys, defaults within their type's bounds, every enum value ranked once, scope names) are in README.md, Settings catalogue entries.",
+  "type": "object",
+  "required": ["formatVersion", "description", "keys"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "formatVersion": { "const": 1 },
+    "description": { "type": "string", "minLength": 1 },
+    "keys": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/entry" } }
+  },
+  "$defs": {
+    "key": {
+      "description": "Dot-separated lowercase words with underscores.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*$",
+      "maxLength": 128
+    },
+    "entry": {
+      "type": "object",
+      "required": ["key", "class", "combine", "type", "default", "scopes", "comment", "test"],
+      "additionalProperties": false,
+      "properties": {
+        "key": { "$ref": "#/$defs/key" },
+        "class": {
+          "description": "preference: applies when the file is saved; protected: a stricter value applies when saved, a looser one waits for the person.",
+          "enum": ["preference", "protected"]
+        },
+        "combine": {
+          "description": "How values from several scopes combine: the most specific scope's, the smallest, or the strictest.",
+          "enum": ["most_specific", "smallest", "strictest"]
+        },
+        "type": { "$ref": "#/$defs/type" },
+        "default": { "description": "The value when no scope sets one, of the key's type." },
+        "stricter": {
+          "description": "For a strictest key, which values are stricter: the stricter boolean, lower or higher numbers, or every enum value from strictest to loosest."
+        },
+        "scopes": {
+          "description": "The scopes that may set the key, named by the consumer.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" }
+        },
+        "comment": {
+          "description": "The comment block written above the key in the settings file.",
+          "type": "object",
+          "required": ["what", "example", "why"],
+          "additionalProperties": false,
+          "properties": {
+            "what": { "description": "What the key does.", "type": "string", "minLength": 1 },
+            "example": { "description": "A value someone might choose, and when.", "type": "string", "minLength": 1 },
+            "why": { "description": "Why the default is what it is.", "type": "string", "minLength": 1 }
+          }
+        },
+        "test": { "description": "The name of the test that proves code honours the key.", "type": "string", "minLength": 1 },
+        "former": {
+          "description": "Earlier spellings a published file may hold, each reported with the rename as its fix and never read as the key.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/key" }
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "class": { "const": "protected" } } },
+          "then": { "properties": { "combine": { "const": "strictest" } } }
+        },
+        {
+          "if": { "properties": { "combine": { "const": "strictest" } } },
+          "then": {
+            "required": ["stricter"],
+            "properties": {
+              "class": { "const": "protected" },
+              "type": { "properties": { "kind": { "enum": ["boolean", "integer", "number", "enum"] } } }
+            }
+          },
+          "else": { "not": { "required": ["stricter"] } }
+        },
+        {
+          "if": { "properties": { "combine": { "const": "smallest" } } },
+          "then": { "properties": { "type": { "properties": { "kind": { "enum": ["integer", "number"] } } } } }
+        },
+        {
+          "if": { "properties": { "type": { "properties": { "kind": { "const": "boolean" } } } } },
+          "then": { "properties": { "default": { "type": "boolean" }, "stricter": { "type": "boolean" } } }
+        },
+        {
+          "if": { "properties": { "type": { "properties": { "kind": { "const": "integer" } } } } },
+          "then": { "properties": { "default": { "type": "integer" }, "stricter": { "enum": ["lower", "higher"] } } }
+        },
+        {
+          "if": { "properties": { "type": { "properties": { "kind": { "const": "number" } } } } },
+          "then": { "properties": { "default": { "type": "number" }, "stricter": { "enum": ["lower", "higher"] } } }
+        },
+        {
+          "if": { "properties": { "type": { "properties": { "kind": { "const": "text" } } } } },
+          "then": { "properties": { "default": { "type": "string" } } }
+        },
+        {
+          "if": { "properties": { "type": { "properties": { "kind": { "const": "enum" } } } } },
+          "then": {
+            "properties": {
+              "default": { "type": "string" },
+              "stricter": { "type": "array", "minItems": 2, "uniqueItems": true, "items": { "type": "string" } }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "properties": { "kind": { "const": "list" } } } } },
+          "then": { "properties": { "default": { "type": "array" } } }
+        }
+      ]
+    },
+    "type": {
+      "description": "The key's value type, by kind.",
+      "type": "object",
+      "required": ["kind"],
+      "properties": { "kind": { "enum": ["boolean", "integer", "number", "text", "enum", "list"] } },
+      "allOf": [
+        {
+          "if": { "properties": { "kind": { "const": "boolean" } } },
+          "then": { "additionalProperties": false, "properties": { "kind": true } }
+        },
+        {
+          "if": { "properties": { "kind": { "enum": ["integer", "number"] } } },
+          "then": {
+            "additionalProperties": false,
+            "properties": { "kind": true, "minimum": { "type": "number" }, "maximum": { "type": "number" } }
+          }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "text" } } },
+          "then": {
+            "additionalProperties": false,
+            "properties": {
+              "kind": true,
+              "maxLength": { "type": "integer", "minimum": 1 },
+              "pattern": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "enum" } } },
+          "then": {
+            "required": ["values"],
+            "additionalProperties": false,
+            "properties": {
+              "kind": true,
+              "values": {
+                "type": "array",
+                "minItems": 2,
+                "uniqueItems": true,
+                "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$" }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "list" } } },
+          "then": {
+            "required": ["items"],
+            "additionalProperties": false,
+            "properties": {
+              "kind": true,
+              "items": {
+                "description": "The type of each item: text or enum.",
+                "allOf": [
+                  { "$ref": "#/$defs/type" },
+                  { "properties": { "kind": { "enum": ["text", "enum"] } } }
+                ]
+              },
+              "maxItems": { "type": "integer", "minimum": 1 }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

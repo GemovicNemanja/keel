@@ -69,7 +69,8 @@ Run these before every push, cheapest first.
 `make conventions` checks: `CLAUDE.md` symlinks beside every `AGENTS.md`; an `AGENTS.md` and a test target for every package, and a `README.md` in every spec area; `LICENSE`, `NOTICE` and `CHANGELOG.md`; caps on `AGENTS.md`, this guide, package rules, `PLAN.md` and decision records, and line lengths;
 the macOS floor in `Package.swift`; emoji; Keel ticket IDs outside `PLAN.md` and consumer ticket, spike and decision IDs anywhere; absolute home paths, and home paths in test sources;
 product names from the private list in every file (binary ones too), path, symlink target, commit message, branch and pull request, and a file named like that list anywhere (a missing list fails on a Mac and, with `CI` set, is skipped with a note), and domain words in code and contracts; single-home facts;
-relative Markdown links; the decision index; fixture manifests named in their README; case-only path conflicts, conflict markers, files over 512 KB, invalid JSON, carriage returns and trailing whitespace; `fatalError`, `preconditionFailure` and unsafe code without `// SAFETY:`.
+relative Markdown links; the decision index; fixture manifests named in their README; schema samples (`spec/conventions/README.md`): each schema-sample manifest in `spec/` validated against the schema it names, and every schema in `spec/conventions/` with a valid and an invalid sample;
+case-only path conflicts, conflict markers, files over 512 KB, invalid JSON, carriage returns and trailing whitespace; `fatalError`, `preconditionFailure` and unsafe code without `// SAFETY:`.
 
 Evidence rules: a zero exit code proves nothing; tests assert outcomes (the bytes on disk, the parsed values, the messages on the wire). The test plan lists the commands you ran and what you observed, with the macOS version for Darwin-only behavior.
 
