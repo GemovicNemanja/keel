@@ -10,6 +10,7 @@
 | [`design/`](design/README.md) | The design configuration: its format, schema, default file, examples and layering corpus. |
 | [`jsonschema/`](jsonschema/README.md) | The JSON Schema subset a validator evaluates, where it reports a failure, and how schemas are bundled, with their cases. |
 | [`update/`](update/README.md) | The product file: the per-repository values the vendored tooling reads, its schema and its samples. |
+| [`state-register/`](state-register/README.md) | The state register: what a product keeps outside the person's files, edits elsewhere and registers with the system, its schema and its samples. |
 | [`decisions/`](decisions/README.md) | Decision records, immutable once merged. |
 
 `PLAN.md` section 2.2 lists the areas the plan adds; each arrives with its ticket and its own `README.md`.
