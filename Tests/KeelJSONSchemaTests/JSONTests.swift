@@ -28,6 +28,16 @@ import Testing
     }
   }
 
+  // What Foundation's decoder reads beyond strict JSON, as the documentation says.
+  @Test func readsWhatTheDecoderAccepts() throws {
+    let array = try JSON("[1,]")
+    #expect(array == .array([.integer(1)]))
+    let object = try JSON(##"{"a": 1,}"##)
+    #expect(object == .object(["a": .integer(1)]))
+    let repeated = try JSON(##"{"a": 1, "a": 2}"##)
+    #expect(repeated == .object(["a": .integer(1)]) || repeated == .object(["a": .integer(2)]))
+  }
+
   @Test func readsNestingUpToItsLimit() throws {
     let deepest = String(repeating: "[", count: 128) + String(repeating: "]", count: 128)
     #expect(throws: Never.self) { try JSON(parsing: Array(deepest.utf8)) }
