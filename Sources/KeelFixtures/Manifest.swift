@@ -126,9 +126,13 @@ struct Inputs: Sendable {
   }
 
   private func stored(_ relative: String) throws(FixtureError) -> [UInt8] {
+    // The schema's stored-path pattern: each name of letters, digits, ".", "_" and "-", never
+    // starting with ".", so no name climbs out of files/ or reaches a hidden file.
     let segments = relative.split(separator: "/", omittingEmptySubsequences: false)
     guard segments.count > 1, segments[0] == "files",
-      segments.allSatisfy({ !$0.isEmpty && !$0.hasPrefix(".") })
+      segments.allSatisfy({
+        !$0.isEmpty && !$0.hasPrefix(".") && $0.utf8.allSatisfy(Self.named.contains)
+      })
     else { throw .storedPathOutsideFiles(relative) }
     return try SpecFolder.read(folder.appendingPathComponent(relative))
   }
@@ -156,6 +160,7 @@ struct Inputs: Sendable {
     guard let members = spec.object,
       Set(members.keys).isSubset(of: ["prefix", "repeat", "suffix", "length", "sha256"]),
       let pattern = members["repeat"]?.string.map({ Array($0.utf8) }), !pattern.isEmpty,
+      pattern.allSatisfy({ $0 < 0x80 }),
       let length = members["length"]?.integer, length >= 0,
       let digest = members["sha256"]?.string
     else { throw .unknownInputForm(input) }
@@ -173,6 +178,9 @@ struct Inputs: Sendable {
     guard actual == digest else { throw .digestMismatch(expected: digest, actual: actual) }
     return out
   }
+
+  private static let named = Set(
+    "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-".utf8)
 
   // The byte offsets where `needle` starts in `haystack`, overlapping matches included, so text
   // that occurs twice in an overlapping way is not mistaken for text that occurs once.

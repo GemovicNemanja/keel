@@ -20,7 +20,8 @@ public enum FixtureError: Error, Sendable, Equatable, CustomStringConvertible {
   case noInput(path: String, name: String)
   /// An input is not exactly one of the forms `spec/conventions/fixtures.schema.json` defines.
   case unknownInputForm(JSONValue)
-  /// A stored file's path is not under the manifest's `files/` folder.
+  /// A stored file's path is not under the manifest's `files/` folder, or holds a name the
+  /// manifest schema does not allow.
   case storedPathOutsideFiles(String)
   /// An edit's `replace` does not occur exactly once in the text it applies to.
   case editNotUnique(replace: String, occurrences: Int)
