@@ -31,6 +31,7 @@ It implements the `KeelSnapshots` row of `PLAN.md` §2.1 and the snapshot part o
 ## Gotchas
 
 - `cacheDisplay(in:to:)` converts colours into a generic space that reads back shifted, and `NSBitmapImageRep.colorAt` reports colours in the rep's nominal space whatever the pixels are; so the layers are drawn with `CALayer.render(in:)` into an sRGB context and pixels are read from its bytes.
+- A stroked capsule draws marks at its two ends offscreen, whatever its stroke style; filled shapes are clean, so a capsule's border that should look right in an image is a filled ring.
 - The image's scale is the one `bitmapImageRepForCachingDisplay` reports for the view with no window; tests compute positions from the image's size rather than assume a scale.
 
 ## When to update this file
