@@ -571,6 +571,16 @@ for my $file (@files) {
       if ($line =~ m{^\s*//}) { push @comments_above, $line } else { @comments_above = () }
     }
   }
+  # A test that sets the quarantine attribute on an app bundle puts Gatekeeper's "is damaged" dialog
+  # on the owner's screen (AGENTS.md §6). Refused when one file under Tests/ holds both, anywhere.
+  if ($file =~ m{(?:^|/)Tests/}) {
+    my ($quarantine) = grep { $lines[$_] =~ /com\.apple\.quarantine/ } 0 .. $#lines;
+    my ($app) = grep { $lines[$_] =~ /\.app\b|PathExtension\(\s*"app"/ } 0 .. $#lines;
+    if (defined $quarantine && defined $app) {
+      refuse("$file:" . ($quarantine + 1), "com.apple.quarantine with an app bundle at line " . ($app + 1)
+        . "; name the scratch bundle without .app, since macOS reports a quarantined app as damaged on screen");
+    }
+  }
 }
 
 for my $num (sort keys %decision_files) {

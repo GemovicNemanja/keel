@@ -281,6 +281,14 @@ plant "unsafe code without SAFETY" "needs a // SAFETY: comment" \
   sh -c "printf 'final class A: @unchecked Sendable {}\n' > Sources/$PKG/A.swift"
 plant "home folder in a test" "a home folder in a test" \
   sh -c "printf 'let p = \"~/x\"\n' > Tests/${PKG}Tests/P.swift"
+# A quarantined app bundle in a test makes macOS show its "is damaged" dialog: the attribute and an
+# app bundle in one file under Tests/ are refused, in any file type and however the name is built.
+plant "quarantined app bundle in a test" "com.apple.quarantine with an app bundle at line 1" \
+  sh -c "printf 'let a = \"A.app\"\nlet q = \"com.apple.quarantine\"\n' > Tests/${PKG}Tests/Q.swift"
+plant "quarantined app bundle in a test script" "Tests/${PKG}Tests/q.sh:2: com.apple.quarantine" \
+  sh -c "printf 'mkdir A.app\nxattr -w com.apple.quarantine x A.app\n' > Tests/${PKG}Tests/q.sh"
+plant "quarantined app bundle named by extension" "com.apple.quarantine with an app bundle" \
+  sh -c "printf 'let q = \"com.apple.quarantine\"\nlet u = base.appendingPathExtension(\"app\")\n' > Tests/${PKG}Tests/Q.swift"
 
 # Domain words: every vendored list counts, and the scope is code and contracts in Sources/, Tests/,
 # tooling/ and spec/, with Markdown checked only in its table rows.
@@ -342,7 +350,8 @@ plant "a plan without products" "§2.1 lists no product" \
   sh -c 'perl -i -ne "print unless /^\| \x60Keel/" PLAN.md'
 
 # What passes: the floor alone, an allowlisted word in its file, unsafe code with its SAFETY
-# comment, a domain word in spec prose, and a Keel ticket ID in the plan.
+# comment, a domain word in spec prose, a Keel ticket ID in the plan, and the quarantine attribute on
+# a test's plain bundle, an app path in a test without it, and both together outside Tests/.
 printf '%s\n  platforms: [.macOS(.v15)]\n)\n' "$MANIFEST_HEAD" > Package.swift
 printf 'let protein = 1\n' > "Sources/$PKG/Allowed.swift"
 echo "protein Sources/$PKG/Allowed.swift a reviewed exception for this test" >> scripts/domain-words-allow.txt
@@ -352,7 +361,10 @@ echo "Keel's own $TICKET is planned here." >> PLAN.md
 printf '// SAFETY: the pointer is valid for the call,\n// as the caller guarantees.\nfunc f(_ p: OpaquePointer) {}\n' > "Sources/$PKG/C.swift"
 printf '// SAFETY: written once before any test reads it.\nnonisolated(unsafe) var shared = 1\n' > "Tests/${PKG}Tests/Shared.swift"
 mkdir -p tooling/repo && printf '# Tooling\n\nProse may name a recipe as an example.\n' > tooling/repo/README.md
-expect_pass "the floor, an allowlisted word, documented unsafe code, prose and a Keel ticket pass" -- conventions
+printf 'let a = \"A\"\nlet q = \"com.apple.quarantine\"\n' > "Tests/${PKG}Tests/Plain.swift"
+printf 'let p = \"/Applications/Example.app\"\n' > "Tests/${PKG}Tests/Path.swift"
+printf 'let q = \"com.apple.quarantine\"\nlet p = \"/Applications/Example.app\"\n' > "Sources/$PKG/Q.swift"
+expect_pass "the floor, an allowlisted word, documented unsafe code, prose, a Keel ticket and quarantine apart from an app bundle pass" -- conventions
 reset_tree
 
 # A name the list holds only in a comment is not refused.
