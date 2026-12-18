@@ -112,16 +112,6 @@ REPO="$REPO" DIR="$DIR" perl -I"$KEEL/lib" -MKeelTooling -CS -e '
     $present{$parent} = 1 while $parent =~ s{/[^/]+$}{};
   } }, $dir);
 
-  sub normalize {
-    my ($path) = @_;
-    my @parts;
-    for my $part (split m{/}, $path) {
-      next if $part eq "" || $part eq ".";
-      if ($part eq "..") { return undef unless @parts; pop @parts } else { push @parts, $part }
-    }
-    return join "/", @parts;
-  }
-
   for my $file (sort @files) {
     (my $rel = $file) =~ s{^\Q$dir\E/}{};
     if (-l $file) { refuse($rel, "a link; the public tree holds only files"); next }
@@ -215,7 +205,7 @@ REPO="$REPO" DIR="$DIR" perl -I"$KEEL/lib" -MKeelTooling -CS -e '
           next if $target =~ m{^(?:[a-z][a-z0-9+.-]*:|#|<)}i;
           $target =~ s/[#?].*$//;
           next if $target eq "";
-          my $resolved = $target =~ m{^/} ? normalize($target) : normalize("$base/$target");
+          my $resolved = KeelTooling::normalize_path($target =~ m{^/} ? $target : "$base/$target");
           next if $record && defined $resolved && grep { index($resolved, $_) == 0 } @unlinked;
           refuse($where, "links to $target, which the public tree does not hold")
             unless defined $resolved && ($present{$resolved} || $resolved eq "");

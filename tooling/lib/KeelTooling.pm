@@ -251,6 +251,18 @@ sub value {
   return $node;
 }
 
+# A path relative to the root with "." and ".." resolved by its parts, without a leading or doubled
+# "/"; undef when it climbs above the root.
+sub normalize_path {
+  my ($path) = @_;
+  my @parts;
+  for my $part (split m{/}, $path) {
+    next if $part eq "" || $part eq ".";
+    if ($part eq "..") { return undef unless @parts; pop @parts } else { push @parts, $part }
+  }
+  return join "/", @parts;
+}
+
 # A path pattern as a regular expression: "dir/" is everything under dir, "**/name" a file of that
 # name anywhere, and otherwise * matches within one path part, ** across parts and ? one character.
 sub pattern {
