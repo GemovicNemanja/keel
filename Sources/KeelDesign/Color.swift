@@ -8,4 +8,11 @@ extension Color {
       .sRGB, red: Double(color.red) / 255, green: Double(color.green) / 255,
       blue: Double(color.blue) / 255, opacity: color.alpha)
   }
+
+  /// A resolved design colour with its opacity dropped.
+  init(opaque color: DesignColor) {
+    self.init(
+      .sRGB, red: Double(color.red) / 255, green: Double(color.green) / 255,
+      blue: Double(color.blue) / 255)
+  }
 }

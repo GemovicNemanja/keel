@@ -155,12 +155,14 @@ extension View {
 private struct KeelDesignModifier: ViewModifier {
   @Environment(\.colorScheme) private var scheme
   @Environment(\.colorSchemeContrast) private var contrast
+  @Environment(\.keelGlassOverrides) private var overrides
 
   func body(content: Content) -> some View {
     let design = DesignStore.shared.resolved
     let fixed = Appearance.fixedScheme(design.appearances)
     let drawn = Appearance.drawn(
-      dark: (fixed ?? scheme) == .dark, increasedContrast: contrast == .increased)
+      dark: (fixed ?? scheme) == .dark,
+      increasedContrast: overrides.increaseContrast ?? (contrast == .increased))
     content
       .environment(\.keelTokens, design.tokens(drawn))
       .environment(\.colorScheme, fixed ?? scheme)
