@@ -23,7 +23,7 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
   `MCPToolCall` and answering an `MCPToolResult`; `tools/list` returns the registry in pages with
   decimal-position cursors, and the stateless era's cache hints; `tools/call` refuses a missing name, an unknown
   tool, arguments that are not an object and arguments failing the input schema (with the pointer) before the
-  handler runs, refuses an answer reporting no error that fails the output schema, and mirrors the answer as one
+  handler runs, refuses an answer, an error included, that fails the output schema, and mirrors the answer as one
   text block. `MCPToolError` refuses an invalid name or schema, a repeated name, a page size below 1 and an
   answer holding a number that is not finite. `MCPGuidance` checks an orientation and its `MCPGuidanceSection`s
   against their caps when it is made (`MCPGuidanceError`), and `document(sections:)` assembles the orientation,

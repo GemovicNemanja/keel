@@ -59,12 +59,10 @@ extension MCPServer {
       throw Refusal(fault: .argumentsInvalid, data: .object(["pointer": .string(error.pointer)]))
     }
     let answer = tool.handler(MCPToolCall(name: name, arguments: arguments))
-    if !answer.isError {
-      do {
-        try tool.output.validate(.object(answer.structuredContent))
-      } catch {
-        throw Refusal(fault: .answerInvalid, data: .object(["pointer": .string(error.pointer)]))
-      }
+    do {
+      try tool.output.validate(.object(answer.structuredContent))
+    } catch {
+      throw Refusal(fault: .answerInvalid, data: .object(["pointer": .string(error.pointer)]))
     }
     return answer.result
   }

@@ -97,6 +97,20 @@ import Testing
       #expect(found[0]["result"]?["capabilities"] == .object([:]))
       #expect(found[1]["error"]?["code"] == .integer(-32601))
       #expect(found[2]["error"]?["code"] == .integer(-32601))
+      let meta: JSON = .object([
+        "io.modelcontextprotocol/protocolVersion": .string("2026-07-28"),
+        "io.modelcontextprotocol/clientCapabilities": .object([:]),
+      ])
+      let stateless = Self.answers(
+        server,
+        [
+          Self.request(1, "server/discover", .object(["_meta": meta])),
+          Self.request(2, "tools/list", .object(["_meta": meta])),
+          Self.request(3, "tools/call", .object(["name": .string("a"), "_meta": meta])),
+        ])
+      #expect(stateless[0]["result"]?["capabilities"] == .object([:]))
+      #expect(stateless[1]["error"]?["code"] == .integer(-32601))
+      #expect(stateless[2]["error"]?["code"] == .integer(-32601))
     }
   }
 
@@ -188,7 +202,7 @@ import Testing
     #expect(found[3]["result"]?["structuredContent"] == .object(["seen": .integer(2)]))
   }
 
-  @Test func anAnswerFailingTheOutputSchemaIsRefusedUnlessItReportsAnError() throws {
+  @Test func anAnswerFailingTheOutputSchemaIsRefusedEvenAnError() throws {
     let output: JSON = .object([
       "type": .string("object"), "required": .array([.string("n")]),
       "properties": .object(["n": .object(["type": .string("integer")])]),
@@ -205,13 +219,14 @@ import Testing
       server,
       [
         Self.initialize, call(1, ["n": .string("x")]), call(2, [:]), call(3, ["n": .integer(1)]),
-        call(4, ["fail": .bool(true)]),
+        call(4, ["fail": .bool(true), "n": .integer(2)]), call(5, ["fail": .bool(true)]),
       ])
     #expect(found[1]["error"]?["code"] == .integer(-32603))
     #expect(found[1]["error"]?["data"] == .object(["pointer": .string("/n")]))
     #expect(found[2]["error"]?["data"] == .object(["pointer": .string("")]))
     #expect(found[3]["result"]?["structuredContent"] == .object(["n": .integer(1)]))
     #expect(found[4]["result"]?["isError"] == .bool(true))
+    #expect(found[5]["error"]?["data"] == .object(["pointer": .string("")]))
   }
 
   @Test func aNameIsMatchedByteForByteNotByCanonicalEquivalence() throws {
