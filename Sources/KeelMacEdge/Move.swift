@@ -95,7 +95,7 @@ public struct MoveRequest: Hashable, Sendable {
   }
 }
 
-/// Why a move did not happen; this copy stays where it is.
+/// Why a move did not finish; this copy stays where it is and keeps running.
 public enum MoveFailure: Hashable, Sendable {
   /// Neither Applications folder can take the bundle.
   case noFolder
@@ -105,7 +105,8 @@ public enum MoveFailure: Hashable, Sendable {
   case copyFailed
   /// The installed copy could not be set aside to be replaced; it stays.
   case replaceFailed
-  /// The copy in Applications could not be opened.
+  /// The copy in Applications could not be opened. It may already be in place, the copy it
+  /// replaced in the Trash.
   case openFailed
 }
 
@@ -115,7 +116,7 @@ public enum MoveOutcome: Hashable, Sendable {
   case moved(app: String)
   /// A newer copy at `app` was already installed; it opens instead, and the app quits now.
   case newerInstalled(app: String)
-  /// The move did not happen; the app asks again with why.
+  /// The move did not finish; the app asks again with why.
   case failed(MoveFailure)
 }
 

@@ -133,8 +133,11 @@ public struct ApplicationsMoveSystem: MoveSystem {
   }
 
   /// Runs `program` with `arguments`, its output discarded; throws unless it exits 0 within
-  /// `bound`, killing it when it runs past.
-  func run(_ program: String, _ arguments: [String], bound: Duration) throws(MoveStepError) {
+  /// `bound`. A tool past its bound is asked to end, and killed when it is still running `grace`
+  /// later, since a tool that ignores the request would otherwise hold the move forever.
+  func run(
+    _ program: String, _ arguments: [String], bound: Duration, grace: Duration = .seconds(5)
+  ) throws(MoveStepError) {
     let process = Process()
     process.executableURL = URL(fileURLWithPath: program)
     process.arguments = arguments
@@ -146,7 +149,10 @@ public struct ApplicationsMoveSystem: MoveSystem {
     try step { try process.run() }
     guard ended.wait(timeout: .now() + Self.seconds(bound)) == .success else {
       process.terminate()
-      ended.wait()
+      if ended.wait(timeout: .now() + Self.seconds(grace)) != .success {
+        kill(process.processIdentifier, SIGKILL)
+        ended.wait()
+      }
       throw MoveStepError(reason: "\(program) ran past its bound of \(bound)")
     }
     guard process.terminationStatus == 0 else {
