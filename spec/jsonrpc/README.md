@@ -90,7 +90,7 @@ A server's tools are a registry, in an order the server sets: each tool has a `n
 3. `arguments` present and neither an object nor `null`: `params_member_invalid`, its `member` `"arguments"`. Missing or `null` arguments are an empty object.
 4. Arguments that fail the tool's `inputSchema`: `arguments_invalid`, with the `pointer` into the arguments where they fail, as `spec/jsonschema/` reports it ([Where a failure is reported](../jsonschema/README.md#where-a-failure-is-reported)).
 5. The tool runs with the arguments as they came.
-6. An answer that reports no error and fails the tool's `outputSchema`: `answer_invalid`, with the `pointer` into the answer where it fails, as for the arguments. The fault is the server's own, so a client never receives structured content its listing does not describe; an answer that reports an error is not checked against `outputSchema`.
+6. An answer that fails the tool's `outputSchema`, whether or not it reports an error: `answer_invalid`, with the `pointer` into the answer where it fails, as for the arguments. A client may check `structuredContent` against the schema on an error result too, so the fault is the server's own and a client never receives structured content its listing does not describe.
 7. Otherwise the tool's answer is the result.
 
 A tool answers with an object and whether it reports an error. The result is `structuredContent`, that object; `content`, exactly one block, `{"type": "text", "text": <text>}`, whose text is that object written as compact JSON, so a client that reads only `content` reads the same value; and `isError`, `true` when the tool reports an error and `false` otherwise. Every other outcome of a tool, a refusal of its own included, is the tool's answer: the server adds no prose to it.

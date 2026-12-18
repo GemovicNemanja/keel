@@ -41,7 +41,11 @@
       "title": "Refuse",
       "description": "Answers with its arguments, reporting an error.",
       "inputSchema": { "type": "object" },
-      "outputSchema": { "type": "object", "required": ["reason"] },
+      "outputSchema": {
+        "type": "object",
+        "required": ["arguments"],
+        "properties": { "arguments": { "type": "object", "properties": { "text": { "type": "string" } } } }
+      },
       "annotations": { "readOnlyHint": false, "destructiveHint": true, "idempotentHint": false, "openWorldHint": true },
       "answer": "error"
     },

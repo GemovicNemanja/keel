@@ -12,7 +12,7 @@
     {
       "name": "answer_invalid",
       "code": -32603,
-      "meaning": "A tools/call request whose tool answered, reporting no error, with an object that fails the tool's output schema.",
+      "meaning": "A tools/call request whose tool answered, reporting an error or not, with an object that fails the tool's output schema.",
       "message": "The tool's answer does not match its output schema.",
       "data": {
         "type": "object",

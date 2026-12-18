@@ -8,7 +8,7 @@ It implements `spec/jsonrpc/README.md`, its fault registry, its conformance regi
 - `MCPServerConfiguration`: the app's identity, instructions, handshake and stateless revisions and the cache hints of `server/discover`; nothing has a default.
 - `MCPServer.handle(line:)`: one line in, at most one message out, in the order of checks the contract lists; `initialize` with negotiation, `ping`, `server/discover`, calls before `initialize`, the stateless era's `resultType` and `_meta` identity.
 - `MCPStdio.run`: reads lines through `LineFramer`, answers each before the next, and returns an `Outcome` the app turns into its exit status.
-- `MCPTool` and `MCPServer.init(_:tools:pageSize:)`: the registry, checked once; `tools/list` in pages with every annotation, `tools/call` with the contract's checks before dispatch, an answer reporting no error checked against the output schema, and the answer mirrored as one text block (`MCPServer+Tools.swift`).
+- `MCPTool` and `MCPServer.init(_:tools:pageSize:)`: the registry, checked once; `tools/list` in pages with every annotation, `tools/call` with the contract's checks before dispatch, every answer, an error included, checked against the output schema, and the answer mirrored as one text block (`MCPServer+Tools.swift`).
 - `MCPGuidance`: the orientation and sections, checked against their caps once; `document(sections:)` assembles the document an app's guidance tool returns. The app sends `orientation` as its `instructions`.
 
 ## Boundaries

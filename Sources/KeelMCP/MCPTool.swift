@@ -21,8 +21,8 @@ public struct MCPTool: Sendable {
   let handler: @Sendable (MCPToolCall) -> MCPToolResult
 
   /// A tool with its schemas checked once. `handler` runs on the calling thread, one call at a
-  /// time, only with arguments that pass `inputSchema`; an answer reporting no error that fails
-  /// `outputSchema` is refused to the client with the fault `answer_invalid` in its place.
+  /// time, only with arguments that pass `inputSchema`; an answer that fails `outputSchema`, an
+  /// error included, reaches the client as the fault `answer_invalid` in its place.
   ///
   /// Throws `nameInvalid` for a name outside 1 to 128 ASCII letters, digits, `_`, `-` and `.`;
   /// `inputSchemaInvalid` or `outputSchemaInvalid` for a schema outside the subset of
