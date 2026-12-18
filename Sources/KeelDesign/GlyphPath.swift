@@ -83,6 +83,9 @@ enum GlyphPath {
       case UInt8(ascii: "z"):
         path.closeSubpath()
         current = start
+        // A close takes no numbers, so data after it with no command is bad data, which stops
+        // the path rather than closing it again for ever.
+        command = 0
       default:
         return path
       }

@@ -162,6 +162,9 @@ import Testing
     let closed = GlyphPath.parse("M 0 0 L 4 0 L 4 4 Z l 1 1")
     #expect(closed.boundingRect == CGRect(x: 0, y: 0, width: 4, height: 4))
     #expect(bounds("M 0 0 L 4 4 X 9 9") == CGRect(x: 0, y: 0, width: 4, height: 4))
+    // A close takes no numbers: numbers after it with no command stop the path.
+    #expect(bounds("M 0 0 L 4 4 Z 9 9") == CGRect(x: 0, y: 0, width: 4, height: 4))
+    #expect(bounds("M 0 0 L 4 4 Z x") == CGRect(x: 0, y: 0, width: 4, height: 4))
     #expect(bounds("M 0 0 L 4") == .null || bounds("M 0 0 L 4").isEmpty)
     #expect(GlyphPath.parse("").isEmpty)
   }
