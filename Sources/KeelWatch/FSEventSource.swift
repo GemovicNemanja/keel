@@ -76,6 +76,8 @@ private final class FSEventStream: WatchStream {
     self.delivery = delivery
     queue = DispatchQueue(label: "keel.watch.fsevents")
     queue.setSpecific(key: ownQueue, value: true)
+    // SAFETY: the context holds `delivery` unretained; this stream holds it, and the teardown keeps
+    // it until `FSEventStreamRelease`, after which FSEvents calls nothing.
     var context = FSEventStreamContext(
       version: 0, info: Unmanaged.passUnretained(delivery).toOpaque(), retain: nil, release: nil,
       copyDescription: nil)
@@ -89,7 +91,11 @@ private final class FSEventStream: WatchStream {
     stream = StreamReference(value: created)
     FSEventStreamSetDispatchQueue(created, queue)
     guard FSEventStreamStart(created) else {
-      stop()
+      // FSEventStreamStop may be called only on a started stream, so this one is only invalidated
+      // and released; the stopped flag keeps `deinit` from tearing it down again.
+      delivery.stopped.store(true, ordering: .releasing)
+      FSEventStreamInvalidate(created)
+      FSEventStreamRelease(created)
       throw .notStarted
     }
   }
