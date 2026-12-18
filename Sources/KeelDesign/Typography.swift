@@ -120,6 +120,7 @@ enum Faces {
   /// The first family of `face` that is available, at the weight nearest the face's, or the
   /// system face.
   static func find(_ face: FaceSpec) -> Found {
+    BundledFaces.registerOnce()
     let weight = trait(face.weight)
     for family in face.families {
       switch family {
@@ -170,6 +171,31 @@ enum Faces {
     let upper = min(lower + 1, named.count - 1)
     let fraction = position - Double(lower)
     return named[lower] + (named[upper] - named[lower]) * fraction
+  }
+}
+
+/// The default text face's files, which Keel bundles (`spec/design/README.md` section 7.3), so
+/// the default design draws the same on a Mac that has not installed them.
+enum BundledFaces {
+  /// The bundled font files.
+  static var urls: [URL] {
+    let found = Bundle.module.urls(forResourcesWithExtension: "ttf", subdirectory: "Fonts") ?? []
+    return found.sorted { $0.lastPathComponent < $1.lastPathComponent }
+  }
+
+  private static let registered = Mutex(false)
+
+  /// Registers the bundled files for this process, once. A face the Mac or the app already
+  /// registered stays as it is: CoreText refuses the second registration, and lookups find
+  /// either.
+  static func registerOnce() {
+    registered.withLock { done in
+      guard !done else { return }
+      done = true
+      for url in urls {
+        _ = CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+      }
+    }
   }
 }
 
