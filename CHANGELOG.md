@@ -11,8 +11,8 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
 
 - `KeelDesign` (macOS 15): `KeelDesign.register(configuration:)` puts an app's design configuration, a file or a
   `DesignConfiguration`, in force over Keel's default and returns its diagnostics, logged in the `design`
-  category; in a debug build a registered file's folder is watched and each saved change redraws, a refused one
-  keeping the last good design. `KeelDesign.resolved` is observable. `keelDesign()` hands every view the
+  category; in a debug build a registered file and its folder are watched and each saved change redraws, a
+  refused one keeping the last good design. `KeelDesign.resolved` is observable. `keelDesign()` hands every view the
   `keelTokens` of its appearance, from the colour scheme and Increase Contrast, and fixes the scheme for a
   design with one appearance. `Color(_:)` draws a `DesignColor`. Type: the default text face, Inter (SIL OFL
   1.1, in `THIRD_PARTY_NOTICES.md`), bundled and registered for the process at the first face lookup;

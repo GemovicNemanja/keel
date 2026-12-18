@@ -82,9 +82,10 @@ enum DefaultDesign {
     }
   }
 
-  /// Watches the folder of `url`, since editors replace a file by renaming another over it.
+  /// Watches `url` and its folder, since one editor writes a file in place and another replaces
+  /// it by renaming a new file over it.
   func watch(_ url: URL) {
-    watcher = FolderWatcher(folder: url.deletingLastPathComponent(), coalescing: coalescing) {
+    watcher = FolderWatcher(file: url, coalescing: coalescing) {
       [weak self] in self?.reload()
     }
   }

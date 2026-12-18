@@ -5,7 +5,7 @@ It implements `spec/design/README.md` sections 1 (registration, live reload in d
 
 ## Purpose
 
-- `KeelDesign.register(configuration:)` (a URL or a `DesignConfiguration`, nil for the default) resolves over Keel's default and puts the result in force; `KeelDesign.resolved` is observable. Debug builds watch a registered file's folder (`FolderWatcher`) and reload after a quiet period; a refused reload keeps the last good resolution.
+- `KeelDesign.register(configuration:)` (a URL or a `DesignConfiguration`, nil for the default) resolves over Keel's default and puts the result in force; `KeelDesign.resolved` is observable. Debug builds watch a registered file and its folder (`FolderWatcher`), so a save in place and a save by rename both reload, after a quiet period; a refused reload keeps the last good resolution.
 - `keelDesign()` picks the appearance from the colour scheme and Increase Contrast, sets `EnvironmentValues.keelTokens`, and fixes the scheme for a one-appearance design. `Color(_: DesignColor)`.
 - Type: the bundled default text face, `TypeRole`, `TypeWeight`, `DesignTokens.font(_:weight:)`, `keelType(_:weight:lineHeight:)` with the design's line boxes; `GreedyText`; `SharedLine`, `WholePoints`; `keelTooltip(_:)` and `keelTooltipHost()`.
 - Glyphs: `GlyphPart`, `GlyphDrawing`, `KeelGlyph` (the generic set), `GlyphView`. An app draws its own mark with a `GlyphDrawing`.
@@ -30,7 +30,7 @@ It implements `spec/design/README.md` sections 1 (registration, live reload in d
 ## Test expectations
 
 - `Tests/KeelDesignTests/`. Everything that registers a design or draws under the one in force sits in the `.serialized` suite `DesignInForce` and leaves the default in force; pure tests sit outside it.
-- `Registration` proves a registration changes the next render (pixels through `KeelSnapshots`), refusals, reloads that keep the last good resolution, and the one-appearance rule; `LiveReload` proves, in a debug build, that a file saved by rename redraws through the folder watcher.
+- `Registration` proves a registration changes the next render (pixels through `KeelSnapshots`), refusals, reloads that keep the last good resolution, and the one-appearance rule; `LiveReload` proves, in a debug build, that a file saved by rename, twice, and a file written in place each redraw through the watcher.
 - `Typography` checks the bundled files are the default text face's four weights and each weight finds them, the nearest upright face of a family every Mac has, the platform names and the fallback; `TextAndLayout`, `Tooltip`, `Glyphs` and `PathData` cover the primitives, porting the origin's glyph cases.
 - `DesignInForce/Snapshots` draws every sheet in light and dark with no window; `make snapshots` writes them to a temporary folder for review.
 

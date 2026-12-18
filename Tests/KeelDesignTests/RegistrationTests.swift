@@ -152,6 +152,46 @@ import Testing
         }
         #expect(store.resolved.tokens(.light).color.canvas.hex == "#555555ff")
         #expect(near(middle(probe, .light), [0x55, 0x55, 0x55, 255]))
+
+        // A second save to the file renamed in: the watch follows the new file.
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+          withObservationTracking {
+            _ = store.resolved
+          } onChange: {
+            done.resume()
+          }
+          _ = try? scratch.write(
+            ##"{"formatVersion": 1, "color": {"canvas": "#666666"}}"##, to: "design.json")
+        }
+        #expect(store.resolved.tokens(.light).color.canvas.hex == "#666666ff")
+      }
+
+      @Test(.timeLimit(.minutes(1)))
+      func aChangeWrittenInPlaceRedraws() async throws {
+        let store = DesignStore.shared
+        let coalescing = store.coalescing
+        store.coalescing = .zero
+        defer {
+          KeelDesign.register(configuration: nil as URL?)
+          store.coalescing = coalescing
+        }
+        let scratch = try Scratch()
+        let file = try scratch.write(
+          ##"{"formatVersion": 1, "color": {"canvas": "#777777"}}"##, to: "design.json")
+        KeelDesign.register(configuration: file)
+        #expect(store.resolved.tokens(.light).color.canvas.hex == "#777777ff")
+
+        // An editor that writes into the file itself, which leaves its folder unchanged.
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+          withObservationTracking {
+            _ = store.resolved
+          } onChange: {
+            done.resume()
+          }
+          _ = try? scratch.writeInPlace(
+            ##"{"formatVersion": 1, "color": {"canvas": "#888888"}}"##, to: "design.json")
+        }
+        #expect(store.resolved.tokens(.light).color.canvas.hex == "#888888ff")
       }
     #endif
   }
