@@ -6,44 +6,51 @@ reader, atomic file writes, file watching, settings, agent-host configuration, a
 updater, a data-driven design system and test support. Each package is a generic building block:
 what one app needs differently is a parameter, a hook or a configuration value.
 
-Packages support macOS 15 and later. A piece that needs a newer macOS (the glass material of the
-design system) says so and falls back to a macOS 15 path. Packages marked Linux also build and
-test on Linux.
+Packages support macOS 15 and later. A piece that needs a newer macOS says so and falls back to a
+macOS 15 path. Packages marked Linux also build and test on Linux.
 
 This repository holds the packages built so far, the contracts they implement and the setup for
 building the rest. [`PLAN.md`](PLAN.md) is the authority on what is built, in which order.
 
-## Packages, as planned
+## Packages
 
-| Package | What it provides | Platforms |
-|---|---|---|
-| `KeelFixtures` | Spec fixture manifests and the runner for shared conformance suites | macOS 15, Linux |
-| `KeelYAML` | A strict YAML subset with byte spans and a per-app rule profile | macOS 15, Linux |
-| `KeelJSONSchema` | A JSON Schema 2020-12 subset validator that reports the failing pointer, and a bundler that makes a schema self-contained | macOS 15, Linux |
-| `KeelMCP` | A stdio MCP server: both protocol eras, registry-driven tools, argument validation, guidance | macOS 15, Linux |
-| `KeelSettings` | A settings catalogue model, combine rules and comment-preserving write-back | macOS 15, Linux |
-| `KeelText` | An inert-text escaper, a link-scheme allowlist and a bounded line diff | macOS 15, Linux |
-| `KeelAgentHosts` | Agent-host detection and adding or removing a server entry in each host's configuration file, with a backup and a parse check | macOS 15, Linux |
-| `KeelFiles` | Atomic writes with fsync and verification, and a cross-process lock | macOS 15, Linux |
-| `KeelWatch` | File watching over FSEvents with debounce and rescans | macOS 15 |
-| `KeelUpdater` | The signed-tag updater: check schedule, staging, verification, outcome codes | macOS 15 |
-| `KeelMacEdge` | A global hotkey, the login item kept in step with a setting, the move to Applications | macOS 15 |
-| `KeelDesignConfig` | The design configuration: its schema, the default file and per-app overrides | macOS 15, Linux |
-| `KeelDesign` | The SwiftUI design system drawn from the resolved configuration; glass on macOS 26 with a solid fallback | macOS 15 |
-| `KeelSnapshots` | Offscreen rendering of views for snapshot tests | macOS 15 |
+The Since column names the release that first shipped each package; a package marked planned is
+in [`PLAN.md`](PLAN.md) and in no release. What each release added is in
+[`CHANGELOG.md`](CHANGELOG.md).
+
+| Package | What it provides | Platforms | Since |
+|---|---|---|---|
+| `KeelFixtures` | Spec fixture manifests and the runner for shared conformance suites | macOS 15, Linux | 0.1.0 |
+| `KeelYAML` | A strict YAML subset with byte spans and a per-app rule profile | macOS 15, Linux | 0.1.1 |
+| `KeelJSONSchema` | A JSON Schema 2020-12 subset validator that reports the failing pointer, and a bundler that makes a schema self-contained | macOS 15, Linux | 0.1.0 |
+| `KeelMCP` | A stdio MCP server: both protocol eras, registry-driven tools, argument validation, guidance | macOS 15, Linux | 0.1.1 |
+| `KeelSettings` | A settings catalogue model, combine rules and comment-preserving write-back | macOS 15, Linux | 0.1.1 |
+| `KeelText` | An inert-text escaper, a link-scheme allowlist and a bounded line diff | macOS 15, Linux | 0.1.0 |
+| `KeelAgentHosts` | Agent-host detection and adding or removing a server entry in each host's configuration file, with a backup and a parse check | macOS 15, Linux | planned |
+| `KeelFiles` | Atomic writes with fsync and verification, and a cross-process lock | macOS 15, Linux | 0.1.0 |
+| `KeelWatch` | File watching over FSEvents with debounce, periodic checks and rescans | macOS 15 | 0.1.1 |
+| `KeelUpdater` | The signed-tag updater: check schedule, staging, verification, outcome codes | macOS 15 | planned |
+| `KeelMacEdge` | A global hotkey, the login item kept in step with a setting, the move to Applications | macOS 15 | 0.1.1 |
+| `KeelDesignConfig` | The design configuration: its schema, the default file and per-app overrides | macOS 15, Linux | 0.1.1 |
+| `KeelDesign` | The SwiftUI design system drawn from the resolved configuration: tokens per appearance, type with a bundled face, text layout, tooltips and a glyph set | macOS 15 | 0.1.1 |
+| `KeelSnapshots` | Offscreen rendering of views for snapshot tests | macOS 15 | 0.1.1 |
 
 Besides the packages, `spec/` holds the contracts and conformance corpora that apps in any
-language can run, and `tooling/` the repository, release and update scripts apps vendor, with the
-shared rule texts their checks hold them to.
+language can run, and `tooling/` the repository and public-mirror scripts apps vendor with
+`tooling/sync.sh`, with the shared rule texts their checks hold them to. Since 0.1.1 they hold the
+file-over-app rule (`tooling/repo/rules/file-over-app.md`), the schema of the state register a
+product may keep ([`spec/state-register/`](spec/state-register/README.md)), and the conventions
+runner's `rule-text` and `state-register` verbs that check both
+([`tooling/README.md`](tooling/README.md)).
 
 ## How an app adopts Keel
 
 1. Depend on the packages it uses at an exact version, and commit `Package.resolved`, so every
-   bump is a reviewed change in the app. To pin the release tagged `v0.1.0`:
+   bump is a reviewed change in the app. To pin the release tagged `v0.1.1`:
 
    ```swift
    dependencies: [
-     .package(url: "https://github.com/GemovicNemanja/keel.git", exact: "0.1.0")
+     .package(url: "https://github.com/GemovicNemanja/keel.git", exact: "0.1.1")
    ],
    ```
 
