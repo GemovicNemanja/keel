@@ -30,6 +30,20 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
   reconciled once it runs. `FileStamp` reads a file's identity, size and change times with `lstat` for such
   a check. `WatchEventSource`, `WatchStream`, `WatchScheduler` and `WatchTimer` let a test drive the watcher
   with stand-ins; `DispatchWatchScheduler` is the default.
+- `KeelDesign` components, each drawn only from the design configuration's values. Window chrome, always
+  solid: `KeelTitleBar` (the title centred between two slots), `KeelSidebar`, `KeelFooter`, `KeelPanel`,
+  `KeelSheet`, `KeelScrollingBody` and the `KeelCanvasWidth` layout. Rows: `KeelListRow`, `KeelFactRow` (with
+  `FactText` for words or a quoted value), `KeelNotice` (a neutral notice is the quiet note) and `KeelStatusLine`.
+  Buttons: `KeelButtonStyle` with its `Role` (primary, secondary, quiet, destructive) and `Size` (regular, the
+  small pill), `KeelIconButton`, `KeelFooterLink` and `WholeLabelButtonStyle` (`.wholeLabel`); every state keeps
+  its words at 4.5 to 1. `KeelBadge` and `StatusTone`. `keelGlass(_:)` draws the menu panel or its switch by the
+  glass rule (`spec/design/README.md` section 7.4): the macOS 26 material with the configured tint, border and top
+  light, the behind-window material under the same on macOS 15, and the solid values when the design does not
+  list the surface or Reduce Transparency or Increase Contrast is on. `KeelSegmentedSwitch` is the menu's switch
+  inside the panel and solid in the colour roles in a window. `keelGlassBackdrop(_:size:)` puts a blurred desktop
+  behind glass for offscreen images.
+- `make snapshots` also draws every component in light and dark, and the menu panel as glass, with the macOS 15
+  path forced, with Reduce Transparency, with Increase Contrast and with glass off.
 - `make test-macos` runs the opt-in `MacOS…` suites with `KEEL_MACOS_TESTS=1`.
 - `KeelDesign` (macOS 15): `KeelDesign.register(configuration:)` puts an app's design configuration, a file or a
   `DesignConfiguration`, in force over Keel's default and returns its diagnostics, logged in the `design`
