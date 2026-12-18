@@ -578,6 +578,17 @@ printf '# Architecture\n\nThe public plan.\n' > scripts/public/ARCHITECTURE.md.h
 printf '# Engineering\n\nThe public rules.\n' > scripts/public/ENGINEERING.md.head
 printf '# Example, in public\n' > public/CONTRIBUTING.md
 mkdir -p public/docs && printf 'overlaid\n' > public/docs/guide.md
+# Links to exported files, which the export writes as regular files holding what the exported tree
+# holds at the target: through a chain, to an executable file, to a file the overlay replaces, and
+# one the overlay supplies itself.
+printf 'Shared; see PLAN.md \xc2\xa71.\n<!-- public-mirror: begin private -->\nA private shared line.\n<!-- public-mirror: end private -->\n' \
+  > docs/shared.txt
+printf '#!/usr/bin/env bash\necho tool\n' > docs/tool.sh && chmod +x docs/tool.sh
+ln -s ../../docs/shared.txt modules/core/shared.txt
+ln -s ../../modules/core/shared.txt spec/area/shared.txt
+ln -s ../../docs/tool.sh modules/core/tool.sh
+ln -s ../../docs/guide.md modules/core/guide.md
+ln -s shared.txt docs/shared-public.txt && printf 'the public copy\n' > public/docs/shared-public.txt
 commit "docs: add the public tree"
 
 EXPECTED="$WORK/expected"
@@ -619,9 +630,14 @@ for f in CHANGELOG.md docs/run.sh docs/binary.dat docs/types.md docs/other.txt m
   [ -e "$f" ] && cp -p "$f" "$EXPECTED/$f"
 done
 sed 's/PLAN\.md §2/ARCHITECTURE.md §2/' spec/decisions/0001-first.md > "$EXPECTED/spec/decisions/0001-first.md"
+for f in docs/shared.txt modules/core/shared.txt spec/area/shared.txt; do printf 'Shared; see ARCHITECTURE.md \xc2\xa71.\n' > "$EXPECTED/$f"; done
+for f in docs/tool.sh modules/core/tool.sh; do cp -p docs/tool.sh "$EXPECTED/$f"; done
+printf 'overlaid\n' > "$EXPECTED/modules/core/guide.md"
+printf 'the public copy\n' > "$EXPECTED/docs/shared-public.txt"
 
 same_tree() {
   local out="$1"
+  [ -z "$(find "$out" -type l)" ] || { echo "the tree holds a link" >&2; return 1; }
   diff -r "$EXPECTED" "$out" >&2 || return 1
   (cd "$EXPECTED" && find . -type f -perm -u+x | sort) > "$WORK/modes.expected"
   (cd "$out" && find . -type f -perm -u+x | sort) > "$WORK/modes.out"
@@ -666,6 +682,26 @@ export_plant "a manifest line it cannot read" "cannot read \"include docs/\"" \
 export_plant "a derived section the source lacks" "PLAN.md has no section 9" \
   sh -c 'echo "derive EXTRA.md PLAN.md every 9" >> scripts/public/manifest'
 export_plant "a link in the overlay" "holds a link" sh -c 'ln -s CONTRIBUTING.md public/LINKED.md'
+echo outside > "$WORK/outside.txt"
+export_plant "a link outside the repository" "docs/out.txt links to ../../outside.txt, outside the repository" \
+  ln -s ../../outside.txt docs/out.txt
+export_plant "an absolute link" "docs/abs.txt links to $APP/docs/other.txt, an absolute path" \
+  ln -s "$APP/docs/other.txt" docs/abs.txt
+export_plant "a link to an excluded file" "docs/plan.md links to PLAN.md, which the manifest excludes" ln -s ../PLAN.md docs/plan.md
+export_plant "a link into an excluded folder" "links to prototypes/notes.md, which the manifest excludes" \
+  ln -s ../prototypes/notes.md docs/notes.md
+export_plant "a link through an excluded link" "docs/rules.md links to modules/core/LINK.md, which the manifest excludes" \
+  ln -s ../modules/core/LINK.md docs/rules.md
+export_plant "a link to nothing" "docs/gone.txt links to docs/missing.txt, which the source tree does not hold" \
+  ln -s missing.txt docs/gone.txt
+export_plant "a link whose target was deleted" "links to docs/shared.txt, which the source tree does not hold" rm docs/shared.txt
+export_plant "a link to a folder" "docs/mods links to modules, a folder" ln -s ../modules docs/mods
+export_plant "a loop of links" "a loop of links" sh -c 'ln -s b docs/a && ln -s a docs/b'
+ln -s ../PLAN.md docs/plan.md && commit "docs: link the plan"
+rm -rf "$WORK/out-plant"
+expect_refusal "a link to an excluded file in a commit" "docs/plan.md links to PLAN.md, which the manifest excludes" -- \
+  scripts/keel/public/export.sh --ref HEAD "$WORK/out-plant"
+git reset --quiet --hard HEAD~1
 export_plant "a product file without public keys" "no public keys" \
   sh -c 'perl -0pi -e "s/,\\s*\"public\".*\\}\\s*\\}\\s*\\z/\\n}\\n/s" example.keel.json'
 
