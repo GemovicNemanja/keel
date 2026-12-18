@@ -9,6 +9,17 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
 
 ### Added
 
+- `KeelWatch` (macOS 15, Darwin only): `Watcher` watches folders over an FSEvents stream it creates
+  directly (`FSEventSource`), reads each event through the flag table (`WatchChange(_:)`, `WatchEventFlags`),
+  gathers each burst (`Debounce.standard`: 300 ms of quiet, at most 2 s) and calls the app's reconcile with a
+  `WatchScope`: below the folders that changed, spelled as the watched paths were given, or everything after
+  lost events, a moved watched path or a wake (`woke()`), which also watch the paths again. A check the app
+  supplies runs every `checkInterval` (30 s) and what it finds is reconciled as an event's change is; a stream
+  that could not start (`streamFailure`, `WatchError`) is started again at each check. `FileStamp` reads a
+  file's identity, size and change times with `lstat` for such a check. `WatchEventSource`, `WatchStream`,
+  `WatchScheduler` and `WatchTimer` let a test drive the watcher with stand-ins; `DispatchWatchScheduler`
+  is the default.
+- `make test-macos` runs the opt-in `MacOS…` suites with `KEEL_MACOS_TESTS=1`.
 - `KeelMCP` (macOS 15, Linux): `MCPServerConfiguration` holds a server's identity, instructions, handshake and
   stateless protocol revisions and the cache hints of `server/discover`; `MCPServer.handle(line:)` answers one
   JSON-RPC line in both eras (`initialize` with negotiation, `ping`, `server/discover`, calls before
