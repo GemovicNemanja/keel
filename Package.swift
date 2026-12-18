@@ -69,8 +69,13 @@ let package = Package(
 )
 
 #if canImport(Darwin)
-  package.products.append(.library(name: "KeelWatch", targets: ["KeelWatch"]))
+  package.products += [
+    .library(name: "KeelMacEdge", targets: ["KeelMacEdge"]),
+    .library(name: "KeelWatch", targets: ["KeelWatch"]),
+  ]
   package.targets += [
+    .target(name: "KeelMacEdge", exclude: rules),
+    .testTarget(name: "KeelMacEdgeTests", dependencies: ["KeelMacEdge"]),
     .target(name: "KeelWatch", exclude: rules),
     .testTarget(name: "KeelWatchTests", dependencies: ["KeelWatch"]),
   ]
