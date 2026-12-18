@@ -55,4 +55,4 @@ Only what no check proves; `make check` and CI prove the rest.
 - [ ] A decision record accompanies any architectural decision, new package, new dependency or spike result.
 - [ ] Rule files this change made stale are updated: `AGENTS.md`, package `AGENTS.md` files, `docs/agent-guide.md`.
 - [ ] No secrets, signing material, real data or real configuration in the diff, fixtures, images or output: this repository is public.
-- [ ] `make test` ran on a Mac when the change touches a package marked Darwin.
+- [ ] `make test` ran on a Mac when the change touches a package marked Darwin, and `make test-macos` when that package has a `MacOS…` suite.
