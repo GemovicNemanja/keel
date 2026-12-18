@@ -114,6 +114,28 @@ import Testing
     }
   }
 
+  @Test func aServerWithToolsAnswersEveryOtherMethodAsWithout() throws {
+    let server = try MCPServer(conformance, tools: [try Self.tool("a")], pageSize: nil)
+    let found = Self.answers(
+      server, [Self.initialize, Self.request(1, "ping"), Self.request(2, "unknown/method")])
+    #expect(found[1]["result"] == .object([:]))
+    #expect(found[2]["error"]?["code"] == .integer(-32601))
+    let meta: JSON = .object([
+      "io.modelcontextprotocol/protocolVersion": .string("2026-07-28"),
+      "io.modelcontextprotocol/clientCapabilities": .object([:]),
+    ])
+    let stateless = Self.answers(
+      server,
+      [
+        Self.request(1, "server/discover", .object(["_meta": meta])),
+        Self.request(2, "unknown/method", .object(["_meta": meta])),
+        Self.request(3, "ping", .object(["_meta": meta])),
+      ])
+    #expect(stateless[0]["result"]?["supportedVersions"] != nil)
+    #expect(stateless[1]["error"]?["code"] == .integer(-32601))
+    #expect(stateless[2]["error"]?["code"] == .integer(-32601))
+  }
+
   @Test func withoutAPageSizeEveryToolIsOnOnePageAndNoCursorIsValid() throws {
     let tools = try ["a", "b", "c"].map { try Self.tool($0) }
     let server = try MCPServer(conformance, tools: tools, pageSize: nil)
