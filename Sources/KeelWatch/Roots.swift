@@ -26,7 +26,10 @@ struct Roots: Sendable {
     let path = Self.trimmed(reported)
     for (given, resolved) in zip(given, resolved) {
       for spelling in [resolved, given] where Self.path(path, isWithin: spelling) {
-        return .under(given + path.dropFirst(spelling.count))
+        // Only the root ends in a slash, and its children lose it with `dropFirst`.
+        let rest = path.dropFirst(spelling.count)
+        let joint = spelling.hasSuffix("/") && !given.hasSuffix("/") && !rest.isEmpty ? "/" : ""
+        return .under(given + joint + rest)
       }
     }
     let above = zip(given, resolved).filter { given, resolved in

@@ -44,4 +44,15 @@ struct PlacementTests {
     #expect(roots.place(scratch.path("link/y")) == .under(scratch.path("link") + "/y"))
     #expect(Roots.resolved("/no-such-folder-\(UUID().uuidString)/x").hasSuffix("/x"))
   }
+
+  @Test func aWatchedPathThatResolvesToTheRootKeepsItsSeparator() throws {
+    let scratch = try Scratch()
+    try FileManager.default.createSymbolicLink(
+      atPath: scratch.path("top"), withDestinationPath: "/")
+    let roots = Roots([scratch.path("top")])
+    #expect(roots.resolved == ["/"])
+    #expect(roots.place("/") == .under(scratch.path("top")))
+    #expect(roots.place("/x/") == .under(scratch.path("top") + "/x"))
+    #expect(Roots(["/"]).place("/x/") == .under("/x"))
+  }
 }
