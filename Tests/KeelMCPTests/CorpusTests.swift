@@ -5,28 +5,42 @@ import Testing
 @testable import KeelMCP
 
 // The transcripts of spec/jsonrpc/, the corpus a server in any language passes, each run through
-// the stdio loop from its input bytes to every line it writes, as one parameterised case each.
+// the stdio loop from its input bytes to every line it writes, as one parameterised case each,
+// against the server serving the conformance registry.
 @Suite struct CorpusTests {
   static func manifest(_ group: String) throws -> Manifest {
     try SpecFolder.keel().manifest(area: "jsonrpc", group: group)
   }
 
-  static let groups = ["framing", "messages", "handshake", "stateless"]
+  static let groups = ["framing", "messages", "handshake", "stateless", "tools", "guidance"]
 
   @Test(arguments: try manifest("framing").cases)
-  func framing(_ item: Case) throws { try Self.check(item) }
+  func framing(_ item: Case) throws { try Self.check(item, group: "framing") }
 
   @Test(arguments: try manifest("messages").cases)
-  func messages(_ item: Case) throws { try Self.check(item) }
+  func messages(_ item: Case) throws { try Self.check(item, group: "messages") }
 
   @Test(arguments: try manifest("handshake").cases)
-  func handshake(_ item: Case) throws { try Self.check(item) }
+  func handshake(_ item: Case) throws { try Self.check(item, group: "handshake") }
 
   @Test(arguments: try manifest("stateless").cases)
-  func stateless(_ item: Case) throws { try Self.check(item) }
+  func stateless(_ item: Case) throws { try Self.check(item, group: "stateless") }
 
-  static func check(_ item: Case) throws {
-    let result = try run(input(of: item))
+  @Test(arguments: try manifest("tools").cases)
+  func tools(_ item: Case) throws { try Self.check(item, group: "tools") }
+
+  @Test(arguments: try manifest("guidance").cases)
+  func guidance(_ item: Case) throws { try Self.check(item, group: "guidance") }
+
+  // The tool and guidance transcripts run against the conformance registry; the others against a
+  // server with no tool (spec/jsonrpc/README.md, Cases).
+  static func server(for group: String) throws -> MCPServer {
+    ["tools", "guidance"].contains(group)
+      ? try ConformanceRegistry.load().server() : MCPServer(conformance)
+  }
+
+  static func check(_ item: Case, group: String) throws {
+    let result = try run(input(of: item), server: server(for: group))
     #expect(result.outcome == .endOfInput)
     let written = try result.messages()
     let expected = try #require(item.expected?["output"]?.array).map(JSON.init)
@@ -36,7 +50,23 @@ import Testing
       #expect(failure == nil, "\(failure ?? "")")
     }
     let registry = try Registry.load()
-    for message in written { try registry.check(message) }
+    for message in written {
+      try registry.check(message)
+      try Self.checkMirror(message)
+    }
+  }
+
+  // A tools/call result's content is one text block holding its structuredContent as compact
+  // JSON (spec/jsonrpc/README.md, Tools).
+  static func checkMirror(_ message: JSON) throws {
+    guard let result = message["result"], let structured = result["structuredContent"] else {
+      return
+    }
+    let block = try #require(result["content"]?.array?.first)
+    #expect(result["content"]?.array?.count == 1)
+    #expect(block == .object(["type": .string("text"), "text": .string(text(structured))]))
+    let parsed = try JSON(parsing: Array(try #require(block["text"]?.string).utf8))
+    #expect(parsed == structured)
   }
 
   // The bytes the client writes: in the json form each item is one compact line and an LF.
@@ -62,7 +92,7 @@ import Testing
     var reached = Set<String>()
     for group in Self.groups {
       for item in try Self.manifest(group).cases {
-        for message in try run(Self.input(of: item)).messages() {
+        for message in try run(Self.input(of: item), server: Self.server(for: group)).messages() {
           if let fault = try registry.fault(answering: message) { reached.insert(fault) }
         }
       }
