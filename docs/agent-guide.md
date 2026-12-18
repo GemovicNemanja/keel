@@ -63,7 +63,7 @@ Run these before every push, cheapest first.
 |---|---|---|
 | 1 | `make check` | Everything Linux CI runs: the conventions below, formatting, warnings, failing tests, and a public API break since the last release tag that `CHANGELOG.md` doesn't announce |
 | 2 | `scripts/conventions.sh subject "<title>"` and `scripts/conventions.sh branch "$(git branch --show-current)"` | A pull request title or branch name that breaks `AGENTS.md` §9 |
-| 3 | `make test` on a Mac, when the change touches a package marked Darwin, and `make test-macos` when that package has a `MacOS…` suite | Darwin-only code that Linux CI compiles out, and behavior only a real macOS service shows |
+| 3 | `make test` on a Mac, when the change touches a package marked Darwin, and `make test-macos` when that package has a `MacOS…` suite; `make snapshots`, reading each image, when a design primitive or component looks different | Darwin-only code that Linux CI compiles out, behavior only a real macOS service shows, and a look that tests on values miss |
 | 4 | `swift package diagnose-api-breaking-changes origin/main`, on a Mac, when public API changed | A break the changelog and the version don't account for |
 | 5 | A consumer built against the change through `swift package edit`, never committed | A package that passes its own tests but doesn't fit the app it is for |
 | 6 | `make size DIFF=origin/main`, when Swift sources changed, pasted into the Size section | A product past its budget in `scripts/budgets.tsv`, and the growth the pull request adds |
