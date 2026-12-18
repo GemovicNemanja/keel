@@ -17,10 +17,12 @@ public struct MCPTool: Sendable {
   /// The four hints `tools/list` returns for the tool.
   public let annotations: MCPToolAnnotations
   let input: JSONSchema
+  let output: JSONSchema
   let handler: @Sendable (MCPToolCall) -> MCPToolResult
 
   /// A tool with its schemas checked once. `handler` runs on the calling thread, one call at a
-  /// time, only with arguments that pass `inputSchema`.
+  /// time, only with arguments that pass `inputSchema`; an answer reporting no error that fails
+  /// `outputSchema` is refused to the client with the fault `answer_invalid` in its place.
   ///
   /// Throws `nameInvalid` for a name outside 1 to 128 ASCII letters, digits, `_`, `-` and `.`;
   /// `inputSchemaInvalid` or `outputSchemaInvalid` for a schema outside the subset of
@@ -40,7 +42,7 @@ public struct MCPTool: Sendable {
       throw .inputSchemaInvalid(tool: name, reason: error.reason)
     }
     do {
-      _ = try Self.schema(outputSchema)
+      output = try Self.schema(outputSchema)
     } catch {
       throw .outputSchemaInvalid(tool: name, reason: error.reason)
     }

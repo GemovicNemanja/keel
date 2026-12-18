@@ -10,6 +10,18 @@
       "message": "The session is already initialized."
     },
     {
+      "name": "answer_invalid",
+      "code": -32603,
+      "meaning": "A tools/call request whose tool answered, reporting no error, with an object that fails the tool's output schema.",
+      "message": "The tool's answer does not match its output schema.",
+      "data": {
+        "type": "object",
+        "required": ["pointer"],
+        "additionalProperties": false,
+        "properties": { "pointer": { "description": "The JSON pointer into the answer where it fails, as spec/jsonschema/ reports it.", "type": "string" } }
+      }
+    },
+    {
       "name": "arguments_invalid",
       "code": -32602,
       "meaning": "A tools/call request whose arguments fail the tool's input schema.",

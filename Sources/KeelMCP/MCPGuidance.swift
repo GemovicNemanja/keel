@@ -57,14 +57,19 @@ public struct MCPGuidance: Sendable, Hashable {
   /// alone. An app adds its own members beside these and wraps the document in its own result.
   ///
   /// Throws `sectionsUnknown` naming every id no section has, once each, in the order given.
+  /// Ids compare byte for byte, in time linear in the request.
   public func document(sections ids: [String]) throws(MCPGuidanceError) -> [String: JSON] {
-    let asked = Set(ids)
+    // String equality is canonical equivalence, so ids are compared as their UTF-8 bytes.
+    let known = Set(sections.map { Array($0.id.utf8) })
+    var asked = Set<[UInt8]>()
     var unknown: [String] = []
-    for id in ids where !sections.contains(where: { $0.id == id }) && !unknown.contains(id) {
+    for id in ids {
+      let bytes = Array(id.utf8)
+      guard asked.insert(bytes).inserted, !known.contains(bytes) else { continue }
       unknown.append(id)
     }
     guard unknown.isEmpty else { throw .sectionsUnknown(unknown) }
-    let carried = zip(sections, objects).filter { asked.contains($0.0.id) }.map(\.1)
+    let carried = zip(sections, objects).filter { asked.contains(Array($0.0.id.utf8)) }.map(\.1)
     return assemble(carried)
   }
 

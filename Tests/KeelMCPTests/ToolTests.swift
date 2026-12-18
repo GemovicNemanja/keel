@@ -188,6 +188,44 @@ import Testing
     #expect(found[3]["result"]?["structuredContent"] == .object(["seen": .integer(2)]))
   }
 
+  @Test func anAnswerFailingTheOutputSchemaIsRefusedUnlessItReportsAnError() throws {
+    let output: JSON = .object([
+      "type": .string("object"), "required": .array([.string("n")]),
+      "properties": .object(["n": .object(["type": .string("integer")])]),
+    ])
+    let tool = try Self.tool("t", output: output) { call in
+      Self.answer(call.arguments, isError: call.arguments["fail"] != nil)
+    }
+    let server = try MCPServer(conformance, tools: [tool], pageSize: nil)
+    let call = { (id: Int, arguments: [String: JSON]) in
+      Self.request(
+        id, "tools/call", .object(["name": .string("t"), "arguments": .object(arguments)]))
+    }
+    let found = Self.answers(
+      server,
+      [
+        Self.initialize, call(1, ["n": .string("x")]), call(2, [:]), call(3, ["n": .integer(1)]),
+        call(4, ["fail": .bool(true)]),
+      ])
+    #expect(found[1]["error"]?["code"] == .integer(-32603))
+    #expect(found[1]["error"]?["data"] == .object(["pointer": .string("/n")]))
+    #expect(found[2]["error"]?["data"] == .object(["pointer": .string("")]))
+    #expect(found[3]["result"]?["structuredContent"] == .object(["n": .integer(1)]))
+    #expect(found[4]["result"]?["isError"] == .bool(true))
+  }
+
+  @Test func aNameIsMatchedByteForByteNotByCanonicalEquivalence() throws {
+    let server = try MCPServer(conformance, tools: [try Self.tool("K")], pageSize: nil)
+    let found = Self.answers(
+      server,
+      [
+        Self.initialize, Self.request(1, "tools/call", .object(["name": .string("\u{212A}")])),
+        Self.request(2, "tools/call", .object(["name": .string("K")])),
+      ])
+    #expect(found[1]["error"]?["data"] == .object(["name": .string("\u{212A}")]))
+    #expect(found[2]["result"]?["isError"] == .bool(false))
+  }
+
   @Test func theMirrorIsTheAnswerAsCompactJSON() throws {
     let tool = try Self.tool("t") { _ in
       Self.answer(

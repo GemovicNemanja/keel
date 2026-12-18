@@ -41,9 +41,22 @@
       "title": "Refuse",
       "description": "Answers with its arguments, reporting an error.",
       "inputSchema": { "type": "object" },
-      "outputSchema": { "type": "object" },
+      "outputSchema": { "type": "object", "required": ["reason"] },
       "annotations": { "readOnlyHint": false, "destructiveHint": true, "idempotentHint": false, "openWorldHint": true },
       "answer": "error"
+    },
+    {
+      "name": "relay",
+      "title": "Relay",
+      "description": "Answers with its arguments, which its output schema requires to hold text.",
+      "inputSchema": { "type": "object" },
+      "outputSchema": {
+        "type": "object",
+        "required": ["arguments"],
+        "properties": { "arguments": { "type": "object", "required": ["text"] } }
+      },
+      "annotations": { "readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false },
+      "answer": "arguments"
     }
   ],
   "guidance": {

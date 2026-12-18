@@ -4,6 +4,7 @@ import KeelJSONSchema
 // checks this table against the registry, both ways.
 enum Fault: String, CaseIterable, Sendable {
   case alreadyInitialized = "already_initialized"
+  case answerInvalid = "answer_invalid"
   case argumentsInvalid = "arguments_invalid"
   case idInvalid = "id_invalid"
   case jsonrpcInvalid = "jsonrpc_invalid"
@@ -23,6 +24,7 @@ enum Fault: String, CaseIterable, Sendable {
     switch self {
     case .notJSON: -32700
     case .methodNotFound: -32601
+    case .answerInvalid: -32603
     case .argumentsInvalid, .metaInvalid, .paramsInvalid, .paramsMemberInvalid, .toolUnknown:
       -32602
     case .versionUnsupported: -32022
@@ -35,6 +37,7 @@ enum Fault: String, CaseIterable, Sendable {
   var message: String {
     switch self {
     case .alreadyInitialized: "The session is already initialized."
+    case .answerInvalid: "The tool's answer does not match its output schema."
     case .argumentsInvalid: "The arguments do not match the tool's input schema."
     case .idInvalid: "A request's id is a string or an integer."
     case .jsonrpcInvalid: "A message's jsonrpc member is \"2.0\"."
