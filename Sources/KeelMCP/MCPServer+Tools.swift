@@ -41,7 +41,9 @@ extension MCPServer {
   // The checks before dispatch, in the contract's order, then the tool's answer.
   func call(_ params: [String: JSON]) throws(Refusal) -> [String: JSON] {
     guard case .string(let name)? = params["name"] else { throw Self.memberInvalid("name") }
-    guard let position = positions[name] else {
+    // Registered names are ASCII, and String equality is canonical equivalence, under which a
+    // name such as U+212A would match "K": only an ASCII name is looked up, so a match is exact.
+    guard name.utf8.allSatisfy({ $0 < 0x80 }), let position = positions[name] else {
       throw Refusal(fault: .toolUnknown, data: .object(["name": .string(name)]))
     }
     let arguments: [String: JSON]
@@ -56,7 +58,15 @@ extension MCPServer {
     } catch {
       throw Refusal(fault: .argumentsInvalid, data: .object(["pointer": .string(error.pointer)]))
     }
-    return tool.handler(MCPToolCall(name: name, arguments: arguments)).result
+    let answer = tool.handler(MCPToolCall(name: name, arguments: arguments))
+    if !answer.isError {
+      do {
+        try tool.output.validate(.object(answer.structuredContent))
+      } catch {
+        throw Refusal(fault: .answerInvalid, data: .object(["pointer": .string(error.pointer)]))
+      }
+    }
+    return answer.result
   }
 
   static func memberInvalid(_ member: String) -> Refusal {

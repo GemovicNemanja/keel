@@ -93,4 +93,20 @@ import Testing
       try made.document(sections: ["z", "a", "A", "z", "a.b"])
     }
   }
+
+  @Test func idsAreComparedByteForByte() throws {
+    let made = try Self.guidance([Self.section("a")])
+    // Canonically equivalent, so equal as Swift strings, but different bytes.
+    #expect(throws: MCPGuidanceError.sectionsUnknown(["\u{E9}", "e\u{301}"])) {
+      try made.document(sections: ["\u{E9}", "a", "e\u{301}", "\u{E9}"])
+    }
+  }
+
+  @Test func aLongRequestNamesEachUnknownIdOnce() throws {
+    let made = try Self.guidance([Self.section("a")])
+    let ids = (0..<20_000).map { "x\($0)" }
+    #expect(throws: MCPGuidanceError.sectionsUnknown(ids)) {
+      try made.document(sections: ids + ids + ["a"])
+    }
+  }
 }
