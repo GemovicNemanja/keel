@@ -9,6 +9,17 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
 
 ### Added
 
+- `KeelWatch` (macOS 15, Darwin only): `Watcher` watches folders over an FSEvents stream it creates
+  directly (`FSEventSource`), reads each event through the flag table (`WatchChange(_:)`, `WatchEventFlags`),
+  gathers each burst (`Debounce.standard`: 300 ms of quiet, at most 2 s) and calls the app's reconcile with a
+  `WatchScope`: below the folders that changed, spelled as the watched paths were given, or everything after
+  lost events, a moved watched path or a wake (`woke()`), which also watch the paths again. A check the app
+  supplies runs every `checkInterval` (30 s) and what it finds is reconciled as an event's change is; a stream
+  that could not start (`streamFailure`, `WatchError`) is started again at each check, and everything is
+  reconciled once it runs. `FileStamp` reads a file's identity, size and change times with `lstat` for such
+  a check. `WatchEventSource`, `WatchStream`, `WatchScheduler` and `WatchTimer` let a test drive the watcher
+  with stand-ins; `DispatchWatchScheduler` is the default.
+- `make test-macos` runs the opt-in `MacOS…` suites with `KEEL_MACOS_TESTS=1`.
 - `KeelDesign` (macOS 15): `KeelDesign.register(configuration:)` puts an app's design configuration, a file or a
   `DesignConfiguration`, in force over Keel's default and returns its diagnostics, logged in the `design`
   category; in a debug build a registered file and its folder are watched and each saved change redraws, a
@@ -36,6 +47,20 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
 - `spec/jsonrpc/`: the transport, message and era rules of an MCP server on standard input and output, the fault
   registry `faults.json` with its schema, and the transcripts every server passes: framing, messages, the
   handshake era and the stateless era.
+- `KeelMCP` tools and guidance: `MCPServer.init(_:tools:pageSize:)` serves a registry of `MCPTool`s, each with
+  its title, description, input and output schemas, all four `MCPToolAnnotations` and a handler taking an
+  `MCPToolCall` and answering an `MCPToolResult`; `tools/list` returns the registry in pages with
+  decimal-position cursors, and the stateless era's cache hints; `tools/call` refuses a missing name, an unknown
+  tool, arguments that are not an object and arguments failing the input schema (with the pointer) before the
+  handler runs, refuses an answer, an error included, that fails the output schema, and mirrors the answer as one
+  text block. `MCPToolError` refuses an invalid name or schema, a repeated name, a page size below 1 and an
+  answer holding a number that is not finite. `MCPGuidance` checks an orientation and its `MCPGuidanceSection`s
+  against their caps when it is made (`MCPGuidanceError`), and `document(sections:)` assembles the orientation,
+  the contents with each section's bytes and the sections asked for.
+- `spec/jsonrpc/`: the rules of `tools/list`, `tools/call` and the guidance document; the faults
+  `answer_invalid`, `arguments_invalid`, `params_member_invalid` and `tool_unknown`; `conformance.json`, the
+  tools and guidance of the server under test, with its schema; and the transcripts `tools.json` and
+  `guidance.json`.
 - Decision record 0008: `KeelMCP` is hand-rolled with no third-party dependency, and the official MCP Swift SDK
   is only a test client, from a separate package.
 - `KeelDesignConfig` (macOS 15, Linux): `DesignConfiguration` reads a design configuration file
