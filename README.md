@@ -51,8 +51,9 @@ shared rule texts their checks hold them to.
    to its targets. Never commit a dependency on a branch or a local path.
 2. Keep the app's own floor at macOS 15 or later.
 3. Use the design system's default look as it is, or register an override file in the same JSON
-   format: every value the file sets takes effect, and every value it leaves out comes from
-   Keel's default. The format and its schema live in `spec/design/`.
+   format with `KeelDesign.register(configuration:)` at launch: every value the file sets takes
+   effect, and every value it leaves out comes from Keel's default. Apply `keelDesign()` at the
+   root of each scene. The format and its schema live in `spec/design/`.
 4. Run the conformance suites from `spec/` in the app's own tests where it implements a contract
    itself: `KeelFixtures` reads them from the pinned Keel checkout (`SpecFolder.keel()`).
 5. To bump, read the `CHANGELOG.md` sections in between and apply each Breaking entry's
