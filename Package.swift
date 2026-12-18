@@ -3,7 +3,7 @@ import PackageDescription
 
 // One library product per target, macOS 15 the floor, Swift 6 language mode. Every target keeps its
 // rule files out of the build. A product that uses an Apple framework joins only behind
-// canImport(Darwin), so the package resolves and builds on Linux.
+// canImport(Darwin), below, so the package resolves and builds on Linux.
 
 let rules = ["AGENTS.md", "CLAUDE.md"]
 
@@ -45,3 +45,11 @@ let package = Package(
   ],
   swiftLanguageModes: [.v6]
 )
+
+#if canImport(Darwin)
+  package.products.append(.library(name: "KeelWatch", targets: ["KeelWatch"]))
+  package.targets += [
+    .target(name: "KeelWatch", exclude: rules),
+    .testTarget(name: "KeelWatchTests", dependencies: ["KeelWatch"]),
+  ]
+#endif
