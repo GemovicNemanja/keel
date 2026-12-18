@@ -8,29 +8,39 @@ import Testing
 let macOSTestsEnabled = ProcessInfo.processInfo.environment["KEEL_MACOS_TESTS"] == "1"
 
 /// Apple's tools and Security's translocation lookup, run for real on a disposable folder only:
-/// nothing reaches the Trash, Gatekeeper is never asked, and nothing opens.
+/// nothing reaches the Trash, Gatekeeper is never asked, and nothing opens. No scratch bundle is
+/// named as an app: macOS reports a quarantined app bundle as damaged, in a dialog on the screen.
 @Suite(.enabled(if: macOSTestsEnabled))
 struct MacOSMoveSystemTests {
   private let system = ApplicationsMoveSystem()
 
+  private func quarantine(_ path: String) throws {
+    try system.run(
+      "/usr/bin/xattr", ["-w", "com.apple.quarantine", "0081;00000000;test;", path],
+      bound: .seconds(30))
+  }
+
   @Test func dittoCopiesTheBundleWithItsQuarantineAttribute() throws {
     let scratch = try Scratch()
-    let bundle = try scratch.bundle("A.app", ["CFBundleShortVersionString": "1"])
+    let bundle = try scratch.bundle("A", ["CFBundleShortVersionString": "1"])
+    let plist = "Contents/Info.plist"
     #expect(!system.isQuarantined(bundle))
-    try system.run(
-      "/usr/bin/xattr", ["-w", "com.apple.quarantine", "0081;00000000;test;", bundle],
-      bound: .seconds(30))
+    try quarantine(bundle)
+    try quarantine(join(bundle, plist))
     #expect(system.isQuarantined(bundle))
 
-    try system.copy(bundle, to: scratch.at("B.app"))
-    #expect(system.version(of: scratch.at("B.app")) == BundleVersion(release: [1], build: 0))
-    #expect(system.isQuarantined(scratch.at("B.app")), "the copy keeps the attribute")
-    try system.removeQuarantine(scratch.at("B.app"))
-    #expect(!system.isQuarantined(scratch.at("B.app")))
+    let copy = scratch.at("B")
+    try system.copy(bundle, to: copy)
+    #expect(system.version(of: copy) == BundleVersion(release: [1], build: 0))
+    #expect(system.isQuarantined(copy), "the copy keeps the attribute")
+    #expect(system.isQuarantined(join(copy, plist)), "and so does every file in it")
+    try system.removeQuarantine(copy)
+    #expect(!system.isQuarantined(copy))
+    #expect(!system.isQuarantined(join(copy, plist)), "removed from everything in the bundle")
     #expect(system.isQuarantined(bundle))
 
     #expect(throws: MoveStepError.self) {
-      try system.copy(scratch.at("missing.app"), to: scratch.at("C.app"))
+      try system.copy(scratch.at("missing"), to: scratch.at("C"))
     }
   }
 
@@ -55,7 +65,7 @@ struct MacOSMoveSystemTests {
 
   @Test func aRunningSystemAppIsOpenAndADisposableBundleIsNot() throws {
     let scratch = try Scratch()
-    let bundle = try scratch.bundle("A.app", ["CFBundleShortVersionString": "1"])
+    let bundle = try scratch.bundle("A", ["CFBundleShortVersionString": "1"])
     #expect(!system.isOpen(bundle))
     let running = NSWorkspace.shared.runningApplications.compactMap(\.bundleURL)
       .map { $0.path(percentEncoded: false) }.first { $0.hasPrefix("/System/") }

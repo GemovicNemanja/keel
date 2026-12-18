@@ -97,7 +97,7 @@ These hold everywhere. Code that violates them is wrong by default; an exception
 - **Corpora and fixtures are the source of truth**, loaded from `spec/` at run time, never copied into tests. An empty or missing manifest fails. A corpus outcome is a contract every consumer's tests rely on: changing one is a Public API change.
 - **Both floors are proven.** A package with a macOS 26 path tests its macOS 15 fallback by injecting the availability decision, so the fallback runs on any Mac.
 - **Never weaken a check.** A red check is information; fix the cause. A flaky test is fixed, or quarantined with `.disabled("quarantined: <issue link>")`, never retried until it passes.
-- **Design and rendering** are proven by tests on values and by offscreen images from the snapshot package: evidence for review, not golden tests. Nothing opens a window.
+- **Nothing reaches the owner's screen.** Design and rendering are proven by tests on values and offscreen images from the snapshot package, as evidence, not golden tests. No test shows a window, dialog or notification, registers with Launch Services, or quarantines an app bundle, which macOS reports as damaged; `make conventions` refuses `com.apple.quarantine` with a `.app` path in `Tests/`.
 
 ## 7. Sign-off gates
 
