@@ -15,25 +15,32 @@ import Testing
   static let groups = ["framing", "messages", "handshake", "stateless", "tools", "guidance"]
 
   @Test(arguments: try manifest("framing").cases)
-  func framing(_ item: Case) throws { try Self.check(item) }
+  func framing(_ item: Case) throws { try Self.check(item, group: "framing") }
 
   @Test(arguments: try manifest("messages").cases)
-  func messages(_ item: Case) throws { try Self.check(item) }
+  func messages(_ item: Case) throws { try Self.check(item, group: "messages") }
 
   @Test(arguments: try manifest("handshake").cases)
-  func handshake(_ item: Case) throws { try Self.check(item) }
+  func handshake(_ item: Case) throws { try Self.check(item, group: "handshake") }
 
   @Test(arguments: try manifest("stateless").cases)
-  func stateless(_ item: Case) throws { try Self.check(item) }
+  func stateless(_ item: Case) throws { try Self.check(item, group: "stateless") }
 
   @Test(arguments: try manifest("tools").cases)
-  func tools(_ item: Case) throws { try Self.check(item) }
+  func tools(_ item: Case) throws { try Self.check(item, group: "tools") }
 
   @Test(arguments: try manifest("guidance").cases)
-  func guidance(_ item: Case) throws { try Self.check(item) }
+  func guidance(_ item: Case) throws { try Self.check(item, group: "guidance") }
 
-  static func check(_ item: Case) throws {
-    let result = try run(input(of: item), server: ConformanceRegistry.load().server())
+  // The tool and guidance transcripts run against the conformance registry; the others against a
+  // server with no tool (spec/jsonrpc/README.md, Cases).
+  static func server(for group: String) throws -> MCPServer {
+    ["tools", "guidance"].contains(group)
+      ? try ConformanceRegistry.load().server() : MCPServer(conformance)
+  }
+
+  static func check(_ item: Case, group: String) throws {
+    let result = try run(input(of: item), server: server(for: group))
     #expect(result.outcome == .endOfInput)
     let written = try result.messages()
     let expected = try #require(item.expected?["output"]?.array).map(JSON.init)
@@ -85,8 +92,7 @@ import Testing
     var reached = Set<String>()
     for group in Self.groups {
       for item in try Self.manifest(group).cases {
-        let server = try ConformanceRegistry.load().server()
-        for message in try run(Self.input(of: item), server: server).messages() {
+        for message in try run(Self.input(of: item), server: Self.server(for: group)).messages() {
           if let fault = try registry.fault(answering: message) { reached.insert(fault) }
         }
       }

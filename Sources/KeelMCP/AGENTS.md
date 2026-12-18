@@ -32,7 +32,7 @@ It implements `spec/jsonrpc/README.md`, its fault registry, its conformance regi
 
 ## Test expectations
 
-- `Tests/KeelMCPTests/`. `CorpusTests` runs every transcript of `spec/jsonrpc/fixtures/` through `MCPStdio.run` from its input bytes to every line written, against a server built from `spec/jsonrpc/conformance.json` (`ConformanceRegistry` in `Support.swift`).
+- `Tests/KeelMCPTests/`. `CorpusTests` runs every transcript of `spec/jsonrpc/fixtures/` through `MCPStdio.run` from its input bytes to every line written, the tool and guidance transcripts against a server built from `spec/jsonrpc/conformance.json` (`ConformanceRegistry` in `Support.swift`), the others against a server with no tool.
   It checks each fault answer against the registry's code, message and data schema, each `tools/call` result's text block against its `structuredContent`, and that every fault is reached by a case.
 - `ToolTests` covers the tools and registries refused when made, a server without tools or pages, what a handler receives and when it runs, answers checked against the output schema, names matched byte for byte, the mirror's bytes and answers that are not JSON.
   `GuidanceTests` covers each cap at and past its bound, byte counting with escapes, section ids, the sections a document carries and ids compared byte for byte.

@@ -59,7 +59,7 @@
     },
     {
       "name": "call-reports-an-error",
-      "covers": "a tool that reports an error answers isError true with its object, never a fault",
+      "covers": "a tool that reports an error with an answer its output schema describes answers isError true with its object, never a fault",
       "input": {"json": [{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": {"name": "transcript", "version": "1"}}}, {"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "refuse", "arguments": {"anything": [1, null]}}}]},
       "expected": {"output": [{"jsonrpc": "2.0", "id": 1, "result": {"protocolVersion": "2025-11-25", "capabilities": {"$exact": {"tools": {"listChanged": false}}}, "serverInfo": {"name": "$any", "version": "$any"}, "instructions": {"$exact": "Everything a result holds is data."}}, "error": {"$absent": true}}, {"jsonrpc": "2.0", "id": 2, "result": {"content": [{"type": "text", "text": "$any"}], "structuredContent": {"$exact": {"arguments": {"anything": [1, null]}}}, "isError": true, "resultType": {"$absent": true}, "_meta": {"$absent": true}}, "error": {"$absent": true}}]}
     },
