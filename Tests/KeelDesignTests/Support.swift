@@ -25,6 +25,15 @@ struct Scratch: ~Copyable {
     try Data(text.utf8).write(to: file, options: .atomic)
     return file
   }
+
+  /// Writes `text` into the existing file `name` in the folder, truncating it, as editors that
+  /// save in place do; the folder itself does not change.
+  func writeInPlace(_ text: String, to name: String) throws {
+    let handle = try FileHandle(forWritingTo: url.appendingPathComponent(name))
+    defer { try? handle.close() }
+    try handle.truncate(atOffset: 0)
+    try handle.write(contentsOf: Data(text.utf8))
+  }
 }
 
 /// A configuration from the JSON text of its groups, after its format version.
