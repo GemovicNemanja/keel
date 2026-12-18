@@ -209,8 +209,10 @@ fi
     $copied++;
   }
 
+  my %derived;
   for my $d (@derive) {
     my ($to, $from, undef, @sections) = @$d;
+    $derived{$to} = 1;
     my %wanted = map { $_ => 1 } @sections;
     my $text = read_bytes("$src/$from");
     utf8::decode($text) or die "export: $from is not UTF-8\n";
@@ -257,10 +259,11 @@ fi
 
   # A link holds what the exported tree holds at its target, its private blocks removed and its
   # citations rewritten, with the target`s mode; it is copied once everything else is written so the
-  # overlay`s file at the target is the one it holds.
+  # overlay`s file at the target is the one it holds. A derived document or the overlay`s file at the
+  # link`s own path replaces it, as either replaces a file there.
   for my $link (@links) {
     my ($path, $target) = @$link;
-    next if $overlaid{$path};
+    next if $overlaid{$path} || $derived{$path};
     write_bytes("$out/$path", read_bytes("$out/$target"), (stat "$out/$target")[2]);
     $copied++;
   }
