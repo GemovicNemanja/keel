@@ -20,6 +20,24 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
   a check. `WatchEventSource`, `WatchStream`, `WatchScheduler` and `WatchTimer` let a test drive the watcher
   with stand-ins; `DispatchWatchScheduler` is the default.
 - `make test-macos` runs the opt-in `MacOS…` suites with `KEEL_MACOS_TESTS=1`.
+- `KeelDesign` (macOS 15): `KeelDesign.register(configuration:)` puts an app's design configuration, a file or a
+  `DesignConfiguration`, in force over Keel's default and returns its diagnostics, logged in the `design`
+  category; in a debug build a registered file and its folder are watched and each saved change redraws, a
+  refused one keeping the last good design. `KeelDesign.resolved` is observable. `keelDesign()` hands every view the
+  `keelTokens` of its appearance, from the colour scheme and Increase Contrast, and fixes the scheme for a
+  design with one appearance. `Color(_:)` draws a `DesignColor`. Type: the default text face, Inter (SIL OFL
+  1.1, in `THIRD_PARTY_NOTICES.md`), bundled and registered for the process at the first face lookup;
+  `TypeRole`, `TypeWeight`, `DesignTokens.font(_:weight:)` (the first installed family of the role's face at the
+  nearest weight, or the system face) and `keelType(_:weight:lineHeight:)` with the design's line boxes. Text
+  and layout: `GreedyText`, `SharedLine`, `WholePoints`, and `keelTooltip(_:)` with `keelTooltipHost()`, a
+  tooltip card kept inside its window. Glyphs: `GlyphPart`, `GlyphDrawing`, `GlyphView` and `KeelGlyph`, a
+  generic set of 37 icons on 16 and 20 point grids (Wonder Icons, MIT, in `THIRD_PARTY_NOTICES.md`).
+- `KeelSnapshots` (macOS 15, test support): `OffscreenRenderer.render(_:size:appearance:)` draws a SwiftUI
+  view in light or dark with no window into an sRGB `Snapshot` (`png`, `pixel(x:y:)`, `distinctColors`),
+  and `windowCount()` shows none was opened; `Backdrop` and `BackdropStage` put a fixed desktop, blurred and
+  saturated as given, behind glass.
+- `make snapshots` draws every design primitive and the glyph set in light and dark into a new temporary
+  folder, with an `index.json`, for review.
 - `KeelMCP` (macOS 15, Linux): `MCPServerConfiguration` holds a server's identity, instructions, handshake and
   stateless protocol revisions and the cache hints of `server/discover`; `MCPServer.handle(line:)` answers one
   JSON-RPC line in both eras (`initialize` with negotiation, `ping`, `server/discover`, calls before
