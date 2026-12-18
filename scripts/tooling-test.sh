@@ -660,6 +660,13 @@ scripts/keel/public/export.sh --ref HEAD "$WORK/out-ref" 2>/dev/null || fail "th
 same_tree "$WORK/out-ref" || fail "the export of a commit writes the commit's tree"
 reset_tree
 
+cases=$((cases + 1))
+ln -s README.md ARCHITECTURE.md
+scripts/keel/public/export.sh "$WORK/out-derived" 2>/dev/null || fail "the export of a link at a derived path runs"
+cmp -s "$EXPECTED/ARCHITECTURE.md" "$WORK/out-derived/ARCHITECTURE.md" || fail "a derived document replaces a link at its path"
+rm -rf "$WORK/out-derived"
+reset_tree
+
 expect_refusal "an export into a folder that is not empty" "is not empty" -- scripts/keel/public/export.sh "$WORK/out"
 export_plant() {
   local name="$1" expected="$2"

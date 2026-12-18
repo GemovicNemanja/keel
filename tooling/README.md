@@ -85,12 +85,12 @@ both lines and everything between them, in any text file, whatever comment marks
 
 The public tree holds no symbolic links. The export writes a link as a regular file holding what the
 exported tree holds at its target, with the target's mode: its private blocks removed, its citations
-rewritten, and the overlay's file when the overlay replaces the target. The overlay's own file at the
-link's path still wins. So a source that links to a file elsewhere in the repository, such as a
-package that embeds a spec file, exports a tree that builds. The export follows a chain of links one
-step at a time and refuses the export when a step is an absolute path, leaves the repository, or
-lands on an excluded path, a folder, a path the source tree does not hold or a link already passed.
-A link the manifest excludes is left out without being followed.
+rewritten, and the overlay's file when the overlay replaces the target. A derived document or the
+overlay's own file at the link's path still wins. So a source that links to a file elsewhere in the
+repository, such as a package that embeds a spec file, exports a tree that builds. The export
+follows a chain of links one step at a time and refuses the export when a step is an absolute path,
+leaves the repository, or lands on an excluded path, a folder, a path the source tree does not hold
+or a link already passed. A link the manifest excludes is left out without being followed.
 
 ## Shared rules
 
