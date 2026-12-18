@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup conventions test-scripts check fmt fmt-check lint test api-break build size
+.PHONY: help setup conventions test-scripts check fmt fmt-check lint test test-macos api-break build size
 
 help: ## Show the available targets
 	@awk 'BEGIN {FS = ":.*?## "; printf "Usage: make <target>\n\nTargets:\n"} \
@@ -45,6 +45,13 @@ lint: ## Build every target with warnings as errors
 TEST_WORKERS ?= 4
 test: test-scripts ## Run the tests (TEST_WORKERS=<n> sets the parallel workers)
 	@if $(HAS_PACKAGE); then swift test --parallel --num-workers $(TEST_WORKERS) --force-resolved-versions; \
+	else $(NO_PACKAGE); fi
+
+# Suites named MacOS... run real macOS services, such as FSEvents streams over a temporary folder, and
+# skip themselves unless KEEL_MACOS_TESTS=1. Linux has none of them.
+test-macos: ## Run the opt-in macOS suites (a Mac only)
+	@if [ "$$(uname -s)" != Darwin ]; then echo "$@: skipped, the macOS suites need a Mac"; \
+	elif $(HAS_PACKAGE); then KEEL_MACOS_TESTS=1 swift test --force-resolved-versions --filter MacOS; \
 	else $(NO_PACKAGE); fi
 
 # SwiftPM's diagnosis against the last release tag; a break passes only when CHANGELOG.md announces it.
