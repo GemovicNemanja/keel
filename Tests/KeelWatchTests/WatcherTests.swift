@@ -145,7 +145,7 @@ struct WatcherTests {
     #expect(rig.reconciles.all.count == 1, "a check that finds nothing reconciles nothing")
   }
 
-  @Test func aStreamThatFailsIsStartedAgainAtTheNextCheck() {
+  @Test func aStreamThatFailsIsStartedAgainAtTheNextCheckAndThenReadsEverything() {
     let rig = Rig()
     rig.source.refuse(true)
     rig.watcher.start()
@@ -154,12 +154,17 @@ struct WatcherTests {
     rig.checks.report([.at("/w/b/missed")])
     rig.advance(30_300)
     #expect(rig.reconciles.all == [below("/w/b/missed")], "checks run without a stream")
+    rig.advance(30_000)
+    #expect(rig.reconciles.all.count == 1, "a start that fails again reads nothing more")
     rig.source.refuse(false)
     rig.advance(29_700)
     #expect(rig.watcher.streamFailure == nil)
     #expect(rig.source.streams.count == 1)
+    rig.advance(300)
+    #expect(rig.reconciles.all.last == .everything, "what changed while it was down is unknown")
     rig.advance(30_000)
     #expect(rig.source.streams.count == 1, "a running stream is left alone")
+    #expect(rig.reconciles.all.count == 2)
   }
 
   @Test func aWakeWatchesAgainAndReadsEverything() {

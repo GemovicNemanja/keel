@@ -5,7 +5,7 @@ It implements the `KeelWatch` row of `PLAN.md` §2.1: a port of the generic part
 
 ## Purpose
 
-- `Watcher`: the loop. `start()`, `woke()` (the wake hook the app calls), `stop()`, `streamFailure`. Reconcile and check run on the scheduler, one at a time; scopes are spelled as the paths were given.
+- `Watcher`: the loop. `start()`, `woke()` (the wake hook the app calls), `stop()`, `streamFailure`. Reconcile and check run on the scheduler, one at a time; scopes are spelled as the paths were given. A stream that could not start is started again at each check, and everything is reconciled once it runs, since nothing watched in between.
 - `WatchChange(_:)`: the flag table. A moved path outranks lost events, which outrank a change at the event's path.
 - `FSEventSource`: the stream, with `kFSEventStreamCreateFlagNoDefer | kFSEventStreamCreateFlagWatchRoot`, from now on, on a serial queue of its own.
 - `FileStamp`: what a stat-only check compares, read with `lstat`.
