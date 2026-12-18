@@ -48,6 +48,36 @@ import Testing
     #expect(Faces.member(of: "helvetica neue", weight: 0) == "HelveticaNeue")
   }
 
+  @Test func theBundledFilesAreTheDefaultTextFacesFourWeights() throws {
+    let urls = BundledFaces.urls
+    var names: [String] = []
+    for url in urls {
+      let descriptors = try #require(
+        CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as? [CTFontDescriptor])
+      #expect(descriptors.count == 1, "\(url.lastPathComponent)")
+      for descriptor in descriptors {
+        let font = CTFontCreateWithFontDescriptor(descriptor, 12, nil)
+        #expect(tokens.type.family.text.first == CTFontCopyFamilyName(font) as String)
+        names.append(CTFontCopyPostScriptName(font) as String)
+      }
+    }
+    #expect(names == ["Inter-Bold", "Inter-Medium", "Inter-Regular", "Inter-SemiBold"])
+  }
+
+  @Test func theDefaultTextFaceIsFoundAtEachWeight() {
+    let faces: [TypeWeight: String] = [
+      .regular: "Inter-Regular", .medium: "Inter-Medium", .semibold: "Inter-SemiBold",
+      .bold: "Inter-Bold",
+    ]
+    for (weight, name) in faces {
+      for role in TypeRole.allCases where role != .mono {
+        #expect(Faces.find(tokens.face(role, weight: weight)) == .named(name), "\(role) \(weight)")
+      }
+      let font = Faces.font(tokens.face(.body, weight: weight))
+      #expect(CTFontCopyPostScriptName(font) as String == name)
+    }
+  }
+
   @Test func thePlatformNamesAndAMissingFamilyFallBack() {
     let regular = Faces.trait(400)
     #expect(
