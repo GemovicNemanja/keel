@@ -9,6 +9,17 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
 
 ### Added
 
+- `KeelMacEdge` (macOS 15, Darwin only): `HotKey` names a global shortcut by key and modifiers and gives its
+  `chord` for the hot key API; `HotKeyFollower` keeps one registration in step with an app's setting through
+  `CarbonHotKey` (`RegisterEventHotKey`, exclusive) and reports a refused shortcut once per value.
+  `LoginItemKeeper` keeps the app's login item (`MainAppLoginItem`, `SMAppService.mainApp`) in step with a
+  setting: only an installed copy touches it, a refused registration is not repeated until the setting changes,
+  and an item the person switched off in Login Items is never switched back on. `Placement` judges a copy
+  installed in either Applications folder (`InstalledLocations`), in one of the app's `BuildFolder`s, or
+  elsewhere, which offers the move; `BundleOrigin.main()` finds where a translocated copy was opened from.
+  `moveToApplications(_:system:)` moves such a copy into Applications, never over a newer copy, and answers a
+  `MoveOutcome` with `MoveNote`s; `ApplicationsMoveSystem` is the platform's side, and `MoveSystem`,
+  `LoginItemService` and `HotKeyRegistering` let tests use stand-ins.
 - `KeelWatch` (macOS 15, Darwin only): `Watcher` watches folders over an FSEvents stream it creates
   directly (`FSEventSource`), reads each event through the flag table (`WatchChange(_:)`, `WatchEventFlags`),
   gathers each burst (`Debounce.standard`: 300 ms of quiet, at most 2 s) and calls the app's reconcile with a
