@@ -144,9 +144,13 @@ public struct SettingsWriter: Sendable {
       guard let replaces = edit.replaces else { return replaced }
       let indent = entry.keySpan.lowerBound - start
       let old = file.lines(Self.comment(replaces, indent: indent))
-      guard replaced[..<start].reversed().starts(with: old.reversed()) else { return replaced }
+      let from = start - old.count
+      // The block stands only as whole lines: a line that merely ends with its bytes is the person's.
+      guard replaced[..<start].reversed().starts(with: old.reversed()),
+        from == 0 || replaced[from - 1] == 0x0A
+      else { return replaced }
       let new = file.lines(Self.comment(edit.block, indent: indent))
-      return File.splice(replaced, start - old.count..<start, new)
+      return File.splice(replaced, from..<start, new)
     case (.found(let entry), .remove): return file.remove(entry, block: edit.block)
     case (.missing, .remove): return file.bytes
     case (.missing(let depth, let parent), .set(let value)):

@@ -382,6 +382,58 @@
       }
     },
     {
+      "name": "restate-only-whole-lines",
+      "covers": "a comment line that only ends with the replaced block's line is not that block, so it stays",
+      "input": {
+        "text": "items:\n  work:\n    # Mine.    # Set to 7 by you.\n    days: 7\n"
+      },
+      "profile": "multi-line-with-null",
+      "edits": [
+        {
+          "path": [
+            "items",
+            "work",
+            "days"
+          ],
+          "value": 5,
+          "block": [
+            "Set to 5 by you."
+          ],
+          "replaces": [
+            "Set to 7 by you."
+          ]
+        }
+      ],
+      "expected": {
+        "text": "items:\n  work:\n    # Mine.    # Set to 7 by you.\n    days: 5\n"
+      }
+    },
+    {
+      "name": "restate-at-file-start",
+      "covers": "a replaced block that begins the file stands, and is replaced",
+      "input": {
+        "text": "# Set to 7 by you.\ndays: 7\n"
+      },
+      "profile": "multi-line-with-null",
+      "edits": [
+        {
+          "path": [
+            "days"
+          ],
+          "value": 5,
+          "block": [
+            "Set to 5 by you."
+          ],
+          "replaces": [
+            "Set to 7 by you."
+          ]
+        }
+      ],
+      "expected": {
+        "text": "# Set to 5 by you.\ndays: 5\n"
+      }
+    },
+    {
       "name": "empty-replaced-block-adds",
       "covers": "an empty replaced block always stands, so the edit's block is added above the line, below the comments already there",
       "input": {
