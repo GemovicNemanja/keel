@@ -1,0 +1,802 @@
+{
+  "$schema": "../fixtures.schema.json",
+  "formatVersion": 1,
+  "description": "Combining a key's values over scope groups with each combine rule (README.md, Settings catalogue entries, Scope groups).",
+  "cases": [
+    {
+      "name": "most-specific-first-that-sets",
+      "covers": "most_specific takes the first scope in the order that sets the key",
+      "entry": {
+        "key": "view.columns",
+        "class": "preference",
+        "combine": "most_specific",
+        "type": {
+          "kind": "integer",
+          "minimum": 1,
+          "maximum": 12
+        },
+        "default": 4,
+        "scopes": [
+          "global",
+          "item",
+          "agent"
+        ],
+        "comment": {
+          "what": "What the key does.",
+          "example": "A value, and when.",
+          "why": "why the default is what it is."
+        },
+        "test": "keyIsHonoured"
+      },
+      "groups": [
+        [
+          "item",
+          "agent",
+          "global"
+        ]
+      ],
+      "set": {
+        "agent": 3,
+        "global": 5
+      },
+      "expected": {
+        "value": 3
+      }
+    },
+    {
+      "name": "most-specific-default",
+      "covers": "most_specific takes the default when no scope sets the key",
+      "entry": {
+        "key": "view.columns",
+        "class": "preference",
+        "combine": "most_specific",
+        "type": {
+          "kind": "integer",
+          "minimum": 1,
+          "maximum": 12
+        },
+        "default": 4,
+        "scopes": [
+          "global",
+          "item",
+          "agent"
+        ],
+        "comment": {
+          "what": "What the key does.",
+          "example": "A value, and when.",
+          "why": "why the default is what it is."
+        },
+        "test": "keyIsHonoured"
+      },
+      "groups": [
+        [
+          "item",
+          "agent",
+          "global"
+        ]
+      ],
+      "set": {},
+      "expected": {
+        "value": 4
+      }
+    },
+    {
+      "name": "most-specific-scope-not-taken",
+      "covers": "a scope the key does not take counts for nothing",
+      "entry": {
+        "key": "view.columns",
+        "class": "preference",
+        "combine": "most_specific",
+        "type": {
+          "kind": "integer",
+          "minimum": 1,
+          "maximum": 12
+        },
+        "default": 4,
+        "scopes": [
+          "global",
+          "agent"
+        ],
+        "comment": {
+          "what": "What the key does.",
+          "example": "A value, and when.",
+          "why": "why the default is what it is."
+        },
+        "test": "keyIsHonoured"
+      },
+      "groups": [
+        [
+          "item",
+          "agent",
+          "global"
+        ]
+      ],
+      "set": {
+        "item": 1,
+        "global": 5
+      },
+      "expected": {
+        "value": 5
+      }
+    },
+    {
+      "name": "most-specific-across-groups",
+      "covers": "most_specific takes the first group that has a value",
+      "entry": {
+        "key": "view.columns",
+        "class": "preference",
+        "combine": "most_specific",
+        "type": {
+          "kind": "integer",
+          "minimum": 1,
+          "maximum": 12
+        },
+        "default": 4,
+        "scopes": [
+          "global",
+          "item",
+          "agent"
+        ],
+        "comment": {
+          "what": "What the key does.",
+          "example": "A value, and when.",
+          "why": "why the default is what it is."
+        },
+        "test": "keyIsHonoured"
+      },
+      "groups": [
+        [
+          "item"
+        ],
+        [
+          "agent"
+        ],
+        [
+          "global"
+        ]
+      ],
+      "set": {
+        "global": 7
+      },
+      "expected": {
+        "value": 7
+      }
+    },
+    {
+      "name": "no-groups-default",
+      "covers": "with no groups, the default is in force",
+      "entry": {
+        "key": "view.columns",
+        "class": "preference",
+        "combine": "most_specific",
+        "type": {
+          "kind": "integer",
+          "minimum": 1,
+          "maximum": 12
+        },
+        "default": 4,
+        "scopes": [
+          "global",
+          "item",
+          "agent"
+        ],
+        "comment": {
+          "what": "What the key does.",
+          "example": "A value, and when.",
+          "why": "why the default is what it is."
+        },
+        "test": "keyIsHonoured"
+      },
+      "groups": [],
+      "set": {
+        "global": 7
+      },
+      "expected": {
+        "value": 4
+      }
+    },
+    {
+      "name": "smallest-default-stands-for-broadest",
+      "covers": "the default stands for the last group, so a narrower value above it has no effect",
+      "entry": {
+        "key": "calls.max_items",
+        "class": "preference",
+        "combine": "smallest",
+        "type": {
+          "kind": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "default": 20,
+        "scopes": [
+          "global",
+          "agent"
+        ],
+        "comment": {
+          "what": "What the key does.",
+          "example": "A value, and when.",
+          "why": "why the default is what it is."
+        },
+        "test": "keyIsHonoured"
+      },
+      "groups": [
+        [
+          "agent"
+        ],
+        [
+          "global"
+        ]
+      ],
+      "set": {
+        "agent": 50
+      },
+      "expected": {
+        "value": 20
+      }
+    },
+    {
+      "name": "smallest-global-above-narrower",
+      "covers": "smallest takes the narrower value under a larger broad one",
+      "entry": {
+        "key": "calls.max_items",
+        "class": "preference",
+        "combine": "smallest",
+        "type": {
+          "kind": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "default": 20,
+        "scopes": [
+          "global",
+          "agent"
+        ],
+        "comment": {
+          "what": "What the key does.",
+          "example": "A value, and when.",
+          "why": "why the default is what it is."
+        },
+        "test": "keyIsHonoured"
+      },
+      "groups": [
+        [
+          "agent"
+        ],
+        [
+          "global"
+        ]
+      ],
+      "set": {
+        "agent": 50,
+        "global": 80
+      },
+      "expected": {
+        "value": 50
+      }
+    },
+    {
+      "name": "smallest-narrower-below",
+      "covers": "smallest takes the narrower value below the broad one",
+      "entry": {
+        "key": "calls.max_items",
+        "class": "preference",
+        "combine": "smallest",
+        "type": {
+          "kind": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "default": 20,
+        "scopes": [
+          "global",
+          "agent"
+        ],
+        "comment": {
+          "what": "What the key does.",
+          "example": "A value, and when.",
+          "why": "why the default is what it is."
+        },
+        "test": "keyIsHonoured"
+      },
+      "groups": [
+        [
+          "agent"
+        ],
+        [
+          "global"
+        ]
+      ],
+      "set": {
+        "agent": 5,
+        "global": 10
+      },
+      "expected": {
+        "value": 5
+      }
+    },
+    {
+      "name": "smallest-number",
+      "covers": "smallest compares numbers",
+      "entry": {
+        "key": "view.scale",
+        "class": "preference",
+        "combine": "smallest",
+        "type": {
+          "kind": "number",
+          "minimum": 0.5,
+          "maximum": 4
+        },
+        "default": 2,
+        "scopes": [
+          "global",
+          "agent"
+        ],
+        "comment": {
+          "what": "What the key does.",
+          "example": "A value, and when.",
+          "why": "why the default is what it is."
+        },
+        "test": "keyIsHonoured"
+      },
+      "groups": [
+        [
+          "agent"
+        ],
+        [
+          "global"
+        ]
+      ],
+      "set": {
+        "agent": 1.5,
+        "global": 3
+      },
+      "expected": {
+        "value": 1.5
+      }
+    },
+    {
+      "name": "smallest-one-group",
+      "covers": "in one group, a narrower line replaces the broad one before the rule applies",
+      "entry": {
+        "key": "calls.max_items",
+        "class": "preference",
+        "combine": "smallest",
+        "type": {
+          "kind": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "default": 20,
+        "scopes": [
+          "global",
+          "agent"
+        ],
+        "comment": {
+          "what": "What the key does.",
+          "example": "A value, and when.",
+          "why": "why the default is what it is."
+        },
+        "test": "keyIsHonoured"
+      },
+      "groups": [
+        [
+          "agent",
+          "global"
+        ]
+      ],
+      "set": {
+        "agent": 50,
+        "global": 10
+      },
+      "expected": {
+        "value": 50
+      }
+    },
+    {
+      "name": "strictest-enum-replaces-in-group",
+      "covers": "a narrower line in the broad scope's group replaces it, even when looser",
+      "entry": {
+        "key": "access.level",
+        "class": "protected",
+        "combine": "strictest",
+        "type": {
+          "kind": "enum",
+          "values": [
+            "hidden",
+            "read",
+            "append",
+            "read_write"
+          ]
+        },
+        "default": "append",
+        "stricter": [
+          "hidden",
+          "read",
+          "append",
+          "read_write"
+        ],
+        "scopes": [
+          "global",
+          "item",
+          "agent"
+        ],
+        "comment": {
+          "what": "What the key does.",
+          "example": "A value, and when.",
+          "why": "why the default is what it is."
+        },
+        "test": "keyIsHonoured"
+      },
+      "groups": [
+        [
+          "item"
+        ],
+        [
+          "agent",
+          "global"
+        ]
+      ],
+      "set": {
+        "agent": "read_write",
+        "global": "read"
+      },
+      "expected": {
+        "value": "read_write"
+      }
+    },
+    {
+      "name": "strictest-enum-tightens-across-groups",
+      "covers": "a value in another group can tighten the group before it",
+      "entry": {
+        "key": "access.level",
+        "class": "protected",
+        "combine": "strictest",
+        "type": {
+          "kind": "enum",
+          "values": [
+            "hidden",
+            "read",
+            "append",
+            "read_write"
+          ]
+        },
+        "default": "append",
+        "stricter": [
+          "hidden",
+          "read",
+          "append",
+          "read_write"
+        ],
+        "scopes": [
+          "global",
+          "item",
+          "agent"
+        ],
+        "comment": {
+          "what": "What the key does.",
+          "example": "A value, and when.",
+          "why": "why the default is what it is."
+        },
+        "test": "keyIsHonoured"
+      },
+      "groups": [
+        [
+          "item"
+        ],
+        [
+          "agent",
+          "global"
+        ]
+      ],
+      "set": {
+        "item": "read",
+        "agent": "read_write"
+      },
+      "expected": {
+        "value": "read"
+      }
+    },
+    {
+      "name": "strictest-enum-cannot-loosen",
+      "covers": "a looser value in another group has no effect",
+      "entry": {
+        "key": "access.level",
+        "class": "protected",
+        "combine": "strictest",
+        "type": {
+          "kind": "enum",
+          "values": [
+            "hidden",
+            "read",
+            "append",
+            "read_write"
+          ]
+        },
+        "default": "append",
+        "stricter": [
+          "hidden",
+          "read",
+          "append",
+          "read_write"
+        ],
+        "scopes": [
+          "global",
+          "item",
+          "agent"
+        ],
+        "comment": {
+          "what": "What the key does.",
+          "example": "A value, and when.",
+          "why": "why the default is what it is."
+        },
+        "test": "keyIsHonoured"
+      },
+      "groups": [
+        [
+          "item"
+        ],
+        [
+          "agent",
+          "global"
+        ]
+      ],
+      "set": {
+        "item": "read_write",
+        "global": "read"
+      },
+      "expected": {
+        "value": "read"
+      }
+    },
+    {
+      "name": "strictest-default-is-a-candidate",
+      "covers": "the default stands for the last group and is combined with the others",
+      "entry": {
+        "key": "access.level",
+        "class": "protected",
+        "combine": "strictest",
+        "type": {
+          "kind": "enum",
+          "values": [
+            "hidden",
+            "read",
+            "append",
+            "read_write"
+          ]
+        },
+        "default": "append",
+        "stricter": [
+          "hidden",
+          "read",
+          "append",
+          "read_write"
+        ],
+        "scopes": [
+          "global",
+          "item",
+          "agent"
+        ],
+        "comment": {
+          "what": "What the key does.",
+          "example": "A value, and when.",
+          "why": "why the default is what it is."
+        },
+        "test": "keyIsHonoured"
+      },
+      "groups": [
+        [
+          "item"
+        ],
+        [
+          "agent",
+          "global"
+        ]
+      ],
+      "set": {
+        "item": "read_write"
+      },
+      "expected": {
+        "value": "append"
+      }
+    },
+    {
+      "name": "strictest-boolean",
+      "covers": "for a boolean, the stricter value wins",
+      "entry": {
+        "key": "access.define",
+        "class": "protected",
+        "combine": "strictest",
+        "type": {
+          "kind": "boolean"
+        },
+        "default": true,
+        "stricter": false,
+        "scopes": [
+          "global",
+          "agent"
+        ],
+        "comment": {
+          "what": "What the key does.",
+          "example": "A value, and when.",
+          "why": "why the default is what it is."
+        },
+        "test": "keyIsHonoured"
+      },
+      "groups": [
+        [
+          "agent"
+        ],
+        [
+          "global"
+        ]
+      ],
+      "set": {
+        "agent": true,
+        "global": false
+      },
+      "expected": {
+        "value": false
+      }
+    },
+    {
+      "name": "strictest-boolean-default",
+      "covers": "the default stands for an unset broad scope",
+      "entry": {
+        "key": "access.define",
+        "class": "protected",
+        "combine": "strictest",
+        "type": {
+          "kind": "boolean"
+        },
+        "default": true,
+        "stricter": false,
+        "scopes": [
+          "global",
+          "agent"
+        ],
+        "comment": {
+          "what": "What the key does.",
+          "example": "A value, and when.",
+          "why": "why the default is what it is."
+        },
+        "test": "keyIsHonoured"
+      },
+      "groups": [
+        [
+          "agent"
+        ],
+        [
+          "global"
+        ]
+      ],
+      "set": {
+        "agent": true
+      },
+      "expected": {
+        "value": true
+      }
+    },
+    {
+      "name": "strictest-lower",
+      "covers": "lower is stricter: the smallest value wins",
+      "entry": {
+        "key": "access.edit_window_hours",
+        "class": "protected",
+        "combine": "strictest",
+        "type": {
+          "kind": "integer",
+          "minimum": 0,
+          "maximum": 720
+        },
+        "default": 24,
+        "stricter": "lower",
+        "scopes": [
+          "global",
+          "agent"
+        ],
+        "comment": {
+          "what": "What the key does.",
+          "example": "A value, and when.",
+          "why": "why the default is what it is."
+        },
+        "test": "keyIsHonoured"
+      },
+      "groups": [
+        [
+          "agent"
+        ],
+        [
+          "global"
+        ]
+      ],
+      "set": {
+        "agent": 2,
+        "global": 24
+      },
+      "expected": {
+        "value": 2
+      }
+    },
+    {
+      "name": "strictest-higher",
+      "covers": "higher is stricter: the largest value wins",
+      "entry": {
+        "key": "history.days_kept",
+        "class": "protected",
+        "combine": "strictest",
+        "type": {
+          "kind": "integer",
+          "minimum": 1,
+          "maximum": 3650
+        },
+        "default": 30,
+        "stricter": "higher",
+        "scopes": [
+          "global",
+          "agent"
+        ],
+        "comment": {
+          "what": "What the key does.",
+          "example": "A value, and when.",
+          "why": "why the default is what it is."
+        },
+        "test": "keyIsHonoured"
+      },
+      "groups": [
+        [
+          "agent"
+        ],
+        [
+          "global"
+        ]
+      ],
+      "set": {
+        "agent": 7,
+        "global": 90
+      },
+      "expected": {
+        "value": 90
+      }
+    },
+    {
+      "name": "strictest-higher-default",
+      "covers": "the default competes when the broad scope is unset",
+      "entry": {
+        "key": "history.days_kept",
+        "class": "protected",
+        "combine": "strictest",
+        "type": {
+          "kind": "integer",
+          "minimum": 1,
+          "maximum": 3650
+        },
+        "default": 30,
+        "stricter": "higher",
+        "scopes": [
+          "global",
+          "agent"
+        ],
+        "comment": {
+          "what": "What the key does.",
+          "example": "A value, and when.",
+          "why": "why the default is what it is."
+        },
+        "test": "keyIsHonoured"
+      },
+      "groups": [
+        [
+          "agent"
+        ],
+        [
+          "global"
+        ]
+      ],
+      "set": {
+        "agent": 7
+      },
+      "expected": {
+        "value": 30
+      }
+    }
+  ]
+}

@@ -1,0 +1,995 @@
+{
+  "$schema": "../fixtures.schema.json",
+  "formatVersion": 1,
+  "description": "Changing, adding and removing lines of a settings file and keeping every other byte (README.md, Settings write-back).",
+  "cases": [
+    {
+      "name": "add-entry-after-last-section",
+      "covers": "a missing top-level key the order puts last goes after the last section, after a blank line, each block above its line",
+      "input": {
+        "text": "# Mine.\nlimits:\n  at_once: 2  # two at once\n"
+      },
+      "profile": "multi-line-with-null",
+      "order": [
+        "limits",
+        "items"
+      ],
+      "edits": [
+        {
+          "path": [
+            "items",
+            "work",
+            "place"
+          ],
+          "value": "~/Work",
+          "block": [
+            "Where the item lives.",
+            "Example: ~/Other, for a second one."
+          ]
+        },
+        {
+          "path": [
+            "items",
+            "work",
+            "active"
+          ],
+          "value": true,
+          "block": [
+            "Whether the item is in use."
+          ]
+        }
+      ],
+      "expected": {
+        "text": "# Mine.\nlimits:\n  at_once: 2  # two at once\n\nitems:\n  work:\n    # Where the item lives.\n    # Example: ~/Other, for a second one.\n    place: ~/Work\n    # Whether the item is in use.\n    active: true\n"
+      }
+    },
+    {
+      "name": "add-after-nested-member",
+      "covers": "a line is added after the line on which the mapping's last member ends, at its members' indentation; comments above the entry stay",
+      "input": {
+        "text": "items:\n  # A note.\n  work:\n    view:\n      compact: false\n"
+      },
+      "profile": "multi-line-with-null",
+      "edits": [
+        {
+          "path": [
+            "items",
+            "work",
+            "place"
+          ],
+          "value": "~/Work"
+        },
+        {
+          "path": [
+            "items",
+            "work",
+            "active"
+          ],
+          "value": false
+        }
+      ],
+      "expected": {
+        "text": "items:\n  # A note.\n  work:\n    view:\n      compact: false\n    place: ~/Work\n    active: false\n"
+      }
+    },
+    {
+      "name": "already-so",
+      "covers": "a value the line already holds, compared by kind, changes nothing, however it is written",
+      "input": {
+        "text": "items:\n  work:\n    place: \"~/Work\"\n    active: false\n    size: 2\n"
+      },
+      "profile": "multi-line-with-null",
+      "edits": [
+        {
+          "path": [
+            "items",
+            "work",
+            "place"
+          ],
+          "value": "~/Work",
+          "block": [
+            "Where the item lives.",
+            "Example: ~/Other, for a second one."
+          ]
+        },
+        {
+          "path": [
+            "items",
+            "work",
+            "active"
+          ],
+          "value": false
+        },
+        {
+          "path": [
+            "items",
+            "work",
+            "size"
+          ],
+          "value": 2.0
+        }
+      ],
+      "expected": {
+        "text": "items:\n  work:\n    place: \"~/Work\"\n    active: false\n    size: 2\n"
+      }
+    },
+    {
+      "name": "add-into-empty-value",
+      "covers": "a key with an empty value holds an empty mapping; its members go two spaces deeper than the key",
+      "input": {
+        "text": "agents:\n"
+      },
+      "profile": "multi-line-with-null",
+      "edits": [
+        {
+          "path": [
+            "agents",
+            "helper",
+            "connected"
+          ],
+          "value": true
+        },
+        {
+          "path": [
+            "agents",
+            "helper",
+            "grants"
+          ],
+          "value": [
+            "read",
+            "write"
+          ],
+          "block": [
+            "What the agent may do."
+          ]
+        }
+      ],
+      "expected": {
+        "text": "agents:\n  helper:\n    connected: true\n    # What the agent may do.\n    grants: [read, write]\n"
+      }
+    },
+    {
+      "name": "remove-with-its-block",
+      "covers": "a removed line takes the comment lines above it from the first line of its block; a comment above that stays",
+      "input": {
+        "text": "agents:\n  helper:\n    connected: true\n    # A note of mine.\n    # What the agent may do.\n    grants: [read, write]\n"
+      },
+      "profile": "multi-line-with-null",
+      "edits": [
+        {
+          "path": [
+            "agents",
+            "helper",
+            "connected"
+          ],
+          "value": false
+        },
+        {
+          "path": [
+            "agents",
+            "helper",
+            "grants"
+          ],
+          "remove": true,
+          "block": [
+            "What the agent may do."
+          ]
+        }
+      ],
+      "expected": {
+        "text": "agents:\n  helper:\n    connected: false\n    # A note of mine.\n"
+      }
+    },
+    {
+      "name": "remove-keeps-other-comments",
+      "covers": "a removed line whose block is not above it leaves the comments above it; its own trailing comment goes",
+      "input": {
+        "text": "a:\n  # Mine.\n  x: 1  # trailing\n  w: 2\n"
+      },
+      "profile": "multi-line-with-null",
+      "edits": [
+        {
+          "path": [
+            "a",
+            "x"
+          ],
+          "remove": true,
+          "block": [
+            "Not this block."
+          ]
+        }
+      ],
+      "expected": {
+        "text": "a:\n  # Mine.\n  w: 2\n"
+      }
+    },
+    {
+      "name": "list-keeps-comment",
+      "covers": "a list on its key's line is replaced in place, the comment after it kept",
+      "input": {
+        "text": "agents:\n  helper:\n    # Mine.\n    grants: [read]  # kept\n"
+      },
+      "profile": "multi-line-with-null",
+      "edits": [
+        {
+          "path": [
+            "agents",
+            "helper",
+            "grants"
+          ],
+          "value": [
+            "read",
+            "observe"
+          ]
+        }
+      ],
+      "expected": {
+        "text": "agents:\n  helper:\n    # Mine.\n    grants: [read, observe]  # kept\n"
+      }
+    },
+    {
+      "name": "block-value-becomes-flow",
+      "covers": "a value on the lines below its key is replaced from the colon, the key line's comment kept two spaces after it",
+      "input": {
+        "text": "agents:\n  helper:\n    grants:  # mine\n      - read\n    connected: true\n"
+      },
+      "profile": "multi-line-with-null",
+      "edits": [
+        {
+          "path": [
+            "agents",
+            "helper",
+            "grants"
+          ],
+          "value": [
+            "read",
+            "observe"
+          ]
+        }
+      ],
+      "expected": {
+        "text": "agents:\n  helper:\n    grants: [read, observe]  # mine\n    connected: true\n"
+      }
+    },
+    {
+      "name": "section-after-earlier-in-order",
+      "covers": "a missing top-level key goes after the last key the order puts before it, after one blank line",
+      "input": {
+        "text": "alerts:\n  when_done: all\n\nitems:\n  work:\n    place: ~/Work\n"
+      },
+      "profile": "multi-line-with-null",
+      "order": [
+        "alerts",
+        "retention",
+        "items"
+      ],
+      "edits": [
+        {
+          "path": [
+            "retention",
+            "days"
+          ],
+          "value": 14,
+          "block": [
+            "How many days records are kept."
+          ]
+        }
+      ],
+      "expected": {
+        "text": "alerts:\n  when_done: all\n\nretention:\n  # How many days records are kept.\n  days: 14\n\nitems:\n  work:\n    place: ~/Work\n"
+      }
+    },
+    {
+      "name": "section-before-later-in-order",
+      "covers": "with no key before it in the order, a missing top-level key goes before the comments above the first key after it, followed by a blank line",
+      "input": {
+        "text": "# About b.\nb:\n  x: 1\n"
+      },
+      "profile": "multi-line-with-null",
+      "order": [
+        "a",
+        "b"
+      ],
+      "edits": [
+        {
+          "path": [
+            "a",
+            "w"
+          ],
+          "value": 2
+        }
+      ],
+      "expected": {
+        "text": "a:\n  w: 2\n\n# About b.\nb:\n  x: 1\n"
+      }
+    },
+    {
+      "name": "section-not-in-order",
+      "covers": "a top-level key the order does not name goes at the end, after a blank line",
+      "input": {
+        "text": "a:\n  x: 1\n"
+      },
+      "profile": "one-line-with-dates",
+      "edits": [
+        {
+          "path": [
+            "z",
+            "w"
+          ],
+          "value": 2
+        }
+      ],
+      "expected": {
+        "text": "a:\n  x: 1\n\nz:\n  w: 2\n"
+      }
+    },
+    {
+      "name": "restate-block",
+      "covers": "a changed value's block, when it stands above the line, is replaced by the edit's block",
+      "input": {
+        "text": "items:\n  work:\n    # For this item; elsewhere history.days applies.\n    # Set to 7 by you.\n    days: 7\n"
+      },
+      "profile": "multi-line-with-null",
+      "edits": [
+        {
+          "path": [
+            "items",
+            "work",
+            "days"
+          ],
+          "value": 5,
+          "block": [
+            "For this item; elsewhere history.days applies.",
+            "Set to 5 by you."
+          ],
+          "replaces": [
+            "For this item; elsewhere history.days applies.",
+            "Set to 7 by you."
+          ]
+        }
+      ],
+      "expected": {
+        "text": "items:\n  work:\n    # For this item; elsewhere history.days applies.\n    # Set to 5 by you.\n    days: 5\n"
+      }
+    },
+    {
+      "name": "restate-only-when-it-stands",
+      "covers": "a block the person changed is not the replaced block, so it stays and only the value changes",
+      "input": {
+        "text": "items:\n  work:\n    # For this item; elsewhere history.days applies.\n    # Mine now.\n    days: 7\n"
+      },
+      "profile": "multi-line-with-null",
+      "edits": [
+        {
+          "path": [
+            "items",
+            "work",
+            "days"
+          ],
+          "value": 5,
+          "block": [
+            "For this item; elsewhere history.days applies.",
+            "Set to 5 by you."
+          ],
+          "replaces": [
+            "For this item; elsewhere history.days applies.",
+            "Set to 7 by you."
+          ]
+        }
+      ],
+      "expected": {
+        "text": "items:\n  work:\n    # For this item; elsewhere history.days applies.\n    # Mine now.\n    days: 5\n"
+      }
+    },
+    {
+      "name": "empty-replaced-block-adds",
+      "covers": "an empty replaced block always stands, so the edit's block is added above the line, below the comments already there",
+      "input": {
+        "text": "access:\n  # The level.\n  level: read\n"
+      },
+      "profile": "one-line-with-dates",
+      "edits": [
+        {
+          "path": [
+            "access",
+            "level"
+          ],
+          "value": "hidden",
+          "block": [
+            "Kept at hidden on 2026-12-01."
+          ],
+          "replaces": []
+        }
+      ],
+      "expected": {
+        "text": "access:\n  # The level.\n  # Kept at hidden on 2026-12-01.\n  level: hidden\n"
+      }
+    },
+    {
+      "name": "no-replaced-block-keeps-comments",
+      "covers": "an edit that names no replaced block leaves the comments above the line",
+      "input": {
+        "text": "access:\n  # The level.\n  level: read\n"
+      },
+      "profile": "one-line-with-dates",
+      "edits": [
+        {
+          "path": [
+            "access",
+            "level"
+          ],
+          "value": "hidden",
+          "block": [
+            "Kept at hidden on 2026-12-01."
+          ]
+        }
+      ],
+      "expected": {
+        "text": "access:\n  # The level.\n  level: hidden\n"
+      }
+    },
+    {
+      "name": "remove-entry-line-and-block",
+      "covers": "a removed line of a scope's entry goes with its block, and the entry's other lines stay",
+      "input": {
+        "text": "items:\n  work:\n    # For this item; elsewhere history.days applies.\n    # Set to 7 by you.\n    days: 7\n    place: ~/Work\n"
+      },
+      "profile": "multi-line-with-null",
+      "edits": [
+        {
+          "path": [
+            "items",
+            "work",
+            "days"
+          ],
+          "remove": true,
+          "block": [
+            "For this item; elsewhere history.days applies."
+          ]
+        }
+      ],
+      "expected": {
+        "text": "items:\n  work:\n    place: ~/Work\n"
+      }
+    },
+    {
+      "name": "quoted-keys-and-texts",
+      "covers": "a key or text that would not read back as itself is quoted and escaped; a list's items are judged in a flow sequence",
+      "input": {
+        "text": ""
+      },
+      "profile": "multi-line-with-null",
+      "edits": [
+        {
+          "path": [
+            "items",
+            "My: Work",
+            "place"
+          ],
+          "value": "~/odd #folder"
+        },
+        {
+          "path": [
+            "x",
+            "tilde"
+          ],
+          "value": "~"
+        },
+        {
+          "path": [
+            "x",
+            "quote"
+          ],
+          "value": "\"hi\" \\ there"
+        },
+        {
+          "path": [
+            "x",
+            "list"
+          ],
+          "value": [
+            "a, b",
+            "c"
+          ]
+        },
+        {
+          "path": [
+            "x",
+            "word"
+          ],
+          "value": "true"
+        },
+        {
+          "path": [
+            "x",
+            "digits"
+          ],
+          "value": "12"
+        },
+        {
+          "path": [
+            "x",
+            "empty"
+          ],
+          "value": ""
+        },
+        {
+          "path": [
+            "x",
+            "control"
+          ],
+          "value": "a\u0001b\tc"
+        }
+      ],
+      "expected": {
+        "text": "items:\n  \"My: Work\":\n    place: \"~/odd #folder\"\n\nx:\n  tilde: \"~\"\n  quote: \"\\\"hi\\\" \\\\ there\"\n  list: [\"a, b\", c]\n  word: \"true\"\n  digits: \"12\"\n  empty: \"\"\n  control: \"a\\u0001b\\tc\\u007f\"\n"
+      }
+    },
+    {
+      "name": "plain-pattern",
+      "covers": "with a plain pattern, only a text the pattern is found in is written plain",
+      "input": {
+        "text": "a:\n  b: 1\n"
+      },
+      "profile": "one-line-with-dates",
+      "plain": "^[a-z]+$",
+      "edits": [
+        {
+          "path": [
+            "a",
+            "mode"
+          ],
+          "value": "auto"
+        },
+        {
+          "path": [
+            "a",
+            "title"
+          ],
+          "value": "two words"
+        },
+        {
+          "path": [
+            "a",
+            "list"
+          ],
+          "value": [
+            "one",
+            "two words"
+          ]
+        }
+      ],
+      "expected": {
+        "text": "a:\n  b: 1\n  mode: auto\n  title: \"two words\"\n  list: [one, \"two words\"]\n"
+      }
+    },
+    {
+      "name": "key-quoted-under-profile",
+      "covers": "a key the profile would read otherwise is quoted",
+      "input": {
+        "text": "items:\n  other:\n    x: 1\n"
+      },
+      "profile": "one-line-with-dates",
+      "edits": [
+        {
+          "path": [
+            "items",
+            "3f1d",
+            "x"
+          ],
+          "value": 1
+        }
+      ],
+      "expected": {
+        "text": "items:\n  other:\n    x: 1\n  \"3f1d\":\n    x: 1\n"
+      }
+    },
+    {
+      "name": "blocked-by-flow-sequence",
+      "covers": "a path through a flow sequence is refused",
+      "input": {
+        "text": "items: [a]\n"
+      },
+      "profile": "multi-line-with-null",
+      "edits": [
+        {
+          "path": [
+            "items",
+            "work",
+            "place"
+          ],
+          "value": "~/Work"
+        }
+      ],
+      "expected": {
+        "refused": "blocked"
+      }
+    },
+    {
+      "name": "blocked-by-flow-mapping",
+      "covers": "a line in a flow mapping is neither changed nor removed",
+      "input": {
+        "text": "a: {b: 1}\n"
+      },
+      "profile": "multi-line-with-null",
+      "edits": [
+        {
+          "path": [
+            "a",
+            "b"
+          ],
+          "remove": true
+        }
+      ],
+      "expected": {
+        "refused": "blocked"
+      }
+    },
+    {
+      "name": "blocked-by-scalar",
+      "covers": "a path through a scalar is refused",
+      "input": {
+        "text": "a: 1\n"
+      },
+      "profile": "one-line-with-dates",
+      "edits": [
+        {
+          "path": [
+            "a",
+            "b"
+          ],
+          "value": 2
+        }
+      ],
+      "expected": {
+        "refused": "blocked"
+      }
+    },
+    {
+      "name": "blocked-by-explicit-null",
+      "covers": "a path through an explicit null is refused",
+      "input": {
+        "text": "a: null\n"
+      },
+      "profile": "multi-line-with-null",
+      "edits": [
+        {
+          "path": [
+            "a",
+            "b"
+          ],
+          "value": 2
+        }
+      ],
+      "expected": {
+        "refused": "blocked"
+      }
+    },
+    {
+      "name": "unreadable",
+      "covers": "a file that does not read under the profile is refused",
+      "input": {
+        "text": "a: yes\n"
+      },
+      "profile": "one-line-with-dates",
+      "edits": [
+        {
+          "path": [
+            "a",
+            "b"
+          ],
+          "value": 2
+        }
+      ],
+      "expected": {
+        "refused": "unreadable"
+      }
+    },
+    {
+      "name": "misread-when-undone",
+      "covers": "a result that does not hold every edit is refused",
+      "input": {
+        "text": "a:\n  x: 1\n"
+      },
+      "profile": "one-line-with-dates",
+      "edits": [
+        {
+          "path": [
+            "a",
+            "x"
+          ],
+          "value": 2
+        },
+        {
+          "path": [
+            "a",
+            "x"
+          ],
+          "remove": true
+        }
+      ],
+      "expected": {
+        "refused": "misread"
+      }
+    },
+    {
+      "name": "crlf-kept",
+      "covers": "added lines end as the file's first line does",
+      "input": {
+        "text": "a:\r\n  x: 1\r\n"
+      },
+      "profile": "one-line-with-dates",
+      "edits": [
+        {
+          "path": [
+            "a",
+            "w"
+          ],
+          "value": 2,
+          "block": [
+            "A note."
+          ]
+        }
+      ],
+      "expected": {
+        "text": "a:\r\n  x: 1\r\n  # A note.\r\n  w: 2\r\n"
+      }
+    },
+    {
+      "name": "missing-final-newline",
+      "covers": "a last line without a terminator gets one before a line is added after it",
+      "input": {
+        "text": "a:\n  x: 1"
+      },
+      "profile": "one-line-with-dates",
+      "edits": [
+        {
+          "path": [
+            "a",
+            "w"
+          ],
+          "value": 2
+        }
+      ],
+      "expected": {
+        "text": "a:\n  x: 1\n  w: 2\n"
+      }
+    },
+    {
+      "name": "missing-final-newline-top-level",
+      "covers": "a top-level key added at the end follows a terminator and a blank line",
+      "input": {
+        "text": "a: 1"
+      },
+      "profile": "one-line-with-dates",
+      "edits": [
+        {
+          "path": [
+            "b",
+            "c"
+          ],
+          "value": 2
+        }
+      ],
+      "expected": {
+        "text": "a: 1\n\nb:\n  c: 2\n"
+      }
+    },
+    {
+      "name": "empty-value-gets-space",
+      "covers": "an empty value becomes a space and the value",
+      "input": {
+        "text": "a:\n  x:\n  w: 2\n"
+      },
+      "profile": "multi-line-with-null",
+      "edits": [
+        {
+          "path": [
+            "a",
+            "x"
+          ],
+          "value": 1
+        }
+      ],
+      "expected": {
+        "text": "a:\n  x: 1\n  w: 2\n"
+      }
+    },
+    {
+      "name": "empty-document",
+      "covers": "an empty document gets the section with no blank line",
+      "input": {
+        "text": ""
+      },
+      "profile": "one-line-with-dates",
+      "edits": [
+        {
+          "path": [
+            "a",
+            "b"
+          ],
+          "value": true
+        }
+      ],
+      "expected": {
+        "text": "a:\n  b: true\n"
+      }
+    },
+    {
+      "name": "comments-only-document",
+      "covers": "a document of comments alone holds no mapping, so the section follows with no blank line",
+      "input": {
+        "text": "# Settings.\n"
+      },
+      "profile": "one-line-with-dates",
+      "edits": [
+        {
+          "path": [
+            "a",
+            "b"
+          ],
+          "value": true
+        }
+      ],
+      "expected": {
+        "text": "# Settings.\na:\n  b: true\n"
+      }
+    },
+    {
+      "name": "numbers",
+      "covers": "a number is written in digits with a point and no exponent",
+      "input": {
+        "text": "a:\n  x: 1\n"
+      },
+      "profile": "one-line-with-dates",
+      "edits": [
+        {
+          "path": [
+            "a",
+            "small"
+          ],
+          "value": 1e-05
+        },
+        {
+          "path": [
+            "a",
+            "negative"
+          ],
+          "value": -1.25
+        }
+      ],
+      "expected": {
+        "text": "a:\n  x: 1\n  small: 0.00001\n  negative: -1.25\n"
+      }
+    },
+    {
+      "name": "comment-wrap",
+      "covers": "each paragraph wraps at 80 columns, indentation included; a word longer than that stands alone",
+      "input": {
+        "text": "a:\n  x: 1\n"
+      },
+      "profile": "one-line-with-dates",
+      "edits": [
+        {
+          "path": [
+            "a",
+            "days"
+          ],
+          "value": 30,
+          "block": [
+            "How many days of records are kept on this Mac before the oldest ones are removed, counted from the day each was written.",
+            "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx end"
+          ]
+        }
+      ],
+      "expected": {
+        "text": "a:\n  x: 1\n  # How many days of records are kept on this Mac before the oldest ones are\n  # removed, counted from the day each was written.\n  # xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n  # end\n  days: 30\n"
+      }
+    },
+    {
+      "name": "value-in-place",
+      "covers": "a scalar is replaced in place and the comment after it stays",
+      "input": {
+        "text": "a:\n  x: 1  # note\n"
+      },
+      "profile": "one-line-with-dates",
+      "edits": [
+        {
+          "path": [
+            "a",
+            "x"
+          ],
+          "value": 2
+        }
+      ],
+      "expected": {
+        "text": "a:\n  x: 2  # note\n"
+      }
+    },
+    {
+      "name": "block-scalar-replaced",
+      "covers": "a block scalar is replaced through its last content line",
+      "input": {
+        "text": "a:\n  t: |\n    line\n  u: 1\n"
+      },
+      "profile": "multi-line-with-null",
+      "edits": [
+        {
+          "path": [
+            "a",
+            "t"
+          ],
+          "value": "one"
+        }
+      ],
+      "expected": {
+        "text": "a:\n  t: one\n  u: 1\n"
+      }
+    },
+    {
+      "name": "remove-last-member",
+      "covers": "removing a mapping's last member leaves its key with an empty value",
+      "input": {
+        "text": "a:\n  x: 1\nb: 2\n"
+      },
+      "profile": "multi-line-with-null",
+      "edits": [
+        {
+          "path": [
+            "a",
+            "x"
+          ],
+          "remove": true
+        }
+      ],
+      "expected": {
+        "text": "a:\nb: 2\n"
+      }
+    },
+    {
+      "name": "remove-absent",
+      "covers": "removing a line the file lacks changes nothing",
+      "input": {
+        "text": "a:\n  x: 1\n"
+      },
+      "profile": "one-line-with-dates",
+      "edits": [
+        {
+          "path": [
+            "a",
+            "z"
+          ],
+          "remove": true
+        }
+      ],
+      "expected": {
+        "text": "a:\n  x: 1\n"
+      }
+    },
+    {
+      "name": "add-several-levels",
+      "covers": "each missing key takes its own line two spaces deeper, the block above the last",
+      "input": {
+        "text": "items:\n  other:\n    x: 1\n"
+      },
+      "profile": "one-line-with-dates",
+      "edits": [
+        {
+          "path": [
+            "items",
+            "work",
+            "view",
+            "days"
+          ],
+          "value": 7,
+          "block": [
+            "Days shown."
+          ]
+        }
+      ],
+      "expected": {
+        "text": "items:\n  other:\n    x: 1\n  work:\n    view:\n      # Days shown.\n      days: 7\n"
+      }
+    }
+  ]
+}
