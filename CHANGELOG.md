@@ -9,6 +9,19 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
 
 ### Added
 
+- `KeelSettings` (macOS 15, Linux): `SettingsCatalogue` reads a settings catalogue (`init(json:)`) or the keys
+  of several together (`init(description:keys:)`) and refuses one that breaks a rule of the schema or of
+  `spec/conventions/README.md` with a `SettingsCatalogueError` naming the key; `SettingsKey` holds each
+  member, with `SettingType` (`admits(_:)`, `value(of:)` reading a `YAMLValue` by the key's type) and
+  `SettingValue`. `SettingsKey.value(in:set:)` combines a key over scope groups the consumer chooses for
+  each rule. `SettingsWriter` changes, adds and removes lines of a settings file read with `KeelYAML` and
+  keeps every other byte (`apply(_:to:)` with `SettingsEdit`, refusing with `SettingsEditError`), wraps a
+  comment block (`comment(_:indent:)`), and keeps what a failed write's lines held so the next write makes
+  only the lines unchanged since (`hold(_:in:)`, `due(_:in:)`). It passes every settings case.
+- `spec/conventions/README.md`: how a settings line's value is read by its type, scope groups for the
+  combine rules (a group's most specific value stands for it, the default for the broadest group), the
+  settings write-back, and the settings cases `fixtures/settings-combine.json`, `fixtures/settings-edits.json`
+  and `fixtures/settings-held.json`.
 - `KeelMCP` (macOS 15, Linux): `MCPServerConfiguration` holds a server's identity, instructions, handshake and
   stateless protocol revisions and the cache hints of `server/discover`; `MCPServer.handle(line:)` answers one
   JSON-RPC line in both eras (`initialize` with negotiation, `ping`, `server/discover`, calls before
