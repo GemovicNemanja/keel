@@ -10,6 +10,30 @@
       "message": "The session is already initialized."
     },
     {
+      "name": "answer_invalid",
+      "code": -32603,
+      "meaning": "A tools/call request whose tool answered, reporting an error or not, with an object that fails the tool's output schema.",
+      "message": "The tool's answer does not match its output schema.",
+      "data": {
+        "type": "object",
+        "required": ["pointer"],
+        "additionalProperties": false,
+        "properties": { "pointer": { "description": "The JSON pointer into the answer where it fails, as spec/jsonschema/ reports it.", "type": "string" } }
+      }
+    },
+    {
+      "name": "arguments_invalid",
+      "code": -32602,
+      "meaning": "A tools/call request whose arguments fail the tool's input schema.",
+      "message": "The arguments do not match the tool's input schema.",
+      "data": {
+        "type": "object",
+        "required": ["pointer"],
+        "additionalProperties": false,
+        "properties": { "pointer": { "description": "The JSON pointer into the arguments where they fail, as spec/jsonschema/ reports it.", "type": "string" } }
+      }
+    },
+    {
       "name": "id_invalid",
       "code": -32600,
       "meaning": "A request whose id is not a string or an integer.",
@@ -80,6 +104,30 @@
       "code": -32602,
       "meaning": "A request whose params is neither an object nor null.",
       "message": "A request's params is an object."
+    },
+    {
+      "name": "params_member_invalid",
+      "code": -32602,
+      "meaning": "A member of a request's params that its method reads is missing or of the wrong kind, or a cursor the server could not have set.",
+      "message": "A member of the request's params is missing or invalid.",
+      "data": {
+        "type": "object",
+        "required": ["member"],
+        "additionalProperties": false,
+        "properties": { "member": { "description": "The params member at fault.", "type": "string" } }
+      }
+    },
+    {
+      "name": "tool_unknown",
+      "code": -32602,
+      "meaning": "A tools/call request naming a tool the server does not offer.",
+      "message": "The server offers no tool by this name.",
+      "data": {
+        "type": "object",
+        "required": ["name"],
+        "additionalProperties": false,
+        "properties": { "name": { "description": "The tool name the request gave.", "type": "string" } }
+      }
     },
     {
       "name": "version_unsupported",
