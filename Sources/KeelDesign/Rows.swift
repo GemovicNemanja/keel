@@ -90,7 +90,7 @@ public struct KeelListRow<Accessory: View>: View {
   public var body: some View {
     let roles = tokens.color
     HStack(spacing: tokens.space.s10) {
-      if let glyph { GlyphView(glyph, size: 16, color: Color(roles.muted)) }
+      if let glyph { GlyphView(glyph, size: tokens.line(.body), color: Color(roles.muted)) }
       VStack(alignment: .leading, spacing: tokens.space.s2) {
         Text(verbatim: title).keelType(.body).foregroundStyle(Color(roles.ink))
         if let detail {

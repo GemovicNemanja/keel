@@ -147,6 +147,26 @@ func contrast(_ ink: DesignColor, on fill: DesignColor?, over ground: DesignColo
     }
   }
 
+  @Test func everyIconButtonKeepsItsGlyphLegibleAndSitsOnTheRaisedFillWhenPressed() throws {
+    for appearance in DesignAppearance.allCases {
+      let roles = try tokens(appearance).color
+      for destructive in [false, true] {
+        for enabled in [true, false] {
+          for pressed in [false, true] {
+            let look = ButtonLook(
+              iconDestructive: destructive, enabled: enabled, pressed: pressed, roles)
+            #expect(look.fill == (pressed ? roles.raised : roles.surface))
+            #expect(look.edge == roles.controlEdge)
+            let ink = !enabled ? roles.muted : destructive ? roles.danger : roles.body
+            #expect(look.ink == ink)
+            let ratio = contrast(look.ink, on: look.fill, over: roles.surface)
+            #expect(ratio >= 4.5, "destructive \(destructive) in \(appearance): \(ratio)")
+          }
+        }
+      }
+    }
+  }
+
   @Test func eachToneTakesItsOwnRoles() throws {
     let roles = try tokens(.dark).color
     #expect(StatusTone.neutral.colors(roles) == (roles.muted, roles.raised))
@@ -194,6 +214,26 @@ func contrast(_ ink: DesignColor, on fill: DesignColor?, over ground: DesignColo
       KeelSegmentedSwitch("Mode", selection: .constant(1), options: [1, 2]) { "\($0)" }, tokens
     ).height
     #expect(switchHeight == tokens.line(.caption, weight: .medium) + 4 * space.s2 + 2)
+  }
+
+  @Test(arguments: [nil, scaled])
+  func rowsAndTheirGlyphsFollowTheLinesAndTheSpaceSteps(_ groups: String?) throws {
+    let tokens = try tokens(.light, groups)
+    let space = tokens.space
+    let row = size(KeelListRow("Title", detail: "Detail"), tokens)
+    #expect(row.height == tokens.line(.body) + space.s2 + tokens.line(.caption) + 2 * space.s8)
+    let withGlyph = size(KeelListRow("Title", detail: "Detail", glyph: .file), tokens)
+    #expect(withGlyph.width - row.width == tokens.line(.body) + space.s10)
+    #expect(withGlyph.height == row.height)
+    let link = size(KeelFooterLink("Settings") {}, tokens)
+    #expect(link.height == tokens.line(.body, weight: .medium) + 2 * space.s10)
+    let linkWithGlyph = size(KeelFooterLink("Settings", glyph: .settings) {}, tokens)
+    #expect(linkWithGlyph.width - link.width == tokens.line(.body, weight: .medium) + space.s8)
+    #expect(linkWithGlyph.height == link.height)
+    let notice = size(KeelNotice("A note", glyph: .infoCircle), tokens).height
+    #expect(notice == tokens.line(.caption) + 2 * space.s10)
+    let status = size(KeelStatusLine("Checked", glyph: .check), tokens).height
+    #expect(status == tokens.line(.caption))
   }
 
   @Test func theCanvasWidthOffersItsWidthAndStopsAtItsHeight() {

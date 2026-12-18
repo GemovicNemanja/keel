@@ -44,6 +44,14 @@ struct ButtonLook: Equatable {
       (fill, edge, ink) = (pressed ? roles.raised : nil, nil, enabled ? roles.body : roles.muted)
     }
   }
+
+  /// An icon button's look: the secondary button's square, its glyph in the danger role when it
+  /// deletes.
+  init(iconDestructive destructive: Bool, enabled: Bool, pressed: Bool, _ roles: ColorRoles) {
+    let square = ButtonLook(.secondary, enabled: enabled, pressed: pressed, roles)
+    (fill, edge) = (square.fill, square.edge)
+    ink = !enabled ? roles.muted : destructive ? roles.danger : roles.body
+  }
 }
 
 /// A button's look in a window or the menu: its words at medium weight in the body role, or the
@@ -145,18 +153,44 @@ public struct KeelIconButton: View {
 
   /// The glyph in its square.
   public var body: some View {
-    let roles = tokens.color
-    let ink = !enabled ? roles.muted : destructive ? roles.danger : roles.body
-    let shape = RoundedRectangle(cornerRadius: tokens.radius.md)
+    let look = ButtonLook(
+      iconDestructive: destructive, enabled: enabled, pressed: false, tokens.color)
     Button(action: action) {
-      GlyphView(glyph, size: 16, color: Color(ink))
+      GlyphView(glyph, size: 16, color: Color(look.ink))
         .padding(tokens.space.s6)
-        .background(shape.fill(Color(roles.surface)))
-        .overlay(shape.strokeBorder(Color(roles.controlEdge), lineWidth: 1))
     }
-    .buttonStyle(.wholeLabel)
+    .buttonStyle(IconSquareStyle(destructive: destructive))
     .keelTooltip(label)
     .accessibilityLabel(label)
+  }
+}
+
+/// The icon button's square under its glyph, on the raised fill while pressed.
+private struct IconSquareStyle: ButtonStyle {
+  let destructive: Bool
+
+  func makeBody(configuration: Configuration) -> some View {
+    IconSquare(configuration: configuration, destructive: destructive)
+  }
+}
+
+private struct IconSquare: View {
+  let configuration: ButtonStyleConfiguration
+  let destructive: Bool
+  @Environment(\.isEnabled) private var enabled
+  @Environment(\.keelTokens) private var tokens
+
+  var body: some View {
+    let look = ButtonLook(
+      iconDestructive: destructive, enabled: enabled, pressed: configuration.isPressed,
+      tokens.color)
+    let shape = RoundedRectangle(cornerRadius: tokens.radius.md)
+    let fill: Color = look.fill.map { Color($0) } ?? .clear
+    let edge: Color = look.edge.map { Color($0) } ?? .clear
+    return configuration.label
+      .background(shape.fill(fill))
+      .overlay(shape.strokeBorder(edge, lineWidth: 1))
+      .contentShape(shape)
   }
 }
 
@@ -181,7 +215,9 @@ public struct KeelFooterLink: View {
     let roles = tokens.color
     Button(action: action) {
       HStack(spacing: tokens.space.s8) {
-        if let glyph { GlyphView(glyph, size: 16, color: Color(roles.muted)) }
+        if let glyph {
+          GlyphView(glyph, size: tokens.line(.body, weight: .medium), color: Color(roles.muted))
+        }
         Text(verbatim: title).keelType(.body, weight: .medium)
           .foregroundStyle(Color(enabled ? roles.body : roles.muted))
       }
