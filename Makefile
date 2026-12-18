@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup conventions test-scripts check fmt fmt-check lint test api-break build size
+.PHONY: help setup conventions test-scripts check fmt fmt-check lint test api-break build size snapshots
 
 help: ## Show the available targets
 	@awk 'BEGIN {FS = ":.*?## "; printf "Usage: make <target>\n\nTargets:\n"} \
@@ -56,3 +56,11 @@ build: ## Build the packages
 
 size: ## Measure each product against scripts/budgets.tsv (DIFF=<ref> adds the growth)
 	@scripts/size.sh $(DIFF)
+
+# The design snapshots are evidence for review, never committed: each run draws them into a new
+# folder under the temporary directory and prints where. They need macOS, which draws them.
+snapshots: ## Draw every design primitive and glyph, light and dark, into a temporary folder (macOS)
+	@if [ "$$(uname)" != Darwin ]; then echo "snapshots: skipped, drawing needs macOS"; exit 0; fi; \
+	tmp="$${TMPDIR:-/tmp}"; dir="$$(mktemp -d "$${tmp%/}/keel-snapshots.XXXXXX")"; \
+	KEEL_SNAPSHOTS="$$dir" swift test --filter 'KeelDesignTests\.DesignInForce/Snapshots' && \
+	echo "snapshots: drew the images into $$dir (index.json lists them)"

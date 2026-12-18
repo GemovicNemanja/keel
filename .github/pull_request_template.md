@@ -56,3 +56,4 @@ Only what no check proves; `make check` and CI prove the rest.
 - [ ] Rule files this change made stale are updated: `AGENTS.md`, package `AGENTS.md` files, `docs/agent-guide.md`.
 - [ ] No secrets, signing material, real data or real configuration in the diff, fixtures, images or output: this repository is public.
 - [ ] `make test` ran on a Mac when the change touches a package marked Darwin.
+- [ ] `make snapshots` ran and each image was looked at when a design primitive or component looks different.
