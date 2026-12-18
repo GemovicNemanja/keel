@@ -3,13 +3,13 @@ import ServiceManagement
 
 /// What macOS reports for a login item, as `SMAppService.Status` names it.
 public enum LoginItemStatus: Hashable, Sendable {
-  /// Registered once and unregistered since.
+  /// Never registered, or unregistered since.
   case notRegistered
   /// Registered and switched on: macOS opens the app at login.
   case enabled
-  /// Registered, and switched off by the person in Login Items.
+  /// Registered, but switched off by the person in Login Items, or waiting for them to allow it.
   case requiresApproval
-  /// Never registered, or nothing in the bundle to register.
+  /// macOS found no such item, as after an error.
   case notFound
   /// A status macOS added after this package was written.
   case unknown

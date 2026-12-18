@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Testing
 
@@ -40,6 +41,27 @@ struct MacOSMoveSystemTests {
     #expect(throws: MoveStepError.self) {
       try system.run("/nonexistent/tool", [], bound: .seconds(5))
     }
+  }
+
+  /// Without the kill after the grace, the run would wait for the whole sleep and pass the limit.
+  @Test(.timeLimit(.minutes(1)))
+  func aToolThatIgnoresTheRequestToEndIsKilled() throws {
+    #expect(throws: MoveStepError.self) {
+      try system.run(
+        "/bin/sh", ["-c", "trap '' TERM; exec /bin/sleep 600"], bound: .milliseconds(500),
+        grace: .milliseconds(200))
+    }
+  }
+
+  @Test func aRunningSystemAppIsOpenAndADisposableBundleIsNot() throws {
+    let scratch = try Scratch()
+    let bundle = try scratch.bundle("A.app", ["CFBundleShortVersionString": "1"])
+    #expect(!system.isOpen(bundle))
+    let running = NSWorkspace.shared.runningApplications.compactMap(\.bundleURL)
+      .map { $0.path(percentEncoded: false) }.first { $0.hasPrefix("/System/") }
+    let open = try #require(running, "a system app such as the Dock runs in every session")
+    #expect(system.isOpen(open))
+    #expect(system.isOpen(open + "/"), "compared name by name")
   }
 
   @Test func aDisposableFolderIsNotTranslocated() throws {

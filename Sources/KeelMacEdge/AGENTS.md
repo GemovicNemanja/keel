@@ -32,8 +32,8 @@ It implements the `KeelMacEdge` row of `PLAN.md` §2.1: the hotkey copied from a
 ## Test expectations
 
 - `Tests/KeelMacEdgeTests/`. Stand-ins replace the hot key API, `SMAppService` and every move step, so the default suites register no shortcut or login item and copy, trash or open nothing: the key table, the follower, every login item rule, the placement cases and every move path.
-- `MoveSystemTests` runs the platform's file steps on a disposable folder; Gatekeeper, the Trash, `open` and the running apps are reached by no test.
-- With `KEEL_MACOS_TESTS=1` (`make test-macos`): `MacOSMoveSystemTests` runs `ditto` and `xattr` on a disposable folder, kills a tool past its bound and checks the translocation lookup; `MacOSHotKeyTests` registers Control-Option-Shift-Command-F12 for a moment, with no app on screen, and unregisters it.
+- `MoveSystemTests` runs the platform's file steps on a disposable folder; Gatekeeper, the Trash and `open` are reached by no test.
+- With `KEEL_MACOS_TESTS=1` (`make test-macos`): `MacOSMoveSystemTests` runs `ditto` and `xattr` on a disposable folder, ends a tool past its bound and kills one that ignores the request to end, reads the running apps without changing them, and checks the translocation lookup; `MacOSHotKeyTests` registers Control-Option-Shift-Command-F12 for a moment, with no app on screen, and unregisters it.
 
 ## Gotchas
 
