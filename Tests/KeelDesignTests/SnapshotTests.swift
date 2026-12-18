@@ -21,6 +21,10 @@ extension DesignInForce {
       ("text-and-layout", AnyView(TextSheet())),
       ("tooltip", AnyView(TooltipSheet())),
       ("glyphs", AnyView(GlyphSheet())),
+      ("window-chrome", AnyView(WindowSheet())),
+      ("rows", AnyView(RowSheet())),
+      ("buttons", AnyView(ButtonSheet())),
+      ("badges-and-notices", AnyView(BadgeSheet())),
     ]
 
     @Test func everySheetIsDrawnInLightAndDarkWithNoWindow() throws {
@@ -44,6 +48,12 @@ extension DesignInForce {
         let file = "backdrop-stage-\(appearance.rawValue).png"
         if let folder { try snapshot.png.write(to: folder.appendingPathComponent(file)) }
         index.append(["sheet": "backdrop-stage", "appearance": appearance.rawValue, "file": file])
+      }
+      for (name, appearance, snapshot) in try menuPanelSnapshots() {
+        #expect(snapshot.distinctColors > 3, "\(name) in \(appearance) draws")
+        let file = "\(name)-\(appearance.rawValue).png"
+        if let folder { try snapshot.png.write(to: folder.appendingPathComponent(file)) }
+        index.append(["sheet": name, "appearance": appearance.rawValue, "file": file])
       }
       #expect(OffscreenRenderer.windowCount() == windows)
       if let folder {
@@ -80,7 +90,7 @@ extension DesignInForce {
 }
 
 /// A labelled sheet of rows, in the design's own type and colours.
-private struct Sheet<Content: View>: View {
+struct Sheet<Content: View>: View {
   let title: String
   @ViewBuilder let content: () -> Content
   @Environment(\.keelTokens) private var tokens
@@ -98,7 +108,7 @@ private struct Sheet<Content: View>: View {
 }
 
 extension View {
-  fileprivate func keelDesignCanvas() -> some View {
+  func keelDesignCanvas() -> some View {
     modifier(CanvasFill())
   }
 }
