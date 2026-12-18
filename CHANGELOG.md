@@ -15,10 +15,10 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
   `WatchScope`: below the folders that changed, spelled as the watched paths were given, or everything after
   lost events, a moved watched path or a wake (`woke()`), which also watch the paths again. A check the app
   supplies runs every `checkInterval` (30 s) and what it finds is reconciled as an event's change is; a stream
-  that could not start (`streamFailure`, `WatchError`) is started again at each check. `FileStamp` reads a
-  file's identity, size and change times with `lstat` for such a check. `WatchEventSource`, `WatchStream`,
-  `WatchScheduler` and `WatchTimer` let a test drive the watcher with stand-ins; `DispatchWatchScheduler`
-  is the default.
+  that could not start (`streamFailure`, `WatchError`) is started again at each check, and everything is
+  reconciled once it runs. `FileStamp` reads a file's identity, size and change times with `lstat` for such
+  a check. `WatchEventSource`, `WatchStream`, `WatchScheduler` and `WatchTimer` let a test drive the watcher
+  with stand-ins; `DispatchWatchScheduler` is the default.
 - `make test-macos` runs the opt-in `MacOS…` suites with `KEEL_MACOS_TESTS=1`.
 - `KeelMCP` (macOS 15, Linux): `MCPServerConfiguration` holds a server's identity, instructions, handshake and
   stateless protocol revisions and the cache hints of `server/discover`; `MCPServer.handle(line:)` answers one

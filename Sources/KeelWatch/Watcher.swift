@@ -5,10 +5,11 @@ import Synchronization
 /// mounted or unmounted below one, and a wake from sleep watch the paths again and read
 /// everything. Because FSEvents can lose a change under heavy load without saying so, a check the
 /// app supplies runs at a fixed interval, and what it finds is reconciled as an event's change is;
-/// the stream is started again at each check while it is down.
+/// the stream is started again at each check while it is down, and everything is read once it runs.
 ///
 /// Every reconcile and check runs on the scheduler, one at a time. `isRelevant` runs on the
-/// stream's queue for each changed path at or below a watched path, so it must be quick.
+/// stream's queue, or for a check's changes on the scheduler, for each changed path at or below a
+/// watched path, so it must be quick.
 public final class Watcher: Sendable {
   private struct State {
     var started = false
@@ -60,7 +61,8 @@ public final class Watcher: Sendable {
   deinit { stop() }
 
   /// Why the stream is not running, nil while it is. The watcher still checks at its interval and
-  /// reconciles after a wake, and starts the stream again at each check.
+  /// reconciles after a wake, and starts the stream again at each check, reading everything once it
+  /// runs.
   public var streamFailure: WatchError? { state.withLock { $0.failure } }
 
   /// Starts the stream and the checks. Starting again, or after `stop()`, does nothing.
@@ -144,12 +146,13 @@ public final class Watcher: Sendable {
   }
 
   private func runCheck() {
-    let changes = check()
-    let streaming = state.withLock { state in
+    var changes = check()
+    let down = state.withLock { state in
       if !state.stopped { scheduleCheck(&state) }
-      return state.stopped || state.stream != nil
+      return !state.stopped && state.stream == nil
     }
-    if !streaming { restartStream() }
+    // Nothing was watched while the stream was down, so what changed meanwhile is unknown.
+    if down && restartStream() { changes.append(.lost) }
     note(changes, roots: state.withLock { $0.roots })
   }
 
@@ -157,8 +160,9 @@ public final class Watcher: Sendable {
     state.checking = scheduler.schedule(after: checkInterval) { [weak self] in self?.runCheck() }
   }
 
-  /// Stops the current stream and starts one over the paths as they resolve now.
-  private func restartStream() {
+  /// Stops the current stream and starts one over the paths as they resolve now; whether it runs.
+  @discardableResult
+  private func restartStream() -> Bool {
     state.withLock { state in
       defer { state.stream = nil }
       return state.stream
@@ -174,17 +178,19 @@ public final class Watcher: Sendable {
     } catch {
       started = .failure(error)
     }
-    state.withLock { state -> (any WatchStream)? in
+    let (running, replaced) = state.withLock { state -> (Bool, (any WatchStream)?) in
       state.roots = roots
       switch started {
       case .success(let stream):
-        guard !state.stopped else { return stream }
+        guard !state.stopped else { return (false, stream) }
         defer { (state.stream, state.failure) = (stream, nil) }
-        return state.stream
+        return (true, state.stream)
       case .failure(let error):
         state.failure = error
-        return nil
+        return (false, nil)
       }
-    }?.stop()
+    }
+    replaced?.stop()
+    return running
   }
 }
