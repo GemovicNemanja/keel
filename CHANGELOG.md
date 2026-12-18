@@ -7,6 +7,16 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
 
 ## Unreleased
 
+### Fixed
+
+- `tooling/public/export.sh` writes a symbolic link as a regular file holding what the exported tree holds at
+  its target, with the target's mode, instead of leaving it out, so a tree whose sources link to a file
+  elsewhere in the repository (an embedded spec file) builds once exported. A link that is absolute, leaves the
+  repository, or reaches an excluded path, a folder, a missing file or a loop stops the export with a message
+  naming the link; a link the manifest excludes is still left out, and a derived document or the
+  overlay's file at a link's path replaces it. `tooling/README.md` describes it, and its adoption steps
+  add building the exported tree, which `check.sh` does not do.
+
 ## 0.1.1 - 2026-12-18
 
 ### Added
