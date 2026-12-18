@@ -88,7 +88,8 @@ public struct Backdrop {
 }
 
 /// A view over a backdrop, the stage its size: the content is laid out from the stage's top-left
-/// corner, and glass in it draws `Backdrop.blurred` under itself.
+/// corner over the sharp backdrop. The stage draws no glass itself: content that stands for glass
+/// draws the part of `Backdrop.blurred` under it.
 public struct BackdropStage<Content: View>: View {
   let backdrop: Backdrop
   let content: Content
