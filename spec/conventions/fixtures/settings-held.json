@@ -1,0 +1,134 @@
+{
+  "$schema": "../fixtures.schema.json",
+  "formatVersion": 1,
+  "description": "Which lines a write that failed still makes at the next write (README.md, Settings write-back, A failed write).",
+  "cases": [
+    {
+      "name": "unchanged-lines-due",
+      "covers": "a line that still holds its value, or is still absent, is still due, whatever its comments",
+      "input": {
+        "text": "a:\n  x: 1\n"
+      },
+      "profile": "multi-line-with-null",
+      "paths": [
+        [
+          "a",
+          "x"
+        ],
+        [
+          "a",
+          "w"
+        ]
+      ],
+      "later": {
+        "text": "a:\n  x: 1  # note\n"
+      },
+      "expected": {
+        "due": [
+          [
+            "a",
+            "x"
+          ],
+          [
+            "a",
+            "w"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "changed-lines-dropped",
+      "covers": "a line changed or added meanwhile is the person's and is dropped",
+      "input": {
+        "text": "a:\n  x: 1\n"
+      },
+      "profile": "multi-line-with-null",
+      "paths": [
+        [
+          "a",
+          "x"
+        ],
+        [
+          "a",
+          "w"
+        ]
+      ],
+      "later": {
+        "text": "a:\n  x: 2\n  w: 3\n"
+      },
+      "expected": {
+        "due": []
+      }
+    },
+    {
+      "name": "moved-lines-due",
+      "covers": "a line that moved but holds its value is still due",
+      "input": {
+        "text": "a:\n  x: 1\n"
+      },
+      "profile": "multi-line-with-null",
+      "paths": [
+        [
+          "a",
+          "x"
+        ]
+      ],
+      "later": {
+        "text": "# Top.\nb: 1\na:\n  w: 0\n  x: 1\n"
+      },
+      "expected": {
+        "due": [
+          [
+            "a",
+            "x"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "same-list-other-layout",
+      "covers": "values compare by kind, not by layout",
+      "input": {
+        "text": "a:\n  l: [p, q]\n"
+      },
+      "profile": "multi-line-with-null",
+      "paths": [
+        [
+          "a",
+          "l"
+        ]
+      ],
+      "later": {
+        "text": "a:\n  l:\n    - p\n    - \"q\"\n"
+      },
+      "expected": {
+        "due": [
+          [
+            "a",
+            "l"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "removed-line-dropped",
+      "covers": "a line removed meanwhile no longer holds its value",
+      "input": {
+        "text": "a:\n  x: 1\n"
+      },
+      "profile": "one-line-with-dates",
+      "paths": [
+        [
+          "a",
+          "x"
+        ]
+      ],
+      "later": {
+        "text": "a:\n  w: 1\n"
+      },
+      "expected": {
+        "due": []
+      }
+    }
+  ]
+}

@@ -13,6 +13,7 @@ var products: [Product] = [
   .library(name: "KeelFixtures", targets: ["KeelFixtures"]),
   .library(name: "KeelJSONSchema", targets: ["KeelJSONSchema"]),
   .library(name: "KeelMCP", targets: ["KeelMCP"]),
+  .library(name: "KeelSettings", targets: ["KeelSettings"]),
   .library(name: "KeelText", targets: ["KeelText"]),
   .library(name: "KeelYAML", targets: ["KeelYAML"]),
 ]
@@ -32,6 +33,9 @@ var targets: [Target] = [
   .target(name: "KeelMCP", dependencies: ["KeelJSONSchema"], exclude: rules),
   .testTarget(
     name: "KeelMCPTests", dependencies: ["KeelMCP", "KeelJSONSchema", "KeelFixtures"]),
+  .target(name: "KeelSettings", dependencies: ["KeelYAML"], exclude: rules),
+  .testTarget(
+    name: "KeelSettingsTests", dependencies: ["KeelSettings", "KeelYAML", "KeelFixtures"]),
   .target(name: "KeelText", exclude: rules),
   .testTarget(name: "KeelTextTests", dependencies: ["KeelText"]),
   .target(name: "KeelYAML", exclude: rules),
