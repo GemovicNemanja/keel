@@ -11,9 +11,10 @@
 set -euo pipefail
 export LC_ALL=C
 cd "$(git rev-parse --show-toplevel)"
-# The pre-commit hook runs this with GIT_DIR, GIT_INDEX_FILE and the like set for the commit in
-# progress. SwiftPM checks the tag out with git of its own, which must not inherit them; git finds
-# this repository again from the folder alone.
+# git sets GIT_DIR, GIT_INDEX_FILE and the like for every hook it runs. The pre-commit hooks drop
+# them before `make check` (tooling/lib/hook-env.sh); this check drops them too, for a hook that
+# doesn't, because SwiftPM checks the tag out with git of its own, which must not inherit them. git
+# finds this repository again from the folder alone.
 unset $(git rev-parse --local-env-vars)
 
 SWIFT="${SWIFT:-swift}"
