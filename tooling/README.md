@@ -13,7 +13,7 @@ every repository.
 | `lib/hook-env.sh` | The shell the pre-commit hooks source: it drops git's variables for the commit in progress, and says why |
 | `repo/conventions.sh` | The conventions runner over the repository's rule file: files, commit subjects and messages, branches, pull requests |
 | `repo/hooks/` | `pre-commit` (refuses a commit on the protected or integration branch, then runs `make check` without git's variables for the commit in progress) and `commit-msg` |
-| `repo/gh.sh`, `repo/merge-pr.sh` | One `gh` command as the repository's account; a merge that follows the branch flow and needs every check |
+| `repo/gh.sh`, `repo/merge-pr.sh` | One `gh` command as the repository's account; a merge that follows the branch flow, needs every check, and is authored with the repository's `git config --local user.email` |
 | `repo/size.sh` | Line counts against a budgets file |
 | `repo/templates/` | The pull request template and CI workflows a repository copies into `.github/` |
 | `repo/rules/` | Shared rule texts a repository's `AGENTS.md` carries word for word: `file-over-app.md` |

@@ -9,6 +9,10 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
 
 ### Fixed
 
+- `tooling/repo/merge-pr.sh` authors the merge commit with the repository's `git config --local user.email`
+  (`gh pr merge --author-email`), so it carries the same identity as every commit made in the repository
+  instead of the address GitHub picks for the account. It refuses, before asking GitHub anything, when
+  the repository's own config names no `user.email`; a global address is never used.
 - `tooling/repo/hooks/pre-commit` runs `make check` without git's variables for the commit in progress
   (`GIT_DIR`, `GIT_INDEX_FILE` and the rest of `git rev-parse --local-env-vars`), which every tool
   `make check` started inherited. SwiftPM, which keeps git clones of its own under `.build`, then acted on

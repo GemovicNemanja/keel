@@ -20,7 +20,8 @@ conventions: ## Check rule files, caps, identifiers, product and domain words, b
 
 # The convention checks are tested against a throwaway git repository: each check gets a planted
 # violation and must refuse it. The schema checker is tested on schemas and documents it writes. The
-# tooling consumers vendor is tested in throwaway repositories with stand-ins for gh and gitleaks.
+# tooling consumers vendor, and Keel's own merge script, are tested in throwaway repositories with
+# stand-ins for gh and gitleaks.
 test-scripts: ## Test the convention checks, the schema checker and the vendored tooling
 	scripts/conventions-test.sh
 	scripts/schema-check-test.sh
