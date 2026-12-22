@@ -7,13 +7,13 @@
 #   scripts/merge-pr.sh --signed-off <number>    a needs-signoff pull request, only after the owner
 #                                                approved it explicitly in the session (AGENTS.md §7)
 #
-# It refuses unless: the repository's git config names user.email; the GitHub login is the owner's;
-# the pull request is open, not a draft, and targets main; at least one check ran and every check
-# passed or was skipped; GitHub reports the branch mergeable; and a needs-signoff label is matched
-# by --signed-off. It merges with a merge commit pinned to the head it checked, so a push after the
-# check makes the merge fail, and authored with that user.email, the owner's identity every other
-# commit here carries (AGENTS.md §12), rather than the address GitHub would pick for the account. It
-# deletes the topic branch only when origin/main holds every commit of it.
+# It refuses unless: the repository's own git config (--local) names user.email; the GitHub login is
+# the owner's; the pull request is open, not a draft, and targets main; at least one check ran and
+# every check passed or was skipped; GitHub reports the branch mergeable; and a needs-signoff label
+# is matched by --signed-off. It merges with a merge commit pinned to the head it checked, so a push
+# after the check makes the merge fail, and authored with that local user.email, the owner's
+# identity every other commit here carries (AGENTS.md §12), rather than the address GitHub would
+# pick for the account. It deletes the topic branch only when origin/main holds every commit of it.
 set -euo pipefail
 export LC_ALL=C
 
@@ -25,8 +25,8 @@ if [ "${1:-}" = --signed-off ]; then signed_off=1; shift; fi
 number="$1"
 
 cd "$(git rev-parse --show-toplevel)"
-author_email="$(git config user.email || true)"
-[ -n "$author_email" ] || die "git config user.email is unset here; set the owner's personal address (AGENTS.md §12)"
+author_email="$(git config --local user.email || true)"
+[ -n "$author_email" ] || die "git config --local user.email is unset here; set the owner's personal address in this repository (AGENTS.md §12)"
 # scripts/gh.sh refuses unless GitHub reports the owner's login.
 gh_owner() { scripts/gh.sh "$@"; }
 

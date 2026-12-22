@@ -9,10 +9,10 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
 
 ### Fixed
 
-- `tooling/repo/merge-pr.sh` authors the merge commit with the repository's `git config user.email`
+- `tooling/repo/merge-pr.sh` authors the merge commit with the repository's `git config --local user.email`
   (`gh pr merge --author-email`), so it carries the same identity as every commit made in the repository
   instead of the address GitHub picks for the account. It refuses, before asking GitHub anything, when
-  `user.email` is unset; set it to the address the repository's commits use.
+  the repository's own config names no `user.email`; a global address is never used.
 - `tooling/public/export.sh` writes a symbolic link as a regular file holding what the exported tree holds at
   its target, with the target's mode, instead of leaving it out, so a tree whose sources link to a file
   elsewhere in the repository (an embedded spec file) builds once exported. A link that is absolute, leaves the
