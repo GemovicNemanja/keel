@@ -11,9 +11,14 @@
 # documents are cited by name, and the folders whose links lose their target. With --ref, the product
 # file, the manifest, the heads and the overlay come from that commit.
 #
+# A symbolic link becomes a regular file holding what the exported tree holds at its target, so a
+# tree whose sources link to a file elsewhere in the repository still builds. Its target, and every
+# link on the way to it, is a relative path inside the repository to a file the export writes.
+#
 # It writes nothing outside <out> and never decides whether the result may be published: check.sh
-# does. It refuses an unbalanced private block, a malformed manifest line and a derived section
-# that is missing from its source. The manifest's format is in tooling/README.md.
+# does. It refuses an unbalanced private block, a malformed manifest line, a derived section that
+# is missing from its source, and a link whose target is outside the repository, absolute, missing,
+# a folder, excluded or a loop. The manifest's format is in tooling/README.md.
 set -euo pipefail
 export LC_ALL=C
 
@@ -157,13 +162,40 @@ fi
     return $bytes;
   }
 
-  local $/ = "\0";
+  my @paths = do { local $/ = "\0"; map { chomp; $_ } <STDIN> };
+  my %listed = map { $_ => 1 } @paths;
+
+  # Follows a link one step at a time to the file it ends at. Git lists a link as one path and never
+  # a path below a linked folder, so each step resolves by its parts against the folder of the link.
+  # A step that leaves the repository, or lands on a path the export leaves out, would publish a
+  # tree that does not build, or one holding what the manifest keeps private, so it is refused.
+  sub resolve_link {
+    my ($path) = @_;
+    my ($at, %seen) = ($path);
+    while (1) {
+      my $target = readlink("$src/$at") // die "export: cannot read the link $at\n";
+      die "export: $path links to $target, an absolute path; give a relative path inside the repository\n"
+        if $target =~ m{^/};
+      (my $folder = $at) =~ s{/?[^/]*$}{};
+      my $resolved = KeelTooling::normalize_path("$folder/$target");
+      die "export: $path links to $target, outside the repository; the export copies only a target inside it\n"
+        if !defined $resolved || $resolved eq "";
+      die "export: $path links to $resolved, which the manifest excludes\n" if excluded($resolved);
+      die "export: $path links to $resolved, a loop of links\n" if $seen{$resolved}++;
+      if (-l "$src/$resolved") { $at = $resolved; next }
+      die "export: $path links to $resolved, a folder; the export copies only a link to a file\n" if -d "$src/$resolved";
+      die "export: $path links to $resolved, which the source tree does not hold\n"
+        unless $listed{$resolved} && -f "$src/$resolved";
+      return $resolved;
+    }
+  }
+
   my $copied = 0;
-  while (my $path = <STDIN>) {
-    chomp $path;
+  my @links;
+  for my $path (@paths) {
     next if excluded($path);
     my $file = "$src/$path";
-    next if -l $file;
+    if (-l $file) { push @links, [$path, resolve_link($path)]; next }
     # A tracked file deleted from the working tree is not part of the tree being exported.
     next if $ENV{REF} eq "" && !-e $file;
     die "export: $path is missing from the source tree\n" unless -f $file;
@@ -177,8 +209,10 @@ fi
     $copied++;
   }
 
+  my %derived;
   for my $d (@derive) {
     my ($to, $from, undef, @sections) = @$d;
+    $derived{$to} = 1;
     my %wanted = map { $_ => 1 } @sections;
     my $text = read_bytes("$src/$from");
     utf8::decode($text) or die "export: $from is not UTF-8\n";
@@ -204,8 +238,9 @@ fi
     write_bytes("$out/$to", $doc, 0644);
   }
 
-  # The overlay goes last, so a public file replaces the private one at its path.
+  # The overlay goes last, so a public file replaces the private one at its path, a link`s included.
   my $overlay = "$src/$overlay_dir";
+  my %overlaid;
   my @stack = ($overlay);
   while (my $dir = pop @stack) {
     opendir(my $dh, $dir) or next;
@@ -216,9 +251,21 @@ fi
       else {
         (my $rel = $file) =~ s{^\Q$overlay\E/}{};
         write_bytes("$out/$rel", read_bytes($file), (stat $file)[2]);
+        $overlaid{$rel} = 1;
       }
     }
     closedir $dh;
+  }
+
+  # A link holds what the exported tree holds at its target, its private blocks removed and its
+  # citations rewritten, with the target`s mode; it is copied once everything else is written so the
+  # overlay`s file at the target is the one it holds. A derived document or the overlay`s file at the
+  # link`s own path replaces it, as either replaces a file there.
+  for my $link (@links) {
+    my ($path, $target) = @$link;
+    next if $overlaid{$path} || $derived{$path};
+    write_bytes("$out/$path", read_bytes("$out/$target"), (stat "$out/$target")[2]);
+    $copied++;
   }
 
   print STDERR "export: $copied files and the derived documents written to $out\n";
