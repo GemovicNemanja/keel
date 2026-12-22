@@ -32,7 +32,7 @@ in [`PLAN.md`](PLAN.md) and in no release. What each release added is in
 | `KeelUpdater` | The signed-tag updater: check schedule, staging, verification, outcome codes | macOS 15 | planned |
 | `KeelMacEdge` | A global hotkey, the login item kept in step with a setting, the move to Applications | macOS 15 | 0.1.1 |
 | `KeelDesignConfig` | The design configuration: its schema, the default file and per-app overrides | macOS 15, Linux | 0.1.1 |
-| `KeelDesign` | The SwiftUI design system drawn from the resolved configuration: tokens per appearance, type with a bundled face, text layout, tooltips and a glyph set | macOS 15 | 0.1.1 |
+| `KeelDesign` | The SwiftUI design system drawn from the resolved configuration: tokens per appearance, type with a bundled face, text layout, tooltips, a glyph set, and the components: window chrome, rows, buttons, badges, a segmented switch and the menu panel with its glass rule (since 0.1.2) | macOS 15 | 0.1.1 |
 | `KeelSnapshots` | Offscreen rendering of views for snapshot tests | macOS 15 | 0.1.1 |
 
 Besides the packages, `spec/` holds the contracts and conformance corpora that apps in any
@@ -46,11 +46,11 @@ runner's `rule-text` and `state-register` verbs that check both
 ## How an app adopts Keel
 
 1. Depend on the packages it uses at an exact version, and commit `Package.resolved`, so every
-   bump is a reviewed change in the app. To pin the release tagged `v0.1.1`:
+   bump is a reviewed change in the app. To pin the release tagged `v0.1.2`:
 
    ```swift
    dependencies: [
-     .package(url: "https://github.com/GemovicNemanja/keel.git", exact: "0.1.1")
+     .package(url: "https://github.com/GemovicNemanja/keel.git", exact: "0.1.2")
    ],
    ```
 
