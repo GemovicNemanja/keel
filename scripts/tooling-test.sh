@@ -497,10 +497,15 @@ git push --quiet origin main:refs/heads/fix/merged
 pr_view() { printf 'OPEN\tfalse\t%s\t%s\t%s\tCLEAN\t%s' "$1" "$2" "$(git rev-parse main)" "${3:-}"; }
 export FAKE_CHECKS=$'pass\tlinux'
 : > "$FAKE_LOG"
-expect_refusal "a merge without user.email" "git config user.email is unset" -- \
+expect_refusal "a merge without user.email" "git config --local user.email is unset" -- \
   env FAKE_PR="$(pr_view main fix/merged)" scripts/keel/repo/merge-pr.sh 7
 cases=$((cases + 1))
 [ ! -s "$FAKE_LOG" ] || fail "a merge without user.email refuses before asking GitHub anything"
+printf '[user]\n\temail = global-only@example.invalid\n' > "$WORK/global-gitconfig"
+expect_refusal "a merge with only a global user.email" "git config --local user.email is unset" -- \
+  env GIT_CONFIG_GLOBAL="$WORK/global-gitconfig" FAKE_PR="$(pr_view main fix/merged)" scripts/keel/repo/merge-pr.sh 7
+cases=$((cases + 1))
+[ ! -s "$FAKE_LOG" ] || fail "a merge never takes a global user.email"
 git config user.email merge-owner@example.invalid
 expect_refusal "a merge into another branch" "targets dev, not main" -- env FAKE_PR="$(pr_view dev fix/merged)" scripts/keel/repo/merge-pr.sh 7
 expect_refusal "a gated merge without sign-off" "needs the owner's sign-off" -- \
@@ -547,10 +552,14 @@ git remote add origin "$WORK/self-origin.git"
 commit "chore: scripts"
 git push --quiet origin main main:refs/heads/fix/merged
 : > "$FAKE_LOG"
-expect_refusal "Keel's merge without user.email" "git config user.email is unset" -- \
+expect_refusal "Keel's merge without user.email" "git config --local user.email is unset" -- \
   env FAKE_PR="$(pr_view main fix/merged)" scripts/merge-pr.sh 7
 cases=$((cases + 1))
 [ ! -s "$FAKE_LOG" ] || fail "Keel's merge without user.email refuses before asking GitHub anything"
+expect_refusal "Keel's merge with only a global user.email" "git config --local user.email is unset" -- \
+  env GIT_CONFIG_GLOBAL="$WORK/global-gitconfig" FAKE_PR="$(pr_view main fix/merged)" scripts/merge-pr.sh 7
+cases=$((cases + 1))
+[ ! -s "$FAKE_LOG" ] || fail "Keel's merge never takes a global user.email"
 git config user.email keel-owner@example.invalid
 expect_pass "Keel's merge deletes its topic branch" "deleted origin/fix/merged" -- \
   env FAKE_PR="$(pr_view main fix/merged)" scripts/merge-pr.sh 7

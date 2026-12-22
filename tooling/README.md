@@ -12,7 +12,7 @@ every repository.
 | `lib/KeelTooling.pm` | The Perl the scripts share: the product file, the state register, path patterns, the rule file, the hash list |
 | `repo/conventions.sh` | The conventions runner over the repository's rule file: files, commit subjects and messages, branches, pull requests |
 | `repo/hooks/` | `pre-commit` (refuses a commit on the protected or integration branch, then runs `make check`) and `commit-msg` |
-| `repo/gh.sh`, `repo/merge-pr.sh` | One `gh` command as the repository's account; a merge that follows the branch flow, needs every check, and is authored with the repository's `git config user.email` |
+| `repo/gh.sh`, `repo/merge-pr.sh` | One `gh` command as the repository's account; a merge that follows the branch flow, needs every check, and is authored with the repository's `git config --local user.email` |
 | `repo/size.sh` | Line counts against a budgets file |
 | `repo/templates/` | The pull request template and CI workflows a repository copies into `.github/` |
 | `repo/rules/` | Shared rule texts a repository's `AGENTS.md` carries word for word: `file-over-app.md` |

@@ -5,16 +5,16 @@
 #   merge-pr.sh <number>                 an ungated pull request
 #   merge-pr.sh --signed-off <number>    a needs-signoff pull request, only after the owner approved it
 #
-# It refuses unless: the repository's git config names user.email; the GitHub login is the product
-# file's repository.account (gh.sh); the pull request is open, not a draft, and follows the branch
-# flow of repository.branches (into the protected branch, or into the integration branch, which
-# alone goes into the protected one); at least one check ran and every check passed or was skipped;
-# GitHub reports the branch mergeable; and a needs-signoff label is matched by --signed-off. It
-# merges with a merge commit pinned to the head it checked, so a push after the check makes the
-# merge fail, and authored with that user.email, so the merge commit carries the identity every
-# other commit here does rather than the address GitHub would pick for the account. It deletes the
-# topic branch only when the base holds every commit of it, and never deletes the protected or
-# integration branch.
+# It refuses unless: the repository's own git config (--local) names user.email; the GitHub login is
+# the product file's repository.account (gh.sh); the pull request is open, not a draft, and follows
+# the branch flow of repository.branches (into the protected branch, or into the integration branch,
+# which alone goes into the protected one); at least one check ran and every check passed or was
+# skipped; GitHub reports the branch mergeable; and a needs-signoff label is matched by
+# --signed-off. It merges with a merge commit pinned to the head it checked, so a push after the
+# check makes the merge fail, and authored with that local user.email, so the merge commit carries
+# the identity every other commit here does rather than the address GitHub would pick for the
+# account. It deletes the topic branch only when the base holds every commit of it, and never
+# deletes the protected or integration branch.
 set -euo pipefail
 export LC_ALL=C
 
@@ -27,8 +27,8 @@ if [ "${1:-}" = --signed-off ]; then signed_off=1; shift; fi
 number="$1"
 
 cd "$(git rev-parse --show-toplevel)"
-author_email="$(git config user.email || true)"
-[ -n "$author_email" ] || die "git config user.email is unset here; set the address this repository's commits use"
+author_email="$(git config --local user.email || true)"
+[ -n "$author_email" ] || die "git config --local user.email is unset here; set this repository's own address, never a global one"
 protected="$("$KEEL/product.sh" get repository.branches.protected)" || exit 1
 integration="$("$KEEL/product.sh" get repository.branches.integration)"
 gh_owner() { "$KEEL/repo/gh.sh" "$@"; }
