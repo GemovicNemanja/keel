@@ -10,8 +10,9 @@ every repository.
 | `sync.sh` | Vendors this folder at a release tag into a repository's `scripts/keel/`, or verifies a vendored copy |
 | `product.sh` | Reads the product file: `check`, or `get <key>` |
 | `lib/KeelTooling.pm` | The Perl the scripts share: the product file, the state register, path patterns, the rule file, the hash list |
+| `lib/hook-env.sh` | The shell the pre-commit hooks source: it drops git's variables for the commit in progress, and says why |
 | `repo/conventions.sh` | The conventions runner over the repository's rule file: files, commit subjects and messages, branches, pull requests |
-| `repo/hooks/` | `pre-commit` (refuses a commit on the protected or integration branch, then runs `make check`) and `commit-msg` |
+| `repo/hooks/` | `pre-commit` (refuses a commit on the protected or integration branch, then runs `make check` without git's variables for the commit in progress) and `commit-msg` |
 | `repo/gh.sh`, `repo/merge-pr.sh` | One `gh` command as the repository's account; a merge that follows the branch flow and needs every check |
 | `repo/size.sh` | Line counts against a budgets file |
 | `repo/templates/` | The pull request template and CI workflows a repository copies into `.github/` |
