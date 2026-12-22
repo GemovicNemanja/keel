@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Tests tooling/ (`make test-scripts`, part of `make test`) against throwaway repositories: a Keel
-# clone with a release tag, a repository that vendors it with an invented product file, and a bare
-# mirror. Each check gets a planted violation and must refuse it; the export is compared with the
-# tree it must write, file by file. gh and gitleaks are stand-ins on PATH, so nothing reaches the
-# network. Text the repository's own checks refuse is put together at run time, because this file is
-# checked by them.
+# Tests tooling/ and Keel's own scripts/merge-pr.sh (`make test-scripts`, part of `make test`)
+# against throwaway repositories: a Keel clone with a release tag, a repository that vendors it with
+# an invented product file, and a bare mirror. Each check gets a planted violation and must refuse
+# it; the export is compared with the tree it must write, file by file. gh and gitleaks are
+# stand-ins on PATH, so nothing reaches the network. Text the repository's own checks refuse is put
+# together at run time, because this file is checked by them.
 set -euo pipefail
 export LC_ALL=C
 
@@ -496,6 +496,12 @@ expect_pass "gh as the account" "gh: pr list" -- scripts/keel/repo/gh.sh pr list
 git push --quiet origin main:refs/heads/fix/merged
 pr_view() { printf 'OPEN\tfalse\t%s\t%s\t%s\tCLEAN\t%s' "$1" "$2" "$(git rev-parse main)" "${3:-}"; }
 export FAKE_CHECKS=$'pass\tlinux'
+: > "$FAKE_LOG"
+expect_refusal "a merge without user.email" "git config user.email is unset" -- \
+  env FAKE_PR="$(pr_view main fix/merged)" scripts/keel/repo/merge-pr.sh 7
+cases=$((cases + 1))
+[ ! -s "$FAKE_LOG" ] || fail "a merge without user.email refuses before asking GitHub anything"
+git config user.email merge-owner@example.invalid
 expect_refusal "a merge into another branch" "targets dev, not main" -- env FAKE_PR="$(pr_view dev fix/merged)" scripts/keel/repo/merge-pr.sh 7
 expect_refusal "a gated merge without sign-off" "needs the owner's sign-off" -- \
   env FAKE_PR="$(pr_view main fix/merged needs-signoff)" scripts/keel/repo/merge-pr.sh 7
@@ -512,7 +518,8 @@ expect_refusal "a pull request whose checks were all skipped" "no check of pull 
   env FAKE_PR="$(pr_view main fix/merged)" FAKE_CHECKS=$'skipping\tlinux' scripts/keel/repo/merge-pr.sh 7
 expect_pass "a merge deletes its topic branch" "deleted origin/fix/merged" -- env FAKE_PR="$(pr_view main fix/merged)" scripts/keel/repo/merge-pr.sh 7
 cases=$((cases + 1))
-grep -q "pr merge 7 --merge --match-head-commit $(git rev-parse main)" "$FAKE_LOG" || fail "the merge is a merge commit pinned to the checked head"
+grep -q "pr merge 7 --merge --match-head-commit $(git rev-parse main) --author-email merge-owner@example.invalid" "$FAKE_LOG" \
+  || fail "the merge is a merge commit pinned to the checked head and authored with user.email"
 write_product dev
 git push --quiet origin main:refs/heads/dev
 expect_refusal "a topic branch merged into the protected branch" "only dev goes there" -- \
@@ -525,6 +532,32 @@ expect_pass "a promotion keeps the integration branch" -- env FAKE_PR="$(pr_view
 cases=$((cases + 1))
 git ls-remote --exit-code origin refs/heads/dev >/dev/null || fail "the integration branch stays after its promotion"
 write_product
+
+# --- Keel's own scripts/merge-pr.sh ------------------------------------------------------------
+# The same merge without a product file; a stand-in for scripts/gh.sh hands every call to the fake gh.
+SELF="$WORK/self"
+git init --quiet --bare -b main "$WORK/self-origin.git"
+mkdir -p "$SELF/scripts"
+cp "$SRC/scripts/merge-pr.sh" "$SELF/scripts/merge-pr.sh"
+printf '#!/usr/bin/env bash\nexec gh "$@"\n' > "$SELF/scripts/gh.sh"
+chmod +x "$SELF/scripts/merge-pr.sh" "$SELF/scripts/gh.sh"
+cd "$SELF"
+git init --quiet -b main
+git remote add origin "$WORK/self-origin.git"
+commit "chore: scripts"
+git push --quiet origin main main:refs/heads/fix/merged
+: > "$FAKE_LOG"
+expect_refusal "Keel's merge without user.email" "git config user.email is unset" -- \
+  env FAKE_PR="$(pr_view main fix/merged)" scripts/merge-pr.sh 7
+cases=$((cases + 1))
+[ ! -s "$FAKE_LOG" ] || fail "Keel's merge without user.email refuses before asking GitHub anything"
+git config user.email keel-owner@example.invalid
+expect_pass "Keel's merge deletes its topic branch" "deleted origin/fix/merged" -- \
+  env FAKE_PR="$(pr_view main fix/merged)" scripts/merge-pr.sh 7
+cases=$((cases + 1))
+grep -q "pr merge 7 --merge --match-head-commit $(git rev-parse main) --author-email keel-owner@example.invalid" "$FAKE_LOG" \
+  || fail "Keel's merge is a merge commit pinned to the checked head and authored with user.email"
+cd "$APP"
 
 # --- export.sh ---------------------------------------------------------------------------------
 # A tree with every kind of content the export handles, and the tree it must write.
