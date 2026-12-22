@@ -33,7 +33,10 @@ every repository.
 5. Copy the templates from `scripts/keel/repo/templates/` into `.github/`, adding a repository's
    own sections and jobs. `promotion-guard.yml` is for a repository with an integration branch.
 6. For a public mirror, write the manifest and the derived documents' heads the product file names,
-   and run `export.sh` and `check.sh` in `make check`.
+   and run `export.sh` and `check.sh` in `make check`. `check.sh` decides only whether the tree may
+   be published, not whether it builds: a manifest that leaves out a file the sources need passes
+   it. So also build the exported tree with the repository's own build command, in CI or before
+   each publish, for example `export.sh "$out" && swift build --package-path "$out"`.
 
 Each script prints its usage in its header comment. They need git, Perl 5.14 or later with its
 core modules, and, for `check.sh --secrets`, gitleaks.
@@ -79,6 +82,15 @@ numbered `##` sections of `<source>` listed, in order and with their numbers kep
 with `cited`, only a citation of a section does. A line holding `public-mirror: begin private`
 starts a block that ends with the next line holding `public-mirror: end private`; the export drops
 both lines and everything between them, in any text file, whatever comment marks them.
+
+The public tree holds no symbolic links. The export writes a link as a regular file holding what the
+exported tree holds at its target, with the target's mode: its private blocks removed, its citations
+rewritten, and the overlay's file when the overlay replaces the target. A derived document or the
+overlay's own file at the link's path still wins. So a source that links to a file elsewhere in the
+repository, such as a package that embeds a spec file, exports a tree that builds. The export
+follows a chain of links one step at a time and refuses the export when a step is an absolute path,
+leaves the repository, or lands on an excluded path, a folder, a path the source tree does not hold
+or a link already passed. A link the manifest excludes is left out without being followed.
 
 ## Shared rules
 
