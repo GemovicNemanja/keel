@@ -19,7 +19,8 @@ final class Scratch {
   /// A path below the folder.
   func at(_ relative: String) -> String { join(path, relative) }
 
-  /// A bundle below the folder whose property list holds `values`.
+  /// A bundle below the folder whose property list holds `values`. Name it without `.app`, so
+  /// Launch Services, Gatekeeper and the Finder never take it for an app.
   func bundle(_ relative: String, _ values: [String: String]) throws -> String {
     let bundle = at(relative)
     let contents = join(bundle, "Contents")
@@ -39,13 +40,13 @@ struct MoveSystemTests {
   @Test func aBundlesVersionIsReadFromItsPropertyList() throws {
     let scratch = try Scratch()
     let named = try scratch.bundle(
-      "A.app", ["CFBundleShortVersionString": "1.2.3", "CFBundleVersion": "45"])
+      "A", ["CFBundleShortVersionString": "1.2.3", "CFBundleVersion": "45"])
     #expect(system.version(of: named) == BundleVersion(release: [1, 2, 3], build: 45))
-    let unbuilt = try scratch.bundle("B.app", ["CFBundleShortVersionString": "2"])
+    let unbuilt = try scratch.bundle("B", ["CFBundleShortVersionString": "2"])
     #expect(system.version(of: unbuilt) == BundleVersion(release: [2], build: 0))
-    let unnamed = try scratch.bundle("C.app", ["CFBundleVersion": "1"])
+    let unnamed = try scratch.bundle("C", ["CFBundleVersion": "1"])
     #expect(system.version(of: unnamed) == nil)
-    #expect(system.version(of: scratch.at("missing.app")) == nil)
+    #expect(system.version(of: scratch.at("missing")) == nil)
   }
 
   @Test func foldersAreMadeRenamedAndRemoved() throws {
