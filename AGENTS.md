@@ -175,7 +175,7 @@ Every commit subject follows `<type>(<optional-scope>): <imperative summary>`: o
 
 ## 10. CI and the local check loop
 
-- **Once per clone**, run `make setup`: it points git at `.githooks`, which worktrees share. `pre-commit` refuses a commit on `main`, then runs `make check`; `commit-msg` runs `scripts/conventions.sh subject`.
+- **Once per clone**, run `make setup`: it points git at `.githooks`, which worktrees share. `pre-commit` refuses a commit on `main`, then runs `make check` as it runs by hand, without git's variables for the commit in progress (`tooling/lib/hook-env.sh`); `commit-msg` runs `scripts/conventions.sh subject`.
 - **Before every push**, run `make check`. It runs everything Linux CI runs. The hook runs it too, so keep it fast; split a slow step rather than skip it.
 - **Darwin-only code.** When a change touches a package marked Darwin, also run `make test` on a Mac, since Linux CI compiles it out, and `make test-macos` when the package has a `MacOS…` suite (`KEEL_MACOS_TESTS=1`; real FSEvents streams and the like, never a window); when it changes how a design primitive or component looks, also run `make snapshots` and look at each image.
 
