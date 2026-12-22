@@ -13,6 +13,15 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
   (`gh pr merge --author-email`), so it carries the same identity as every commit made in the repository
   instead of the address GitHub picks for the account. It refuses, before asking GitHub anything, when
   the repository's own config names no `user.email`; a global address is never used.
+- `tooling/repo/hooks/pre-commit` runs `make check` without git's variables for the commit in progress
+  (`GIT_DIR`, `GIT_INDEX_FILE` and the rest of `git rev-parse --local-env-vars`), which every tool
+  `make check` started inherited. SwiftPM, which keeps git clones of its own under `.build`, then acted on
+  the repository being committed: in a fresh worktree a resolve failed with `unable to read tree`, and under
+  `git commit -a` or `git commit <path>` its checkout wrote the dependency's tree into the index being
+  committed. git finds the repository again from the work tree, and the checks see what they see by hand.
+  A commit whose repository git finds only through `GIT_DIR`, such as one made with `--git-dir`, is refused
+  with a message, since `make check` would check another repository. The hook sources the new
+  `tooling/lib/hook-env.sh`, which `sync.sh` vendors with it; nothing changes for a consumer.
 - `tooling/public/export.sh` writes a symbolic link as a regular file holding what the exported tree holds at
   its target, with the target's mode, instead of leaving it out, so a tree whose sources link to a file
   elsewhere in the repository (an embedded spec file) builds once exported. A link that is absolute, leaves the

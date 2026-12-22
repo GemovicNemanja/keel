@@ -1,18 +1,20 @@
 #!/usr/bin/env bash
 # Tests tooling/ and Keel's own scripts/merge-pr.sh (`make test-scripts`, part of `make test`)
 # against throwaway repositories: a Keel clone with a release tag, a repository that vendors it with
-# an invented product file, and a bare mirror. Each check gets a planted violation and must refuse
-# it; the export is compared with the tree it must write, file by file. gh and gitleaks are
-# stand-ins on PATH, so nothing reaches the network. Text the repository's own checks refuse is put
-# together at run time, because this file is checked by them.
+# an invented product file, a bare mirror, and a repository with Keel's own pre-commit hook. Each
+# check gets a planted violation and must refuse it; the export is compared with the tree it must
+# write, file by file. gh and gitleaks are stand-ins on PATH, so nothing reaches the network. Text
+# the repository's own checks refuse is put together at run time, because this file is checked by
+# them.
 set -euo pipefail
 export LC_ALL=C
 
 SRC="$(git rev-parse --show-toplevel)"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/keel-tooling-test.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
-# The pre-commit hook runs this test with GIT_DIR and the like pointing at the repository being
-# committed; every git command here acts on the throwaway repositories only.
+# A git hook that keeps GIT_DIR and the like could run this test with them pointing at the
+# repository being committed (the pre-commit hooks drop them); every git command here acts on the
+# throwaway repositories only.
 unset $(git rev-parse --local-env-vars)
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 export GIT_AUTHOR_NAME="Tooling Test" GIT_AUTHOR_EMAIL="test@example.invalid"
@@ -477,6 +479,104 @@ printf 'fix: Add it\n' > "$WORK/msg"
 expect_refusal "the commit-msg hook" "start the summary with a lowercase letter" -- scripts/keel/repo/hooks/commit-msg "$WORK/msg"
 git checkout --quiet main
 write_product
+
+# The pre-commit hooks run `make check` without the git variables of the commit in progress. Here
+# `make check` resolves a dependency as SwiftPM does in a fresh work tree: a clone under .build and
+# its pin checked out by git of its own. With GIT_DIR inherited, as in a worktree, git can't read the
+# pin; with GIT_INDEX_FILE inherited, as in `git commit -a` and `git commit <path>`, the checkout
+# writes the dependency's tree into the index being committed. Each case commits through the hook
+# and checks that the commit and the index hold what was committed. Keel's own pre-commit hook gets
+# the same cases in a repository of its own.
+DEPENDENCY="$WORK/dependency"
+git init --quiet -b main "$DEPENDENCY"
+(cd "$DEPENDENCY" && mkdir src && echo "dependency" > src/dependency.txt && commit "feat: the dependency")
+export STANDIN_DEPENDENCY="$DEPENDENCY" STANDIN_PIN="$(git -C "$DEPENDENCY" rev-parse HEAD)"
+git init --quiet -b topic "$WORK/elsewhere"
+(cd "$WORK/elsewhere" && echo "elsewhere" > elsewhere.txt && commit "feat: elsewhere")
+
+# stand_in_resolve: writes the stand-in for SwiftPM's resolve and ignores its .build.
+stand_in_resolve() {
+  mkdir -p scripts notes
+  cat > scripts/resolve.sh <<'RESOLVE'
+#!/usr/bin/env bash
+# Stands in for a SwiftPM resolve: the dependency cloned under .build, its pin checked out by git.
+set -euo pipefail
+rm -rf .build
+git clone --quiet --no-checkout "$STANDIN_DEPENDENCY" .build/dependency
+git -C .build/dependency checkout --quiet --force --detach "$STANDIN_PIN"
+echo "resolved"
+RESOLVE
+  chmod +x scripts/resolve.sh
+  echo ".build/" > .gitignore
+  echo "a" > notes/a.txt
+  echo "b" > notes/b.txt
+}
+hook_commit() { git -c core.hooksPath="$HOOKS" commit --quiet --no-gpg-sign "$@"; }
+# committed <name> <path> <status>: the commit holds <path> as the work tree does and none of the
+# dependency's files, and `git status --porcelain` is <status> and reports no damaged index.
+committed() {
+  local name="$1" path="$2" expected="$3" status
+  cases=$((cases + 1))
+  [ "$(git show "HEAD:$path" 2>&1)" = "$(cat "$path")" ] || fail "$name: the commit doesn't hold $path as the work tree does"
+  if git ls-tree -r --name-only HEAD | grep -q '^src/'; then fail "$name: the commit holds the dependency's files"; fi
+  status="$(git status --porcelain 2>&1)"
+  [ "$status" = "$expected" ] || fail "$name: the index is not what was committed:"$'\n'"$status"
+}
+# hook_cases <label>: commits through the hooks in $HOOKS on a topic branch of the current
+# repository, then in a fresh worktree of it.
+hook_cases() {
+  local label="$1" top
+  top="$(pwd)"
+  echo "more" >> notes/a.txt
+  expect_pass "$label: git commit -a" "resolved" -- hook_commit -a -m "fix: change a"
+  committed "$label: git commit -a" notes/a.txt ""
+  echo "again" >> notes/a.txt
+  echo "c" > notes/c.txt
+  git add notes/c.txt
+  expect_pass "$label: git commit <path>" "resolved" -- hook_commit -m "fix: change a again" notes/a.txt
+  committed "$label: git commit <path>" notes/a.txt "A  notes/c.txt"
+  expect_pass "$label: git commit" "resolved" -- hook_commit -m "fix: add c"
+  committed "$label: git commit" notes/c.txt ""
+  git worktree add --quiet -b "fix/$label-worktree" "$WORK/$label-worktree"
+  cd "$WORK/$label-worktree"
+  [ ! -e .build ] || fail "$label: the worktree starts with a .build"
+  echo "in a worktree" >> notes/b.txt
+  git add notes/b.txt
+  expect_pass "$label: a commit in a fresh worktree" "resolved" -- hook_commit -m "fix: change b"
+  committed "$label: a commit in a fresh worktree" notes/b.txt ""
+  cd "$top"
+  git worktree remove --force "$WORK/$label-worktree"
+  expect_refusal "$label: a commit whose repository git finds only through GIT_DIR" \
+    "not $(cd "$WORK/elsewhere/.git" && pwd -P), the repository being committed" -- \
+    env GIT_DIR="$WORK/elsewhere/.git" "$HOOKS/pre-commit"
+}
+
+git checkout --quiet -b fix/hook-env
+stand_in_resolve
+printf 'check:\n\t@scripts/resolve.sh\n\t@scripts/keel/repo/conventions.sh\n\t@echo checked\n' > Makefile
+commit "chore: resolve a dependency in make check"
+HOOKS=scripts/keel/repo/hooks
+hook_cases vendored
+echo "A $EMOJI_TEXT here" >> notes/a.txt
+expect_refusal "vendored: git commit -a still checks the files" "remove the emoji" -- hook_commit -a -m "fix: change a"
+reset_tree
+rm -rf .build
+git checkout --quiet main
+
+OWN="$WORK/own-hook"
+mkdir -p "$OWN/.githooks" "$OWN/tooling/lib"
+cp "$SRC/.githooks/pre-commit" "$OWN/.githooks/pre-commit"
+cp "$SRC/tooling/lib/hook-env.sh" "$OWN/tooling/lib/hook-env.sh"
+cd "$OWN"
+git init --quiet -b main
+stand_in_resolve
+printf 'check:\n\t@scripts/resolve.sh\n\t@echo checked\n' > Makefile
+commit "chore: baseline"
+git checkout --quiet -b fix/own-hook
+HOOKS=.githooks
+hook_cases own
+unset STANDIN_DEPENDENCY STANDIN_PIN
+cd "$APP"
 
 # --- size.sh -----------------------------------------------------------------------------------
 printf '# part\tsource\ttests\tsource patterns\ttest patterns\ncore\t3\t5\tmodules/core/**.swift ! **/Tests/**\tmodules/core/Tests/**\nguide\t10\t-\tdocs/guide.md\t-\n' > "$WORK/budgets.tsv"

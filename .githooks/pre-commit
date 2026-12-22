@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
-# Refuses a commit on main, then runs the repository checks. Never bypass it with --no-verify.
+# Refuses a commit on main, then runs the repository checks without the git variables of the commit
+# in progress (tooling/lib/hook-env.sh). Never bypass it with --no-verify.
 set -euo pipefail
+
+ROOT="$(git rev-parse --show-toplevel)"
 
 # The first commit of the repository is the one change that cannot come through a pull request
 # (AGENTS.md §9), so main is refused only once it has a commit.
@@ -10,4 +13,6 @@ if [ "$branch" = main ] && git rev-parse --verify --quiet HEAD >/dev/null; then
   exit 1
 fi
 
-exec make --no-print-directory -C "$(git rev-parse --show-toplevel)" check
+. "$ROOT/tooling/lib/hook-env.sh"
+leave_commit_env "$ROOT" || exit 1
+exec make --no-print-directory -C "$ROOT" check
