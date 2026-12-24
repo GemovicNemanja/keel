@@ -7,6 +7,12 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
 
 ## Unreleased
 
+### Added
+
+- `spec/design/accessibility.md`: the accessibility rules every part keeps and the tests that hold them, with scans of
+  `KeelDesign`'s sources that refuse a plain button with a label of its own that does not take `.wholeLabel`, and any
+  system tooltip.
+
 ## 0.1.2 - 2026-12-22
 
 ### Added
