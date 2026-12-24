@@ -7,6 +7,16 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
 
 ## Unreleased
 
+### Added
+
+- `KeelDesign` draws the menu bar icon from an app's own `GlyphDrawing` (`spec/design/README.md` section 14):
+  `KeelStatusIcon` (its side, badge, dim, segment, loop, frame rate, still phase and densities),
+  `KeelStatusMarks` (running, needs you), `KeelStatusIconImages` (one template image of one size per state, made
+  once, with a bitmap at each density, and one loop of flowing frames), `KeelStatusIconFollower` (the image the
+  label draws, published only when it changes, turned by the app's ticker through `flowing` and `turn(at:)`, still
+  under Reduce Motion, with the app's words put on the status item's button), `KeelStatusIconHolding` and
+  `KeelStatusIconLabel`. `make snapshots` draws the icon in each state.
+
 ## 0.1.2 - 2026-12-22
 
 ### Added

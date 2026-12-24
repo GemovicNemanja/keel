@@ -25,6 +25,7 @@ extension DesignInForce {
       ("rows", AnyView(RowSheet())),
       ("buttons", AnyView(ButtonSheet())),
       ("badges-and-notices", AnyView(BadgeSheet())),
+      ("status-icon", AnyView(StatusIconSheet())),
     ]
 
     @Test func everySheetIsDrawnInLightAndDarkWithNoWindow() throws {

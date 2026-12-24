@@ -2,7 +2,7 @@
 
 `KeelDesign` draws with the design configuration in SwiftUI: it puts the resolved design in force for an app, hands every view the tokens of its appearance, provides the foundations (colours, faces and the type scale, text and layout primitives, the tooltip, the glyph grid with Keel's generic glyph set)
 and the components built from them: window chrome, rows, buttons, badges, the segmented switch and the menu panel with the glass rule.
-It implements `spec/design/README.md` sections 1 (registration, live reload in debug builds), 5 (supported appearances), 6 (logging), 7.4 (the glass rule and its fallbacks) and the `KeelDesign` part of 10.1, and the `KeelDesign` row of `PLAN.md` §2.1 and §3.4.
+It implements `spec/design/README.md` sections 1 (registration, live reload in debug builds), 5 (supported appearances), 6 (logging), 7.4 (the glass rule and its fallbacks), 14 (the menu bar icon) and the `KeelDesign` part of 10.1, and the `KeelDesign` row of `PLAN.md` §2.1 and §3.4.
 
 ## Purpose
 
@@ -13,6 +13,7 @@ It implements `spec/design/README.md` sections 1 (registration, live reload in d
 - Components take words, glyphs and actions from the app and decide nothing from them.
   Window chrome (always solid): `KeelTitleBar`, `KeelSidebar`, `KeelFooter`, `KeelPanel`, `KeelSheet`, `KeelScrollingBody`, `KeelCanvasWidth`.
   Rows: `KeelListRow`, `KeelFactRow` (`FactText`), `KeelNotice` (neutral is the quiet note), `KeelStatusLine`. Buttons: `KeelButtonStyle` (`.keel(_:size:)`), `KeelIconButton`, `KeelFooterLink`, `WholeLabelButtonStyle` (`.wholeLabel`). `KeelBadge` and `StatusTone`.
+- The menu bar icon (`StatusItem.swift`): `KeelStatusIcon` (measures and flow), `KeelStatusMarks`, `KeelStatusIconImages` (template images made once per state, frames at each density), `KeelStatusIconFollower` (the image the label draws; the app's ticker turns it through `flowing` and `turn(at:)`), `KeelStatusIconHolding` (`NSButton`), `KeelStatusIconLabel`.
 - Glass (`Glass.swift`): `keelGlass(_:)` draws a `GlassSurface` by the glass rule (`GlassRule`); the menu panel marks its content, so a `KeelSegmentedSwitch` in it is the menu's switch while one in a window stays solid in the colour roles. `keelGlassBackdrop(_:size:)` puts a blurred desktop behind glass for offscreen drawing.
 
 ## Boundaries
@@ -27,6 +28,7 @@ It implements `spec/design/README.md` sections 1 (registration, live reload in d
 
 - `KeelDesign` (`register(configuration:)` twice, `resolved`), `EnvironmentValues.keelTokens`, `View.keelDesign()`, `Color.init(_:)`.
 - `TypeRole`, `TypeWeight`, `DesignTokens.font(_:weight:)`, `View.keelType(_:weight:lineHeight:)`, `GreedyText`, `SharedLine`, `WholePoints`, `View.keelTooltip(_:)`, `View.keelTooltipHost()`.
+- `KeelStatusIcon`, `KeelStatusMarks`, `KeelStatusIconImages`, `KeelStatusIconFollower`, `KeelStatusIconHolding`, `KeelStatusIconLabel`.
 - `View.keelGlass(_:)`, `View.keelGlassBackdrop(_:size:)`, `KeelSegmentedSwitch`, `KeelTitleBar`, `KeelSidebar`, `KeelFooter`, `KeelPanel`, `KeelSheet`, `KeelScrollingBody`, `KeelCanvasWidth`, `KeelListRow`, `KeelFactRow`, `FactText`, `KeelNotice`, `KeelStatusLine`, `KeelBadge`, `StatusTone`, `KeelButtonStyle` (`Role`, `Size`), `KeelIconButton`, `KeelFooterLink`, `WholeLabelButtonStyle`.
 - `GlyphPart` (`fill`, `stroke`), `GlyphDrawing`, `KeelGlyph` (`drawing`, `drawing(size:)`, `large`), `GlyphView`.
 
@@ -43,6 +45,8 @@ It implements `spec/design/README.md` sections 1 (registration, live reload in d
 - `Typography` checks the bundled files are the default text face's four weights and each weight finds them, the nearest upright face of a family every Mac has, the platform names and the fallback; `TextAndLayout`, `Tooltip`, `Glyphs` and `PathData` cover the primitives, porting the origin's glyph cases.
 - `GlassRules` covers every surface, setting and material, and the switch's colours; `ComponentColours` keeps every button state and tone at 4.5 to 1 in all four appearances;
   `ComponentMeasures` proves heights are lines plus space steps, and a glyph beside words as tall as their line, under the default and a changed design; `GlassDrawn` reads back the panel's tint over the backdrop and each solid fallback.
+- `StatusIconImages` covers one template size in every state, 1x and 2x bitmaps made once, the drawing centred with the badge leaving it be, the flow's segment over the dimmed drawing, and the frame clock.
+  `StatusIconFollowing` drives the follower through a stand-in ticker: flow only while running, phase kept across new marks, one publication per frame, Reduce Motion's still frame, the label's frame.
 - `DesignInForce/Snapshots` draws every sheet in light and dark with no window, and the menu panel as glass, with the macOS 15 path forced, with Reduce Transparency, with Increase Contrast and with glass off; `make snapshots` writes them to a temporary folder for review.
 
 ## Gotchas
@@ -52,6 +56,7 @@ It implements `spec/design/README.md` sections 1 (registration, live reload in d
 - `keelType` and `GreedyText` add the line box over the face's own line (ascent and descent rounded), so text lines up with the canvas's CSS boxes.
 - The tooltip card has no shadow: the configuration has no token for one.
 - The system's settings cannot be set from SwiftUI, so tests force them, and the material, through the internal `keelGlassOverrides`; `keelDesign()` reads its Increase Contrast too.
+- The status icon's measures are `KeelStatusIcon`'s arguments, defaulting to the first consumer's, since the configuration has no menu bar keys; its ticker is the app's, so the package starts no display link.
 - Offscreen, the macOS 26 material leaves the whole image empty and the behind-window material draws nothing; the backdrop stands in for both (section 7.4), so those paths are proven by the rule's tests, not by images.
 - Modifiers on an `EmptyView` vanish, so a slot an app may leave empty is wrapped before a layout counts it (`KeelTitleBar`).
 
