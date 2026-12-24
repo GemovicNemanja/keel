@@ -321,3 +321,34 @@ Paths are relative to the fixture. `diagnostics` is the exact set, in any order,
 - **Glass** values are the values the owner decided for the menu bar panel (decision record 0001 fixes where glass appears): the panel's tint in each appearance, its dark border and top light, the switch's track, border, selected fill and selected border. The values that decision leaves to the canvas (the light panel's border and top light, the switch's top lights, both shadows, the panel's 16 point corner, the 40 point blur and 1.5 saturation) are read from the canvas's menu artboards. The panel's tint is written as `color.surface` at the decided opacities, which equals the decided colours in both appearances.
 - **Heat levels** are the canvas's violet ramp, whose alphas are 16, 36, 60, 84 and 100 percent; the derived ramp reproduces each `data/heat-n` token byte for byte.
 - **Not in the default:** Increase Contrast values (the canvas defines none, so contrast appearances read their base); border and fill roles for `ok` and `warn` (the canvas defines them for `danger` only); line heights and letter spacing (not canvas tokens).
+
+## 13. Components
+
+How `KeelDesign`'s components are drawn from the tokens. Every measure is a line of the type scale plus space steps, the hairline, or the icon set's 16 point grid; no component holds a colour or a size of its own. A component takes its words, glyphs and actions from the app and decides nothing from them.
+
+### 13.1 Buttons
+
+`KeelButtonStyle` (`.keel(_:size:)`, and `.keel(_:size:glyph:glyphSize:)` with a leading glyph):
+
+| Role | Fill, edge and words | Off |
+|---|---|---|
+| `primary` | `action` inside an `action` edge, words in `action-text` | `raised`, words in `muted` |
+| `secondary` | `surface` inside `control-edge`, words in `body`; `raised` while pressed | the same frame, words in `muted` |
+| `secondaryDestructive` | as `secondary`, words in `danger`: a deletion offered beside other choices | the same frame, words in `muted` |
+| `destructive` | `danger-fill` inside a `danger-fill` edge, words in `on-danger` | `raised`, words in `muted` |
+| `quiet` | no frame, words in `body`; `raised` while pressed | words in `muted` |
+| `link` | as `quiet`, its words underlined, at `radius.sm`, `space.8` across at every size | words in `muted` |
+
+| Size | Words | Across | Down | Glyph gap |
+|---|---|---|---|---|
+| `regular` | `body`, medium | `space.12` | `space.10` | `space.8` |
+| `small` | `caption`, medium | `space.10` | `space.6` | `space.6` |
+| `compact` | `caption`, medium | `space.8` | `space.4` | `space.6` |
+
+Every role but `link` is at `radius.md`. A leading glyph is drawn in the words' colour, as tall as their line unless the app gives its side. `KeelIconButton` is one glyph in the `secondary` square: a 16 point glyph padded by `space.6` (`regular`), or a glyph as tall as a medium `section` line padded by `space.4` and the hairline (`compact`); its glyph is in `body` (`standard`), `ink` (`emphasized`, an action that turns something on) or `danger` (`destructive`), and in `muted` when off. Its label is what a screen reader says, followed by the app's hint; its tooltip shows the app's help, such as why it is off, or else its label.
+
+### 13.2 Split buttons and menus
+
+`KeelSplitButton` is one `primary` button at the regular size in two parts: the words after their glyph, `space.12` across, a hairline in `control-edge` the full height, and a 16 point chevron `space.8` across that shows the app's menu under the button. The main part runs the app's action; the chevron sets the binding the menu shows while, which the app reads to learn the menu opened. Off, both parts sit on `raised` in `muted`. A screen reader hears two buttons, both named by the words.
+
+A menu is `KeelMenuList` (its rows on `surface`, padded by `space.6`, as wide as the app sets) holding `KeelMenuGroupLabel` (a heading at medium `section` in `muted`, `space.10` across, `space.8` above and `space.4` below), `KeelMenuItem` (a whole-width button `space.10` across and at least a `body` line plus `space.8` above and below, on `raised` at `radius.md` while it is the selected one or under the pointer) and `KeelMenuDivider` (a hairline in `edge`, `space.4` in from the sides and `space.6` from the rows). `KeelCheckbox` draws a box as tall as a medium `section` line at `radius.sm`: off on `surface` inside `control-edge`, on on `action` with a check in `action-text`; the row it sits in takes the click and says the state.

@@ -577,6 +577,8 @@ expect_pass "the hook's git variables are ignored" "no breaking change since v0.
 if [ "$(cat "$WORK/swift-args")" != "package diagnose-api-breaking-changes v0.2.0" ]; then
   fail "the diagnosis ran as '$(cat "$WORK/swift-args")', not against the last tag v0.2.0"
 fi
+# The clone carries this repository's own changelog, whose Unreleased section may announce a break.
+printf '# Changelog\n\n## Unreleased\n\n## 0.2.0\n' > "$API/CHANGELOG.md"
 expect_refusal "an unannounced break" "a public API break since v0.2.0 that CHANGELOG.md does not announce" -- \
   api_break "$API" 1 "$BREAK"
 expect_refusal "a diagnosis that fails is not a pass" "the diagnosis against v0.2.0 failed" -- api_break "$API" 1 "$BUILD_ERROR"
