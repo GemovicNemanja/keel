@@ -7,6 +7,25 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
 
 ## Unreleased
 
+### Added
+
+- `KeelSnapshots`: `OffscreenRenderer.host(_:size:appearance:)`, `settle(_:)` and `draw(_:)`, and
+  `render(_:size:appearance:turnRunLoop:)` beside `render(_:size:appearance:)`, which can let the main run loop take one turn without waiting so
+  state set from the views' geometry reaches them. `Snapshot.init(_:)` reads any `CGImage` back in sRGB.
+  `Backdrop(around:margin:blur:saturation:shadow:)` leaves room round a surface and casts its `SurfaceShadow`,
+  which `BackdropStage` draws under the content, laid out inside the margin. `MotionTiming` gives a motion's
+  frame times at 60 a second and a spring's or a curve's progress at each; `MotionClip` writes a motion's
+  frames in order. `LiveFrameRecorder` draws a view as its motion runs, slowed and on an injected clock and
+  run-loop turn, lays the drawings at the clip's rate, steps a window's animated resize (`resizing(from:to:
+  progress:)`) and lays each drawing on one canvas. `SnapshotIndex` writes the images' `index.json`, names the
+  run's folder from the environment and picks the images a run draws by prefix.
+
+### Fixed
+
+- `OffscreenRenderer.render(_:size:appearance:)` draws the rows of a table or list SwiftUI hosts: with no window
+  a table makes no rows and has no layer, so the image showed it empty. Every table now makes its rows and gets
+  layers before the image is drawn; no other view draws differently.
+
 ## 0.1.2 - 2026-12-22
 
 ### Added
