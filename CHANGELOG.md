@@ -7,6 +7,25 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
 
 ## Unreleased
 
+### Added
+
+- `KeelMacEdge` gains a menu bar app's shell plumbing. Launch: `LaunchEvent.launchedAtLogin(_:)` reads
+  `keyAELaunchedAsLogInItem` from the launch's Apple event, `isAccessory(_:)` reads `LSUIElement`,
+  `runCommandInstead(_:_:)` ends the process with a command's exit code before the app starts, and
+  `menuBarInsertion(_:)` gives `MenuBarExtra(isInserted:)` a binding the app's state decides;
+  `AppLaunchDelegate` reports the launch and hands on each URL the app is asked to open.
+  `ProcessSignals.ignoreBrokenPipe()`. `AppClock`, the interface's one `now()`, pinned by snapshots, with
+  `onSystemDay(_:relativeTo:calendar:systemNow:)` for the system's relative formatters. `SettingsPane` (Full
+  Disk Access, Notifications), `Pasteboard.copy(_:to:)`, and `FolderPanel` (the nearest existing folder with
+  the home folder injected, a sheet only on a showing window that is no panel and holds none).
+- `PresenceStep.confirm(reason:timeout:allowsPassword:evaluator:)`: biometry first, then the account
+  password only when biometry falls back to it and the app allows it, within one bound;
+  `SystemPresenceEvaluator` shows LocalAuthentication's dialog and invalidates it when its time passes.
+- The helper panel a person drags the app from into a System Settings list: `AppBundleDrag` (the outer app
+  bundle), `HelperPanelPlacement` (beside another app's window, following it until the person moves the
+  panel), `HelperPanelFollower`, `FloatingHelperPanel` (borderless, non-activating, never key) and
+  `FileDragSource`.
+
 ## 0.1.2 - 2026-12-22
 
 ### Added
