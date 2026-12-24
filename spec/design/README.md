@@ -321,3 +321,15 @@ Paths are relative to the fixture. `diagnostics` is the exact set, in any order,
 - **Glass** values are the values the owner decided for the menu bar panel (decision record 0001 fixes where glass appears): the panel's tint in each appearance, its dark border and top light, the switch's track, border, selected fill and selected border. The values that decision leaves to the canvas (the light panel's border and top light, the switch's top lights, both shadows, the panel's 16 point corner, the 40 point blur and 1.5 saturation) are read from the canvas's menu artboards. The panel's tint is written as `color.surface` at the decided opacities, which equals the decided colours in both appearances.
 - **Heat levels** are the canvas's violet ramp, whose alphas are 16, 36, 60, 84 and 100 percent; the derived ramp reproduces each `data/heat-n` token byte for byte.
 - **Not in the default:** Increase Contrast values (the canvas defines none, so contrast appearances read their base); border and fill roles for `ok` and `warn` (the canvas defines them for `danger` only); line heights and letter spacing (not canvas tokens).
+
+## 13. Components
+
+How `KeelDesign`'s components are drawn from the tokens. Every measure is a line of the type scale plus space steps, the hairline, or the icon set's 16 point grid; no component holds a colour or a size of its own. A component takes its words, glyphs and actions from the app and decides nothing from them.
+
+### 13.6 Switches, fields, selects and chips
+
+- `KeelSwitchLook` is a capsule as tall as its knob and `space.2` on either side, as wide as two knobs and `space.2` on either side; the knob is as tall as a `section` line at medium weight (32 by 18, a 14 point knob, at the default tokens). On, the `action` track with the knob in `action-text` at its end; off, the `raised` track inside `edge` with a knob the hairline smaller on each side, on `surface` inside a `control-edge` ring, at its start.
+- `KeelSwitchButton` shows that look in a button, so the app's state says whether it is on: it runs the app's action, shows the app's help in its tooltip, and a screen reader hears its label, the toggle trait, whether it is on, and its hint.
+- `keelFieldChrome(ground:)` draws a field's chrome round a text field, a secure field, a time field or a menu's label: `space.12` and the hairline across, `space.8` down, on `surface` or the colour role the app names (`canvas` or `inset` on a dark page) inside `control-edge` at `radius.md`.
+- `KeelSelect` is a menu drawn as a field: its value in `ink` and a 16 point chevron in `muted`. `regular` sets the value in `body` `space.8` before the chevron, `space.12` across; `small` at medium `caption` `space.6` before it, `space.10` across. A screen reader hears its name and its value.
+- `KeelToggleChip` is chosen or not, such as a day of a week: its word at medium `caption` centred in a square of 16 points and `space.6` on each side at `radius.md`; chosen on `action` in `action-text`, otherwise on `surface` inside `control-edge` in `body`. A screen reader hears its name and whether it is chosen.

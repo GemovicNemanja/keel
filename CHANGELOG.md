@@ -7,6 +7,12 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
 
 ## Unreleased
 
+### Added
+
+- `KeelDesign` form controls: `KeelSwitchLook` and `KeelSwitchButton`, a switch the app decides; `keelFieldChrome(ground:)`
+  for text, secure and time fields; `KeelSelect` (regular, small); and `KeelToggleChip`, such as a day of a week
+  (`spec/design/README.md` section 13.6).
+
 ## 0.1.2 - 2026-12-22
 
 ### Added
