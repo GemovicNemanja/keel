@@ -12,13 +12,14 @@ It implements `spec/design/README.md` sections 1 (registration, live reload in d
 - Glyphs: `GlyphPart`, `GlyphDrawing`, `KeelGlyph` (the generic set), `GlyphView`. An app draws its own mark with a `GlyphDrawing`.
 - Components take words, glyphs and actions from the app and decide nothing from them.
   Window chrome (always solid): `KeelTitleBar`, `KeelSidebar`, `KeelFooter`, `KeelPanel`, `KeelSheet`, `KeelScrollingBody`, `KeelCanvasWidth`.
+  Code, diffs and output (section 14): `KeelCodeLines` (`KeelCodeLine`), `KeelDiffLines` over `KeelText`'s `LineDiff` (`KeelDiffWords`), `KeelOutputLines` (`KeelOutputEntry`), `KeelWideLines`.
   Rows: `KeelListRow`, `KeelFactRow` (`FactText`), `KeelNotice` (neutral is the quiet note), `KeelStatusLine`. Buttons: `KeelButtonStyle` (`.keel(_:size:)`), `KeelIconButton`, `KeelFooterLink`, `WholeLabelButtonStyle` (`.wholeLabel`). `KeelBadge` and `StatusTone`.
 - Glass (`Glass.swift`): `keelGlass(_:)` draws a `GlassSurface` by the glass rule (`GlassRule`); the menu panel marks its content, so a `KeelSegmentedSwitch` in it is the menu's switch while one in a window stays solid in the colour roles. `keelGlassBackdrop(_:size:)` puts a blurred desktop behind glass for offscreen drawing.
 
 ## Boundaries
 
 - **Platforms:** Darwin only, behind `#if canImport(Darwin)` in `Package.swift`. SwiftUI, AppKit (`NSFont` weights, `NSHostingView` in tests), CoreText, Observation, `os`.
-- **Depends on:** `KeelDesignConfig`. **Must not depend on:** `KeelSnapshots` (test support; its tests use it) or a third-party package.
+- **Depends on:** `KeelDesignConfig`, and `KeelText` for the diff model and inert text. **Must not depend on:** `KeelSnapshots` (test support; its tests use it) or a third-party package.
 - **Sign-off gates:** Public API for every public symbol; Design for any change to how a primitive looks. A new icon, font file or other third-party file also updates `THIRD_PARTY_NOTICES.md`.
 - No colour, size, radius or space value is written here: each comes from `keelTokens`. The exceptions are the format's own constants: 1 point hairlines, the icon set's 16 and 20 point grids and its stroke widths. Line heights are the app's argument, since the configuration has none.
   A component's height is its line plus its space steps, never a written height; a glyph beside words is as tall as their line.
@@ -27,6 +28,7 @@ It implements `spec/design/README.md` sections 1 (registration, live reload in d
 
 - `KeelDesign` (`register(configuration:)` twice, `resolved`), `EnvironmentValues.keelTokens`, `View.keelDesign()`, `Color.init(_:)`.
 - `TypeRole`, `TypeWeight`, `DesignTokens.font(_:weight:)`, `View.keelType(_:weight:lineHeight:)`, `GreedyText`, `SharedLine`, `WholePoints`, `View.keelTooltip(_:)`, `View.keelTooltipHost()`.
+- `KeelCodeLines`, `KeelCodeLine`, `KeelDiffLines`, `KeelDiffWords`, `KeelOutputLines`, `KeelOutputEntry`, `KeelWideLines`.
 - `View.keelGlass(_:)`, `View.keelGlassBackdrop(_:size:)`, `KeelSegmentedSwitch`, `KeelTitleBar`, `KeelSidebar`, `KeelFooter`, `KeelPanel`, `KeelSheet`, `KeelScrollingBody`, `KeelCanvasWidth`, `KeelListRow`, `KeelFactRow`, `FactText`, `KeelNotice`, `KeelStatusLine`, `KeelBadge`, `StatusTone`, `KeelButtonStyle` (`Role`, `Size`), `KeelIconButton`, `KeelFooterLink`, `WholeLabelButtonStyle`.
 - `GlyphPart` (`fill`, `stroke`), `GlyphDrawing`, `KeelGlyph` (`drawing`, `drawing(size:)`, `large`), `GlyphView`.
 
@@ -43,6 +45,7 @@ It implements `spec/design/README.md` sections 1 (registration, live reload in d
 - `Typography` checks the bundled files are the default text face's four weights and each weight finds them, the nearest upright face of a family every Mac has, the platform names and the fallback; `TextAndLayout`, `Tooltip`, `Glyphs` and `PathData` cover the primitives, porting the origin's glyph cases.
 - `GlassRules` covers every surface, setting and material, and the switch's colours; `ComponentColours` keeps every button state and tone at 4.5 to 1 in all four appearances;
   `ComponentMeasures` proves heights are lines plus space steps, and a glyph beside words as tall as their line, under the default and a changed design; `GlassDrawn` reads back the panel's tint over the backdrop and each solid fallback.
+- `CodeAndOutput` proves a line's indent, the numbers' column, that code wraps inside its room while output keeps its box's width, how each diff row is drawn and said, that output is drawn inert and an error line said in the app's words, and the changed and error lines' fills.
 - `DesignInForce/Snapshots` draws every sheet in light and dark with no window, and the menu panel as glass, with the macOS 15 path forced, with Reduce Transparency, with Increase Contrast and with glass off; `make snapshots` writes them to a temporary folder for review.
 
 ## Gotchas

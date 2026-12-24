@@ -7,6 +7,14 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
 
 ## Unreleased
 
+### Added
+
+- `KeelDesign` code, diffs and output (`spec/design/README.md` section 14), every line made inert with `InertText`:
+  `KeelCodeLines` numbers each `KeelCodeLine` and wraps a long one under its own start; `KeelDiffLines` draws a
+  `LineDiff`'s hunks, each changed line on its fill after its mark and said in the app's `KeelDiffWords`;
+  `KeelOutputLines` draws captured output (`KeelOutputEntry`), an error line on the danger fill and said after the
+  app's label, scrolling across inside its box (`KeelWideLines`). `KeelDesign` now depends on `KeelText`.
+
 ## 0.1.2 - 2026-12-22
 
 ### Added

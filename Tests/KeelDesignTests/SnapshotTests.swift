@@ -22,6 +22,7 @@ extension DesignInForce {
       ("tooltip", AnyView(TooltipSheet())),
       ("glyphs", AnyView(GlyphSheet())),
       ("window-chrome", AnyView(WindowSheet())),
+      ("code-and-output", AnyView(CodeAndOutputSheet())),
       ("rows", AnyView(RowSheet())),
       ("buttons", AnyView(ButtonSheet())),
       ("badges-and-notices", AnyView(BadgeSheet())),
