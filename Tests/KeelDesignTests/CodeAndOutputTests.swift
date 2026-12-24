@@ -149,7 +149,7 @@ struct CodeAndOutputSheet: View {
           KeelCodeLine(
             number: 2,
             text:
-              "    echo \"a line long enough to wrap under its own start, never under the numbers\""
+              "    echo \"a line long enough to wrap under its own start, and never under the numbers beside it, however far it runs\""
           ),
           KeelCodeLine(number: 10, text: "done"),
         ], lineHeight: 2)

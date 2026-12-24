@@ -323,7 +323,6 @@ public struct KeelOutputLines: View {
       .foregroundStyle(Color(ink))
       .lineLimit(1)
       .fixedSize()
-      .textSelection(.enabled)
       .padding(.horizontal, tokens.space.s20)
       .frame(maxWidth: .infinity, alignment: .leading)
       .background(isError ? Color(roles.dangerBg) : .clear)
