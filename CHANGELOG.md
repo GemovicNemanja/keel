@@ -7,6 +7,12 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
 
 ## Unreleased
 
+### Added
+
+- `KeelDesign`'s `KeelFormatting`: an instant in the system's words in six forms (`KeelFormatting.Form`) for the now,
+  locale, time zone and calendar the app gives, RFC 3339 timestamps read with or without fractions, and byte counts
+  (`spec/design/README.md` section 13.7).
+
 ## 0.1.2 - 2026-12-22
 
 ### Added

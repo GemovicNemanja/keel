@@ -321,3 +321,22 @@ Paths are relative to the fixture. `diagnostics` is the exact set, in any order,
 - **Glass** values are the values the owner decided for the menu bar panel (decision record 0001 fixes where glass appears): the panel's tint in each appearance, its dark border and top light, the switch's track, border, selected fill and selected border. The values that decision leaves to the canvas (the light panel's border and top light, the switch's top lights, both shadows, the panel's 16 point corner, the 40 point blur and 1.5 saturation) are read from the canvas's menu artboards. The panel's tint is written as `color.surface` at the decided opacities, which equals the decided colours in both appearances.
 - **Heat levels** are the canvas's violet ramp, whose alphas are 16, 36, 60, 84 and 100 percent; the derived ramp reproduces each `data/heat-n` token byte for byte.
 - **Not in the default:** Increase Contrast values (the canvas defines none, so contrast appearances read their base); border and fill roles for `ok` and `warn` (the canvas defines them for `danger` only); line heights and letter spacing (not canvas tokens).
+
+## 13. Components
+
+How `KeelDesign`'s components are drawn from the tokens. Every measure is a line of the type scale plus space steps, the hairline, or the icon set's 16 point grid; no component holds a colour or a size of its own. A component takes its words, glyphs and actions from the app and decides nothing from them.
+
+### 13.7 Instants and byte counts
+
+`KeelFormatting` writes an instant in the system's words for the now, locale, time zone and calendar its app gives it, so an instant reads alike in a window, a snapshot and a test; it reads no clock, locale or time zone of its own. Every word around an instant is the app's. `date(fromTimestamp:)` reads an RFC 3339 timestamp with or without fractional seconds; `string(timestamp:_:startsSentence:)` writes one in a form, or returns it as it is when it cannot be read. The forms (`KeelFormatting.Form`):
+
+| Form | Today | Within one day | Within six days | Further |
+|---|---|---|---|---|
+| `clock` | "10:31" | as `dayAndClock` | as `dayAndClock` | as `dayAndClock` |
+| `time` | "10:31" | "10:31" | "10:31" | "10:31" |
+| `clockOrShortDay` | "9:00" | "Mon" | "Fri" | "Sep 8", "Sep 8, 2025" in another year |
+| `day` | "today" | "tomorrow", "yesterday" | "Sunday" | "Saturday, Oct 3" |
+| `dayAndClock` | "today at 7:00" | "tomorrow at 7:00" | "Sunday at 9:00" | "Saturday, Oct 3 at 10:00" |
+| `shortDate` | "Sep 15" | "Sep 16" | "Sep 18" | "Sep 18, 2025" in another year |
+
+A day is counted in the calendar's days in its time zone. Days within one of today take the system's names, capitalized when the instant starts a sentence; the time of day is the system's shortened time in every form, so a region that writes its own hour in a day and time ("09:30") still reads "9:30" beside a bare time. `bytes(_:locale:)` writes a byte count in the system's file style.
