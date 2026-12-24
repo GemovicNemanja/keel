@@ -188,8 +188,14 @@ struct WindowPagesSheet: View {
           KeelNumberedStep("2", text: "Connect your tools.")
           KeelProgressBar(fraction: 0.4)
           KeelCardGrid(spacing: tokens.space.s12) {
-            KeelPanel { Text(verbatim: "A card").padding(tokens.space.s12) }
-            KeelPanel { Text(verbatim: "A taller card with more words").padding(tokens.space.s12) }
+            KeelPanel {
+              Text(verbatim: "A card").padding(tokens.space.s12)
+                .frame(maxHeight: .infinity, alignment: .topLeading)
+            }
+            KeelPanel {
+              Text(verbatim: "A taller card with more words").padding(tokens.space.s12)
+                .frame(maxHeight: .infinity, alignment: .topLeading)
+            }
           }
           KeelWindowFrame {
             KeelQuestion("Stop them?", message: "Two runs are still going.") {

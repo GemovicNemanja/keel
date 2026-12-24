@@ -88,7 +88,8 @@ public struct KeelNumberedStep: View {
 
 /// Cards two to a row, `spacing` apart both ways, each column half the width less the gap, and
 /// every card as tall as the tallest at that width: the grid is as tall as its rows, whatever
-/// height it is offered, so no row spreads apart from the next and every card keeps one height.
+/// height it is offered, so no row spreads apart from the next and every card keeps one height. A
+/// card fills the height it is offered, such as with `frame(maxHeight: .infinity)`.
 public struct KeelCardGrid: Layout {
   /// The space between the columns and between the rows.
   public var spacing: CGFloat
