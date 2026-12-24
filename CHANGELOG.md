@@ -7,6 +7,16 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
 
 ## Unreleased
 
+### Added
+
+- `KeelDesign` windows and long content (`spec/design/README.md` section 13): `keelCanvas(width:)` lays a surface
+  out at its width and no taller than `keelTallest`, the bound an app puts in each window's environment;
+  `KeelWindowPage` stacks a title bar, the body as the one scroll, a question asked in place and the footer, which
+  stay in view, and gives Escape to the app's close. Title bar parts: `KeelWindowControls` (drawn as three dots
+  with `keelDrawsWindowControls`, for snapshots) and `KeelPager`. `KeelFooterNote`, the footer's greedy sentence.
+  `KeelWindowFrame` for offscreen images. `KeelQuestion`, the small window that asks one thing. `KeelPageHeading`.
+  Steps: `KeelStepBar`, `KeelProgressBar`, `KeelNumberedStep` and the `KeelCardGrid` layout.
+
 ## 0.1.2 - 2026-12-22
 
 ### Added
