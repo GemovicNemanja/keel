@@ -7,6 +7,15 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
 
 ## Unreleased
 
+### Added
+
+- `KeelDesign` badges and notices: `KeelBadge(_:tone:glyph:dot:size:style:)` with `KeelBadge.Size` (regular,
+  compact) and `KeelBadge.Style` (filled, outlined, remark), a dot in place of a glyph; `KeelNotice(_:tone:glyph:lineHeight:)`
+  sets its words in the app's line height, its 16 point glyph centred on them. The first forms are unchanged.
+- `KeelInsetPanel`, `KeelTable` and `KeelTableHeader`, `KeelCheckList`, `KeelQuestionInPlace` with `KeelQuestionPlace`
+  (panel, menu, table, window), the `KeelFlowLayout` layout, `KeelPartsText` (a line of words, toned and accented words
+  and quoted data) and the public `keelRule(_:color:)` (`spec/design/README.md` section 13).
+
 ## 0.1.2 - 2026-12-22
 
 ### Added

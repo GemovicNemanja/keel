@@ -12,7 +12,8 @@ It implements `spec/design/README.md` sections 1 (registration, live reload in d
 - Glyphs: `GlyphPart`, `GlyphDrawing`, `KeelGlyph` (the generic set), `GlyphView`. An app draws its own mark with a `GlyphDrawing`.
 - Components take words, glyphs and actions from the app and decide nothing from them.
   Window chrome (always solid): `KeelTitleBar`, `KeelSidebar`, `KeelFooter`, `KeelPanel`, `KeelSheet`, `KeelScrollingBody`, `KeelCanvasWidth`.
-  Rows: `KeelListRow`, `KeelFactRow` (`FactText`), `KeelNotice` (neutral is the quiet note), `KeelStatusLine`. Buttons: `KeelButtonStyle` (`.keel(_:size:)`), `KeelIconButton`, `KeelFooterLink`, `WholeLabelButtonStyle` (`.wholeLabel`). `KeelBadge` and `StatusTone`.
+  Rows: `KeelListRow`, `KeelFactRow` (`FactText`), `KeelNotice` (neutral is the quiet note), `KeelStatusLine`. Buttons: `KeelButtonStyle` (`.keel(_:size:)`), `KeelIconButton`, `KeelFooterLink`, `WholeLabelButtonStyle` (`.wholeLabel`). `KeelBadge` (`Size`, `Style`) and `StatusTone`.
+  Panels (`Panels.swift`): `KeelInsetPanel`, `KeelTable`, `KeelTableHeader`, `KeelCheckList`, `KeelQuestionInPlace` (`KeelQuestionPlace`), `KeelFlowLayout`, `KeelPartsText`, `keelRule(_:color:)`.
 - Glass (`Glass.swift`): `keelGlass(_:)` draws a `GlassSurface` by the glass rule (`GlassRule`); the menu panel marks its content, so a `KeelSegmentedSwitch` in it is the menu's switch while one in a window stays solid in the colour roles. `keelGlassBackdrop(_:size:)` puts a blurred desktop behind glass for offscreen drawing.
 
 ## Boundaries
@@ -27,7 +28,9 @@ It implements `spec/design/README.md` sections 1 (registration, live reload in d
 
 - `KeelDesign` (`register(configuration:)` twice, `resolved`), `EnvironmentValues.keelTokens`, `View.keelDesign()`, `Color.init(_:)`.
 - `TypeRole`, `TypeWeight`, `DesignTokens.font(_:weight:)`, `View.keelType(_:weight:lineHeight:)`, `GreedyText`, `SharedLine`, `WholePoints`, `View.keelTooltip(_:)`, `View.keelTooltipHost()`.
-- `View.keelGlass(_:)`, `View.keelGlassBackdrop(_:size:)`, `KeelSegmentedSwitch`, `KeelTitleBar`, `KeelSidebar`, `KeelFooter`, `KeelPanel`, `KeelSheet`, `KeelScrollingBody`, `KeelCanvasWidth`, `KeelListRow`, `KeelFactRow`, `FactText`, `KeelNotice`, `KeelStatusLine`, `KeelBadge`, `StatusTone`, `KeelButtonStyle` (`Role`, `Size`), `KeelIconButton`, `KeelFooterLink`, `WholeLabelButtonStyle`.
+- `View.keelGlass(_:)`, `View.keelGlassBackdrop(_:size:)`, `KeelSegmentedSwitch`.
+- `KeelTitleBar`, `KeelSidebar`, `KeelFooter`, `KeelPanel`, `KeelSheet`, `KeelScrollingBody`, `KeelCanvasWidth`, `KeelListRow`, `KeelFactRow`, `FactText`, `KeelNotice`, `KeelStatusLine`, `KeelBadge`, `StatusTone`, `KeelButtonStyle` (`Role`, `Size`), `KeelIconButton`, `KeelFooterLink`, `WholeLabelButtonStyle`.
+- `KeelBadge.Size`, `KeelBadge.Style`, `KeelInsetPanel`, `KeelTable`, `KeelTableHeader`, `KeelCheckList` (`Item`), `KeelQuestionInPlace`, `KeelQuestionPlace`, `KeelFlowLayout`, `KeelPartsText` (`Part`), `View.keelRule(_:color:)`.
 - `GlyphPart` (`fill`, `stroke`), `GlyphDrawing`, `KeelGlyph` (`drawing`, `drawing(size:)`, `large`), `GlyphView`.
 
 ## Availability
@@ -42,6 +45,7 @@ It implements `spec/design/README.md` sections 1 (registration, live reload in d
 - `Registration` proves a registration changes the next render (pixels through `KeelSnapshots`), refusals, reloads that keep the last good resolution, and the one-appearance rule; `LiveReload` proves, in a debug build, that a file saved by rename, twice, and a file written in place each redraw through the watcher.
 - `Typography` checks the bundled files are the default text face's four weights and each weight finds them, the nearest upright face of a family every Mac has, the platform names and the fallback; `TextAndLayout`, `Tooltip`, `Glyphs` and `PathData` cover the primitives, porting the origin's glyph cases.
 - `GlassRules` covers every surface, setting and material, and the switch's colours; `ComponentColours` keeps every button state and tone at 4.5 to 1 in all four appearances;
+  `PanelPartColours` and `PanelPartMeasures` cover the badge's sizes and styles, the measured notice, the table, its header, the check list, each place a question is asked, the flow layout's rows and the line of parts' colours and faces.
   `ComponentMeasures` proves heights are lines plus space steps, and a glyph beside words as tall as their line, under the default and a changed design; `GlassDrawn` reads back the panel's tint over the backdrop and each solid fallback.
 - `DesignInForce/Snapshots` draws every sheet in light and dark with no window, and the menu panel as glass, with the macOS 15 path forced, with Reduce Transparency, with Increase Contrast and with glass off; `make snapshots` writes them to a temporary folder for review.
 

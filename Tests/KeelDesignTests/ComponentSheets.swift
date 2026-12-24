@@ -235,3 +235,82 @@ struct BadgeSheet: View {
     }
   }
 }
+
+/// Badges in every size and style, measured notices, a table with its header, a check list, a
+/// code pane, the questions asked in place, a flow of badges and a line of parts.
+struct PanelSheet: View {
+  @Environment(\.keelTokens) private var tokens
+
+  var body: some View {
+    let roles = tokens.color
+    Sheet(title: "Panels, tables and questions") {
+      HStack(spacing: tokens.space.s8) {
+        KeelBadge("Ready", tone: .ok, glyph: .check, size: .regular)
+        KeelBadge("Waiting", tone: .warn, dot: true, size: .regular)
+        KeelBadge("Saved", tone: .ok, size: .compact)
+        KeelBadge("Default", size: .compact, style: .outlined)
+        KeelBadge("Made for you", size: .regular, style: .remark)
+        KeelBadge("Failed", tone: .danger, glyph: .close, size: .regular)
+      }
+      KeelNotice(
+        "A quiet note at the top of a pane, in its own line height.", glyph: .key, lineHeight: 1.67
+      )
+      .frame(width: 520)
+      KeelNotice("A note with no glyph sits its words at the top.", glyph: nil, lineHeight: 1.67)
+        .frame(width: 520)
+      VStack(spacing: 0) {
+        KeelTableHeader {
+          Text(verbatim: "Name").frame(maxWidth: .infinity, alignment: .leading)
+          Text(verbatim: "State")
+        }
+        KeelTable(["First", "Second", "Third"], id: \.self) { name in
+          HStack {
+            Text(verbatim: name).keelType(.body).foregroundStyle(Color(roles.ink))
+            Spacer()
+            KeelIconButton(.pencil, label: "Edit") {}
+          }
+          .padding(.horizontal, tokens.space.s20)
+          .padding(.vertical, tokens.space.s12)
+        }
+      }
+      .frame(width: 520)
+      KeelPanel {
+        KeelCheckList([
+          .init("Reads the files it was given", passed: true),
+          .init("Changes nothing outside its folder", passed: true),
+          .init("Reaches the network", passed: false),
+        ])
+        .padding(.horizontal, tokens.space.s20)
+        .padding(.vertical, tokens.space.s16)
+      }
+      .frame(width: 520)
+      KeelInsetPanel {
+        Text(verbatim: "make check\nswift test --filter Design").keelType(.mono)
+          .foregroundStyle(Color(roles.body)).padding(tokens.space.s16)
+      }
+      .frame(width: 520)
+      ForEach(KeelQuestionPlace.allCases, id: \.self) { place in
+        KeelQuestionInPlace(
+          "Remove this item?", message: "It moves to the bin, where it can be restored.",
+          place: place
+        ) {
+          Button("Cancel") {}.buttonStyle(.keel(.secondary, size: .small))
+          Button("Remove") {}.buttonStyle(.keel(.destructive, size: .small))
+        }
+        .frame(width: 520)
+      }
+      KeelFlowLayout(spacing: tokens.space.s6) {
+        ForEach(
+          ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun", "Every day", "Weekdays"], id: \.self
+        ) {
+          KeelBadge($0, size: .regular)
+        }
+      }
+      .frame(width: 260, alignment: .leading)
+      KeelPartsText([
+        .words("Ran "), .quoted("build.sh"), .words(" at 9:00, "), .toned("failed", .danger),
+        .words(", "), .accented("a new version waits"),
+      ])
+    }
+  }
+}
