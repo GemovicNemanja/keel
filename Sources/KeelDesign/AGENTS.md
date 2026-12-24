@@ -11,7 +11,7 @@ It implements `spec/design/README.md` sections 1 (registration, live reload in d
 - Type: the bundled default text face, `TypeRole`, `TypeWeight`, `DesignTokens.font(_:weight:)`, `keelType(_:weight:lineHeight:)` with the design's line boxes; `GreedyText`; `SharedLine`, `WholePoints`; `keelTooltip(_:)` and `keelTooltipHost()`.
 - Glyphs: `GlyphPart`, `GlyphDrawing`, `KeelGlyph` (the generic set), `GlyphView`. An app draws its own mark with a `GlyphDrawing`.
 - Components take words, glyphs and actions from the app and decide nothing from them.
-  Window chrome (always solid): `KeelTitleBar`, `KeelSidebar`, `KeelFooter`, `KeelPanel`, `KeelSheet`, `KeelScrollingBody`, `KeelCanvasWidth`.
+  Window chrome (always solid): `KeelTitleBar`, `KeelSidebar`, `KeelFooter`, `KeelPanel`, `KeelSheet`, `KeelScrollingBody`, `KeelCanvasWidth`; `KeelPresenceFooter` says where a decision confirmed with Touch ID stands (`PresenceStage`) and holds its choices still while the dialog is up or the decision is sent.
   Rows: `KeelListRow`, `KeelFactRow` (`FactText`), `KeelNotice` (neutral is the quiet note), `KeelStatusLine`. Buttons: `KeelButtonStyle` (`.keel(_:size:)`), `KeelIconButton`, `KeelFooterLink`, `WholeLabelButtonStyle` (`.wholeLabel`). `KeelBadge` and `StatusTone`.
 - Glass (`Glass.swift`): `keelGlass(_:)` draws a `GlassSurface` by the glass rule (`GlassRule`); the menu panel marks its content, so a `KeelSegmentedSwitch` in it is the menu's switch while one in a window stays solid in the colour roles. `keelGlassBackdrop(_:size:)` puts a blurred desktop behind glass for offscreen drawing.
 
@@ -28,6 +28,7 @@ It implements `spec/design/README.md` sections 1 (registration, live reload in d
 - `KeelDesign` (`register(configuration:)` twice, `resolved`), `EnvironmentValues.keelTokens`, `View.keelDesign()`, `Color.init(_:)`.
 - `TypeRole`, `TypeWeight`, `DesignTokens.font(_:weight:)`, `View.keelType(_:weight:lineHeight:)`, `GreedyText`, `SharedLine`, `WholePoints`, `View.keelTooltip(_:)`, `View.keelTooltipHost()`.
 - `View.keelGlass(_:)`, `View.keelGlassBackdrop(_:size:)`, `KeelSegmentedSwitch`, `KeelTitleBar`, `KeelSidebar`, `KeelFooter`, `KeelPanel`, `KeelSheet`, `KeelScrollingBody`, `KeelCanvasWidth`, `KeelListRow`, `KeelFactRow`, `FactText`, `KeelNotice`, `KeelStatusLine`, `KeelBadge`, `StatusTone`, `KeelButtonStyle` (`Role`, `Size`), `KeelIconButton`, `KeelFooterLink`, `WholeLabelButtonStyle`.
+- `KeelPresenceFooter` (`sentence`, `announcement`), `PresenceStage` (`choicesEnabled`, `saysRefusal`).
 - `GlyphPart` (`fill`, `stroke`), `GlyphDrawing`, `KeelGlyph` (`drawing`, `drawing(size:)`, `large`), `GlyphView`.
 
 ## Availability
@@ -43,6 +44,7 @@ It implements `spec/design/README.md` sections 1 (registration, live reload in d
 - `Typography` checks the bundled files are the default text face's four weights and each weight finds them, the nearest upright face of a family every Mac has, the platform names and the fallback; `TextAndLayout`, `Tooltip`, `Glyphs` and `PathData` cover the primitives, porting the origin's glyph cases.
 - `GlassRules` covers every surface, setting and material, and the switch's colours; `ComponentColours` keeps every button state and tone at 4.5 to 1 in all four appearances;
   `ComponentMeasures` proves heights are lines plus space steps, and a glyph beside words as tall as their line, under the default and a changed design; `GlassDrawn` reads back the panel's tint over the backdrop and each solid fallback.
+- `PresenceFooterRules` covers each stage's sentence, tone, announcement and choices; `DesignInForce/PresenceFooterDrawn` draws every stage in both appearances with no window.
 - `DesignInForce/Snapshots` draws every sheet in light and dark with no window, and the menu panel as glass, with the macOS 15 path forced, with Reduce Transparency, with Increase Contrast and with glass off; `make snapshots` writes them to a temporary folder for review.
 
 ## Gotchas
@@ -53,6 +55,7 @@ It implements `spec/design/README.md` sections 1 (registration, live reload in d
 - The tooltip card has no shadow: the configuration has no token for one.
 - The system's settings cannot be set from SwiftUI, so tests force them, and the material, through the internal `keelGlassOverrides`; `keelDesign()` reads its Increase Contrast too.
 - Offscreen, the macOS 26 material leaves the whole image empty and the behind-window material draws nothing; the backdrop stands in for both (section 7.4), so those paths are proven by the rule's tests, not by images.
+- A `View`'s static members are main-actor isolated; a rule a test calls off the main actor, such as `KeelPresenceFooter.sentence`, is `nonisolated`, or the test traps at run time.
 - Modifiers on an `EmptyView` vanish, so a slot an app may leave empty is wrapped before a layout counts it (`KeelTitleBar`).
 
 ## When to update this file

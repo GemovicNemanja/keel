@@ -7,6 +7,16 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
 
 ## Unreleased
 
+### Added
+
+- `KeelPresenceFooter` and `PresenceStage`: a decision page's footer while a Touch ID or password
+  confirmation is part of it. Its one sentence is the refusal's or the failure's in the danger tone, the
+  app's waiting line in the warning tone while the dialog is up, nothing while the decision is sent, and the
+  app's ready line otherwise; the page's choices are off while the dialog is up or the decision is sent,
+  with a spinner while it is sent; a screen reader is told the waiting line once each time the dialog comes
+  up. `saysRefusal` lets a page leave out a notice the footer already says. `make snapshots` draws every
+  stage.
+
 ## 0.1.2 - 2026-12-22
 
 ### Added
