@@ -19,7 +19,7 @@ It implements `spec/design/README.md` sections 1 to 6 and its section 10.1 sketc
 
 - `DesignConfiguration`: `keelDefault`, `init(data:)`, `init(contentsOf:)`. `DesignFileError` and its `diagnostic`; `DesignDiagnostic` with `Severity`.
 - `DesignResolver.resolve(_:over:)`, `ResolvedDesign` (`appearances`, `tokens(_:)`), `DesignAppearance`.
-- `DesignTokens` with `ColorRoles`, `DataTokens`, `TypeTokens` (`FontFamilies`, `TypeSizes`, `FontWeights`), `SpaceScale`, `Radii`, `Shadows`, `GlassTokens` (`MenuPanelGlass`, `SolidMenuPanel`, `MenuSwitchGlass`, `SolidMenuSwitch`); the values `DesignColor`, `DesignShadow`, `DataHue`, `GlassSurface`.
+- `DesignTokens` with `ColorRoles`, `DataTokens`, `TypeTokens` (`FontFamilies`, `TypeSizes`, `FontWeights`), `SpaceScale`, `Radii`, `Shadows`, `GlassTokens` (`MenuPanelGlass`, `SolidMenuPanel`, `MenuSwitchGlass`, `SolidMenuSwitch`), `MotionTokens`; the values `DesignColor`, `DesignShadow`, `DesignSpring`, `DataHue`, `GlassSurface`.
 
 ## Availability
 

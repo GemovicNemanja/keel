@@ -50,6 +50,19 @@ import Testing
       members: ##""radius": {"md": {"dark": -1}}"##,
       diagnostics: ["value_out_of_range radius.md dark"]),
     .init(
+      members: ##""motion": {"fade": -0.1}"##, diagnostics: ["value_out_of_range motion.fade -"]),
+    .init(
+      members: ##""motion": {"state": {"bounce": 1.5}}"##,
+      diagnostics: ["value_out_of_range motion.state.bounce -"]),
+    .init(
+      members: ##""motion": {"pressed-opacity": {"dark": -0.5}}"##,
+      diagnostics: ["value_out_of_range motion.pressed-opacity dark"]),
+    .init(
+      members: ##""motion": {"list": 0.35}"##, diagnostics: ["type_mismatch motion.list -"]),
+    .init(
+      members: ##""motion": {"fade": "{radius.sm}"}"##,
+      diagnostics: ["alias_type_mismatch motion.fade -"]),
+    .init(
       members: ##""type": {"weight": {"bold": 1001}}"##,
       diagnostics: ["value_out_of_range type.weight.bold -"]),
     .init(
