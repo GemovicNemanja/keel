@@ -4,6 +4,7 @@ import SwiftUI
 /// A hairline in the edge role on one side of a view, outside it, so the view grows by the line.
 private struct Rule: ViewModifier {
   let edge: Edge
+  var shown = true
   @Environment(\.keelTokens) private var tokens
 
   func body(content: Content) -> some View {
@@ -16,14 +17,19 @@ private struct Rule: ViewModifier {
     case .trailing: alignment = .trailing
     }
     let across = edge == .top || edge == .bottom
-    return content.padding(Edge.Set(edge), 1).overlay(alignment: alignment) {
-      line.frame(width: across ? nil : 1, height: across ? 1 : nil)
+    return content.padding(Edge.Set(edge), shown ? 1 : 0).overlay(alignment: alignment) {
+      if shown { line.frame(width: across ? nil : 1, height: across ? 1 : nil) }
     }
   }
 }
 
 extension View {
-  func keelRule(_ edge: Edge) -> some View { modifier(Rule(edge: edge)) }
+  /// A 1 point hairline in the edge role along `edge`, outside the view, which grows by the line;
+  /// none while `shown` is false, as for the rule over a menu's first section, which the head's
+  /// own rule stands for.
+  public func keelRule(_ edge: Edge, shown: Bool = true) -> some View {
+    modifier(Rule(edge: edge, shown: shown))
+  }
 }
 
 /// A window's title bar: the title at medium weight in the ink, centred between a leading and a

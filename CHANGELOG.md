@@ -7,6 +7,21 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
 
 ## Unreleased
 
+### Added
+
+- `KeelDesign` draws the menu opened from the menu bar icon (`spec/design/README.md` section 13): `KeelMenu`
+  lays out its head, its sections and its foot rows at the app's width, no taller than the bound
+  `KeelMenuBound.tallest(screens:bound:margin:)` gives, the sections alone scrolling past it, and reports the
+  height it needs at any height offered, so the menu bar's panel grows to rows that arrive later. The arrow keys
+  move between the rows the app names, Return presses the focused one, and the keyboard's place ends each time
+  the panel becomes or resigns key; `KeelMenuFocus` hands it to the rows. Its parts: `KeelMenuRow` (the whole
+  row the button, filled under the keyboard and optionally the pointer, with an optional shortcut),
+  `KeelMenuHead`, `KeelMenuSection`, `KeelMenuSectionLabel`, `KeelMenuFootRow`, `KeelMenuControlRow`,
+  `KeelMenuTile`, `KeelMenuTileRow` and `KeelMenuRowGroup` (a row with its own button and the question it asks
+  under it). `keelRule(_:shown:)` is public: the hairline the window chrome and the menu share.
+- `make snapshots` also draws the menu with room for its rows, at its bound, with Reduce Transparency and with
+  Increase Contrast.
+
 ## 0.1.2 - 2026-12-22
 
 ### Added

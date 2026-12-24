@@ -2,7 +2,7 @@
 
 `KeelDesign` draws with the design configuration in SwiftUI: it puts the resolved design in force for an app, hands every view the tokens of its appearance, provides the foundations (colours, faces and the type scale, text and layout primitives, the tooltip, the glyph grid with Keel's generic glyph set)
 and the components built from them: window chrome, rows, buttons, badges, the segmented switch and the menu panel with the glass rule.
-It implements `spec/design/README.md` sections 1 (registration, live reload in debug builds), 5 (supported appearances), 6 (logging), 7.4 (the glass rule and its fallbacks) and the `KeelDesign` part of 10.1, and the `KeelDesign` row of `PLAN.md` §2.1 and §3.4.
+It implements `spec/design/README.md` sections 1 (registration, live reload in debug builds), 5 (supported appearances), 6 (logging), 7.4 (the glass rule and its fallbacks), 13 (the menu) and the `KeelDesign` part of 10.1, and the `KeelDesign` row of `PLAN.md` §2.1 and §3.4.
 
 ## Purpose
 
@@ -13,6 +13,9 @@ It implements `spec/design/README.md` sections 1 (registration, live reload in d
 - Components take words, glyphs and actions from the app and decide nothing from them.
   Window chrome (always solid): `KeelTitleBar`, `KeelSidebar`, `KeelFooter`, `KeelPanel`, `KeelSheet`, `KeelScrollingBody`, `KeelCanvasWidth`.
   Rows: `KeelListRow`, `KeelFactRow` (`FactText`), `KeelNotice` (neutral is the quiet note), `KeelStatusLine`. Buttons: `KeelButtonStyle` (`.keel(_:size:)`), `KeelIconButton`, `KeelFooterLink`, `WholeLabelButtonStyle` (`.wholeLabel`). `KeelBadge` and `StatusTone`.
+- The menu (`Menu.swift`): `KeelMenu` lays out the head, the sections and the foot rows at the app's width under its bound (`KeelMenuBound`), as the menu panel's glass.
+  It owns the keyboard's place (`KeelMenuFocus`), steps it with the arrow keys, presses with Return and ends it whenever the panel becomes or resigns key.
+  Rows: `KeelMenuRow`, `KeelMenuHead`, `KeelMenuSection`, `KeelMenuSectionLabel`, `KeelMenuFootRow`, `KeelMenuControlRow`, `KeelMenuTile`, `KeelMenuTileRow`, `KeelMenuRowGroup`. `keelRule(_:shown:)` is the hairline the window chrome and the menu share.
 - Glass (`Glass.swift`): `keelGlass(_:)` draws a `GlassSurface` by the glass rule (`GlassRule`); the menu panel marks its content, so a `KeelSegmentedSwitch` in it is the menu's switch while one in a window stays solid in the colour roles. `keelGlassBackdrop(_:size:)` puts a blurred desktop behind glass for offscreen drawing.
 
 ## Boundaries
@@ -27,6 +30,7 @@ It implements `spec/design/README.md` sections 1 (registration, live reload in d
 
 - `KeelDesign` (`register(configuration:)` twice, `resolved`), `EnvironmentValues.keelTokens`, `View.keelDesign()`, `Color.init(_:)`.
 - `TypeRole`, `TypeWeight`, `DesignTokens.font(_:weight:)`, `View.keelType(_:weight:lineHeight:)`, `GreedyText`, `SharedLine`, `WholePoints`, `View.keelTooltip(_:)`, `View.keelTooltipHost()`.
+- `KeelMenu`, `KeelMenuBound`, `KeelMenuFocus`, `KeelMenuRow`, `KeelMenuHead`, `KeelMenuSection`, `KeelMenuSectionLabel`, `KeelMenuFootRow`, `KeelMenuControlRow`, `KeelMenuTile`, `KeelMenuTileRow`, `KeelMenuRowGroup`, `View.keelRule(_:shown:)`.
 - `View.keelGlass(_:)`, `View.keelGlassBackdrop(_:size:)`, `KeelSegmentedSwitch`, `KeelTitleBar`, `KeelSidebar`, `KeelFooter`, `KeelPanel`, `KeelSheet`, `KeelScrollingBody`, `KeelCanvasWidth`, `KeelListRow`, `KeelFactRow`, `FactText`, `KeelNotice`, `KeelStatusLine`, `KeelBadge`, `StatusTone`, `KeelButtonStyle` (`Role`, `Size`), `KeelIconButton`, `KeelFooterLink`, `WholeLabelButtonStyle`.
 - `GlyphPart` (`fill`, `stroke`), `GlyphDrawing`, `KeelGlyph` (`drawing`, `drawing(size:)`, `large`), `GlyphView`.
 
@@ -43,7 +47,10 @@ It implements `spec/design/README.md` sections 1 (registration, live reload in d
 - `Typography` checks the bundled files are the default text face's four weights and each weight finds them, the nearest upright face of a family every Mac has, the platform names and the fallback; `TextAndLayout`, `Tooltip`, `Glyphs` and `PathData` cover the primitives, porting the origin's glyph cases.
 - `GlassRules` covers every surface, setting and material, and the switch's colours; `ComponentColours` keeps every button state and tone at 4.5 to 1 in all four appearances;
   `ComponentMeasures` proves heights are lines plus space steps, and a glyph beside words as tall as their line, under the default and a changed design; `GlassDrawn` reads back the panel's tint over the backdrop and each solid fallback.
-- `DesignInForce/Snapshots` draws every sheet in light and dark with no window, and the menu panel as glass, with the macOS 15 path forced, with Reduce Transparency, with Increase Contrast and with glass off; `make snapshots` writes them to a temporary folder for review.
+- `MenuKeyboard` covers the arrow keys' steps, the bound on every screen and the focus ending on the panel's key changes (a stand-in object, no window).
+  `MenuLayout` proves the menu stops at its bound with its head and foot whole and one scrolling region, grows to rows that arrive after it was laid out, and that every menu part is its lines plus space steps under the default and a changed design.
+  `RowButtons` proves the whole-label style draws as the plain one and that every plain button with a label of its own in the sources takes it.
+- `DesignInForce/Snapshots` draws every sheet in light and dark with no window, and the menu panel as glass, with the macOS 15 path forced, with Reduce Transparency, with Increase Contrast and with glass off, and the menu with room for its rows, at its bound, with Reduce Transparency and with Increase Contrast; `make snapshots` writes them to a temporary folder for review.
 
 ## Gotchas
 

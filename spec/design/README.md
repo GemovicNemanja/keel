@@ -321,3 +321,26 @@ Paths are relative to the fixture. `diagnostics` is the exact set, in any order,
 - **Glass** values are the values the owner decided for the menu bar panel (decision record 0001 fixes where glass appears): the panel's tint in each appearance, its dark border and top light, the switch's track, border, selected fill and selected border. The values that decision leaves to the canvas (the light panel's border and top light, the switch's top lights, both shadows, the panel's 16 point corner, the 40 point blur and 1.5 saturation) are read from the canvas's menu artboards. The panel's tint is written as `color.surface` at the decided opacities, which equals the decided colours in both appearances.
 - **Heat levels** are the canvas's violet ramp, whose alphas are 16, 36, 60, 84 and 100 percent; the derived ramp reproduces each `data/heat-n` token byte for byte.
 - **Not in the default:** Increase Contrast values (the canvas defines none, so contrast appearances read their base); border and fill roles for `ok` and `warn` (the canvas defines them for `danger` only); line heights and letter spacing (not canvas tokens).
+
+## 13. The menu
+
+The menu opened from the menu bar icon is drawn by `KeelMenu` in `KeelDesign`, as the `menu-panel` glass surface (section 7.4). Its parts take words, glyphs, keys and actions from the app and decide nothing from them; every measure comes from the configuration, except the 20 point drawings of the icon set's tiles and the 1 point rules.
+
+**Layout.** Top to bottom: the head over a 1 point rule in `color.edge`; the sections, one region; the foot rows in `space.8` of padding, under a rule only when sections show, since the head's rule stands for the first one. The menu is the app's width, and no taller than its bound: the app's own height (the first consumer's is 720) and never more than the visible height of the lowest screen less the app's margin above and below, since the screen the panel opens on is known only once it shows (`KeelMenuBound.tallest(screens:bound:margin:)`). While the head, sections and foot fit under the bound the menu is as tall as they are; past it, the head and the foot keep their height and the sections alone give way and scroll as one. The menu reports the height it needs at any height it is offered, so a menu bar panel sized earlier grows to rows that arrive later and shrinks when they go.
+
+**Keyboard.** The app names, in order, every row the keyboard reaches. Down moves to the next row and Up to the previous, stopping at the first and the last; from no row, Down goes to the first and Up to the last. Return presses the row the keyboard is on and hands its key to the app. A row the keyboard reaches is scrolled into view. The keyboard's place ends each time the panel becomes key, as it opens, and resigns it, as it closes, so the menu opens with no row focused. A row answers a Command shortcut while the menu shows only when the app gives it one.
+
+**Rows.**
+
+| Part | What it draws |
+|---|---|
+| `KeelMenuRow` | The whole row is the button. While the keyboard is on it, and with `hovers` while the pointer is, it sits on `color.raised` at `radius.md`; the fill moves at once, never animated. |
+| `KeelMenuHead` | The app's brand, heard as the title and a heading, an accessory at its end, and notes under them in `type.size.caption` in `color.muted`, `space.16` across and `space.12` down. Its first line keeps the app's least height, so a badge that comes and goes leaves the head's height alone. |
+| `KeelMenuSection` | Rows `space.2` apart and `space.8` in from the edges, under a rule when the app asks for one. |
+| `KeelMenuSectionLabel` | The section's words at `type.size.section`, medium, in `color.muted`, figures of one width, `space.8` across, `space.4` above and `space.6` below, heard as a heading. |
+| `KeelMenuFootRow` | A glyph in `color.muted` as tall as the label's line, the label in `color.body`, and at the end a detail and a shortcut in `type.size.caption` in `color.muted`, the shortcut at the end of a `space.24` column; `space.8` all round. |
+| `KeelMenuControlRow` | A foot row's glyph and label with a control at its end, such as the segmented switch that sets the appearance, `space.4` above and below the control; never shorter than a foot row. |
+| `KeelMenuTile`, `KeelMenuTileRow` | A glyph's 20 point drawing on the app's fill at `radius.md`, `space.4` in; a row led by it, its title at medium weight in `color.ink`, its detail under it in the caption role, and a chevron, pointing down while what it leads to is open, heard as one element. |
+| `KeelMenuRowGroup` | A row with a button of its own at its end, `space.10` after it, and the question that button asks, when it asks one, `space.8` under both, in place in the menu. |
+
+**Motion.** The menu animates nothing itself: rows that join or leave, the question that opens under a row and the appearance switch's selection take the motion the app attaches to its own content.
