@@ -164,6 +164,8 @@ public struct DesignTokens: Sendable, Equatable {
   public var shadow: Shadows { Shadows(values: values) }
   /// The glass rule and the glass surfaces' values (`glass.*`).
   public var glass: GlassTokens { GlassTokens(values: values) }
+  /// The colours of an app's mark and wordmark (`brand.*`).
+  public var brand: BrandColors { BrandColors(values: values) }
 }
 
 /// The colour roles (section 7.1).
@@ -213,6 +215,10 @@ public struct ColorRoles: Sendable, Equatable {
   public var dangerFill: DesignColor { values.color("color.danger-fill") }
   /// The text on `dangerFill`.
   public var onDanger: DesignColor { values.color("color.on-danger") }
+  /// The border around words the app quotes from a source it does not check.
+  public var paperBorder: DesignColor { values.color("color.paper-border") }
+  /// Those quoted words.
+  public var paperInk: DesignColor { values.color("color.paper-ink") }
 }
 
 /// The data hues, their heat ramps and the data roles (section 7.2).
@@ -248,6 +254,42 @@ public struct TypeTokens: Sendable, Equatable {
   public var size: TypeSizes { TypeSizes(values: values) }
   /// The weights (`type.weight.*`).
   public var weight: FontWeights { FontWeights(values: values) }
+  /// The line heights, as multiples of the size (`type.line-height.*`).
+  public var lineHeight: LineHeights { LineHeights(values: values) }
+  /// The letter spacing, in points (`type.tracking.*`).
+  public var tracking: LetterSpacing { LetterSpacing(values: values) }
+}
+
+/// The line heights, each a multiple of the size of the text it sets (section 7.3).
+public struct LineHeights: Sendable, Equatable {
+  let values: Values
+  /// A display line.
+  public var display: Double { values.number("type.line-height.display") }
+  /// A title's line.
+  public var tight: Double { values.number("type.line-height.tight") }
+  /// A heading's line.
+  public var heading: Double { values.number("type.line-height.heading") }
+  /// Every line that names no other.
+  public var standard: Double { values.number("type.line-height.standard") }
+  /// A footer's note.
+  public var normal: Double { values.number("type.line-height.normal") }
+  /// A summary, and a sentence in a panel.
+  public var relaxed: Double { values.number("type.line-height.relaxed") }
+  /// A notice's words.
+  public var notice: Double { values.number("type.line-height.notice") }
+  /// A line of code or output.
+  public var code: Double { values.number("type.line-height.code") }
+}
+
+/// The letter spacing in points, negative to tighten (section 7.3).
+public struct LetterSpacing: Sendable, Equatable {
+  let values: Values
+  /// Display text.
+  public var display: Double { values.number("type.tracking.display") }
+  /// A title.
+  public var title: Double { values.number("type.tracking.title") }
+  /// A wordmark.
+  public var wordmark: Double { values.number("type.tracking.wordmark") }
 }
 
 /// The faces, each a list of family names of which the first available wins.
@@ -336,6 +378,21 @@ public struct Shadows: Sendable, Equatable {
   public var floating: DesignShadow { values.shadow("shadow.floating") }
   /// The shadow under a selected segment of a segmented switch.
   public var selected: DesignShadow { values.shadow("shadow.selected") }
+  /// The shadow under a tooltip card.
+  public var tooltip: DesignShadow { values.shadow("shadow.tooltip") }
+}
+
+/// The colours of an app's mark and wordmark (section 7.5).
+public struct BrandColors: Sendable, Equatable {
+  let values: Values
+  /// The mark's front parts.
+  public var mark: DesignColor { values.color("brand.mark") }
+  /// The mark's back parts, drawn under the front ones.
+  public var markBack: DesignColor { values.color("brand.mark-back") }
+  /// The wordmark's strong part.
+  public var wordmark: DesignColor { values.color("brand.wordmark") }
+  /// The rest of the wordmark.
+  public var wordmarkRest: DesignColor { values.color("brand.wordmark-rest") }
 }
 
 /// The glass rule and the values of the two glass surfaces (section 7.4).

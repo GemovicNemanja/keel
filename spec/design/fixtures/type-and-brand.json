@@ -1,0 +1,47 @@
+{
+  "description": "Line heights, letter spacing, the paper roles, the tooltip shadow and the brand colours. Letter spacing may be negative and aliases another spacing; a line height overrides alone; the brand colours follow the ink and the muted role they alias, tinted for the mark's back parts.",
+  "input": {
+    "default": "../default.json",
+    "override": {
+      "formatVersion": 1,
+      "color": { "ink": { "dark": "#ffffff" } },
+      "type": {
+        "line-height": { "relaxed": 1.625 },
+        "tracking": { "display": "{type.tracking.title}", "wordmark": -0.4 }
+      }
+    }
+  },
+  "expected": {
+    "refused": false,
+    "diagnostics": [],
+    "resolved": {
+      "light": {
+        "brand.mark": "#0f172aff",
+        "brand.mark-back": "#0f172a66",
+        "brand.wordmark": "#0f172aff",
+        "brand.wordmark-rest": "#475569ff",
+        "color.paper-border": "#ece6d8ff",
+        "color.paper-ink": "#2c2a25ff",
+        "shadow.tooltip": { "x": 0, "y": 1, "blur": 3, "spread": 0, "color": "#0000001a" },
+        "type.line-height.display": 1.2,
+        "type.line-height.standard": 1.45,
+        "type.line-height.relaxed": 1.625,
+        "type.line-height.code": 2,
+        "type.tracking.title": -0.5,
+        "type.tracking.display": -0.5,
+        "type.tracking.wordmark": -0.4
+      },
+      "dark": {
+        "brand.mark": "#ffffffff",
+        "brand.mark-back": "#ffffff66",
+        "brand.wordmark": "#ffffffff",
+        "brand.wordmark-rest": "#99a1b7ff",
+        "color.paper-ink": "#2c2a25ff",
+        "shadow.tooltip": { "x": 0, "y": 1, "blur": 3, "spread": 0, "color": "#0000001a" }
+      },
+      "dark-contrast": {
+        "brand.mark-back": "#ffffff66"
+      }
+    }
+  }
+}

@@ -1,6 +1,6 @@
 # Design configuration
 
-Keel's look is data. One JSON file defines every colour, type size, space, radius, shadow and glass value an app draws with, and the rule for which surfaces are glass. This folder is the contract for that file.
+Keel's look is data. One JSON file defines every colour, type size, line height, letter spacing, space, radius, shadow, brand and glass value an app draws with, and the rule for which surfaces are glass. This folder is the contract for that file.
 
 | File | What it is |
 |---|---|
@@ -28,7 +28,7 @@ A configuration file is one JSON object, UTF-8, with these top-level members:
 | `$schema` | no | A path or URL to the schema, for editors. Never merged. |
 | `description` | no | What the file is, for people. Never merged. |
 | `appearances` | no | The appearances the design supports: `["light", "dark"]`, `["light"]` or `["dark"]`. |
-| `color`, `data`, `type`, `space`, `radius`, `shadow`, `glass` | no | Groups of tokens (section 7). |
+| `color`, `data`, `type`, `space`, `radius`, `shadow`, `brand`, `glass` | no | Groups of tokens (section 7). |
 
 **Keys and key paths.** A group is an object of keys; a leaf is a key that holds a token. A key path joins keys with dots from the top: `color.edge`, `type.size.body`, `glass.menu-panel.solid.fill`. Keys are lowercase with hyphens, or digits (`space.12`). The set of key paths and the token type of each is fixed by the schema; a file cannot add keys.
 
@@ -38,7 +38,8 @@ A configuration file is one JSON object, UTF-8, with these top-level members:
 |---|---|---|
 | colour | `"#rrggbb"`, `"#rrggbbaa"` (alpha as a byte), an alias, or a tint `{ "color": <hex or alias>, "opacity": 0-1 }` | sRGB. A tint multiplies the colour's alpha by `opacity`. |
 | dimension | a number of points, at least 0, or an alias | Sizes, spaces, radii, blur. |
-| factor | a number at least 0, or an alias | Unitless multipliers (`glass.backdrop-saturation`). |
+| factor | a number at least 0, or an alias | Unitless multipliers (`glass.backdrop-saturation`, `type.line-height.*`). |
+| tracking | a number of points, negative to tighten, or an alias | Letter spacing (`type.tracking.*`). |
 | weight | an integer 1-1000, or an alias | 400 is regular, 700 bold. |
 | shadow | `{ "x", "y", "blur", "spread", "color" }` (numbers in points and a plain colour), or an alias | A drop shadow. |
 | heat levels | an array of five opacities, each above 0 and at most 1, strictly ascending | Section 7.2. |
@@ -72,7 +73,7 @@ An alias is a string `"{key.path}"` in place of a plain value: `"data": { "grid"
 - **Overriding an aliased key.** A plain value or an appearance member in O at an aliased key replaces the alias where it applies: `"grid": { "dark": "#222222" }` fixes dark (and dark with Increase Contrast) to that colour and leaves the light alias in place. A new alias at that key re-points it: `"goal": "{color.muted}"`. `fixtures/alias-override.json` checks both.
 - **Tints of aliases.** A tint's `color` may be an alias: `{ "color": "{color.accent}", "opacity": 0.16 }` follows the accent. Alpha multiplies along a chain: an alias to a tinted value, tinted again, takes both opacities.
 - **Chains** are allowed and resolve to the end. A chain that returns to a key on it is a cycle.
-- **Allowed types.** Aliases point at colour, dimension, factor, weight and shadow leaves, of the same type as the key that holds them. Arrays cannot be aliased and cannot hold aliases.
+- **Allowed types.** Aliases point at colour, dimension, factor, tracking, weight and shadow leaves, of the same type as the key that holds them. Arrays cannot be aliased and cannot hold aliases.
 - **Failures.** An alias whose target is not a leaf (`alias_unknown_target`), whose target has another type (`alias_type_mismatch`), or that is part of a cycle (`alias_cycle`) is dropped if it came from O, and its key keeps D's value in that appearance; resolution then runs again. For a cycle, every value of O on the cycle is dropped. The default never fails to resolve on its own (section 5), so this always ends.
 
 ## 5. Resolution
@@ -131,6 +132,7 @@ Values live in `default.json` only; this section says what each key is for. Sect
 | `danger`, `danger-bg` | Failure or a destructive word, and its badge fill. |
 | `danger-border` | A danger panel's border. |
 | `danger-fill`, `on-danger` | A destructive button's fill, and the text on it. |
+| `paper-border`, `paper-ink` | Words the app quotes from a source it does not check, set apart from its own: the border around them and their ink. They keep one value in every appearance, on the light ground the quote keeps. |
 
 ### 7.2 Data (`data.*`)
 
@@ -152,10 +154,13 @@ Values live in `default.json` only; this section says what each key is for. Sect
 | `type.family.text`, `type.family.mono` | The text face and the face for quoted data. Keel bundles the default text face's files and registers them at launch; when no listed family is available the platform's system face is used. |
 | `type.size.display`, `title`, `metric`, `heading`, `body`, `caption`, `section`, `mono` | The type scale in points: a display number, a window's or sheet's title, a metric's value, a panel heading, body text, captions and meta lines, uppercase section labels, quoted data. |
 | `type.weight.regular`, `medium`, `semibold`, `bold` | The four weights the design uses. |
+| `type.line-height.display`, `tight`, `heading`, `standard`, `normal`, `relaxed`, `notice`, `code` | Line heights as multiples of the size: a display line, a title's, a dialog's heading, every line that names no other, a footer's note, a summary or a sentence in a panel, a notice's words, a line of code or output. A line box never stands shorter than the face's own line. |
+| `type.tracking.display`, `title`, `wordmark` | Letter spacing in points: display text, a title, a wordmark. Other text is not tracked. |
 | `space.2` to `space.24` | The spacing scale, named by its default value in points. |
 | `radius.sm`, `md`, `lg`, `xl` | Corner radii: a badge, a button or row or field, a panel, a large card. |
 | `shadow.floating` | The shadow under a floating panel (the menu panel). |
 | `shadow.selected` | The shadow under a selected segment of a segmented switch. |
+| `shadow.tooltip` | The shadow under a tooltip card. |
 
 ### 7.4 Glass (`glass.*`)
 
@@ -180,6 +185,19 @@ Values live in `default.json` only; this section says what each key is for. Sect
 | Offscreen snapshots | `backdrop-blur` and `backdrop-saturation` applied to a fixed backdrop, under the same tints. | The same. |
 
 Only the macOS 26 row uses an API that needs macOS 26 (`glassEffect(_:in:)` with `Glass.tint(_:)`); everything else in this format works from macOS 15.
+
+### 7.5 Brand (`brand.*`)
+
+An app's mark is its own drawing, in two tones of one ink: its back parts are drawn first and its front parts cross over them. Its wordmark is two parts of one word set directly one after the other, the first in the bold weight and the rest in the regular one. The app supplies the drawings and the words; these keys give their colours.
+
+| Key | Its job |
+|---|---|
+| `mark` | The mark's front parts. Default: an alias of `color.ink`. |
+| `mark-back` | The mark's back parts. Default: `color.ink` at 40 percent. |
+| `wordmark` | The wordmark's strong part. Default: an alias of `color.ink`. |
+| `wordmark-rest` | The rest of the wordmark. Default: an alias of `color.muted`; a wordmark in one ink sets it to `{color.ink}`. |
+
+The mark stands bare, with no tile, border or corner; the tile of an app icon is the icon's, never these keys'. A lockup sets the mark, then `space.8`, then the wordmark on one line, and is read as one header named for the app.
 
 ## 8. Versioning
 
@@ -235,11 +253,12 @@ public enum DesignResolver {
 public struct DesignTokens: Sendable, Equatable {
     public let color: ColorRoles      // canvas, surface, ..., controlEdge, onDanger
     public let data: DataTokens       // hue(_:), hueOrder, heat(_:) (five colours), grid, goal, ...
-    public let type: TypeTokens       // family.text, family.mono, size.*, weight.*
+    public let type: TypeTokens       // family.*, size.*, weight.*, lineHeight.*, tracking.*
     public let space: SpaceScale
     public let radius: Radii
     public let shadow: Shadows
     public let glass: GlassTokens     // surfaces, menuPanel, menuSwitch, backdrop
+    public let brand: BrandColors     // mark, markBack, wordmark, wordmarkRest
 }
 
 // KeelDesign: SwiftUI, Darwin only.
@@ -270,7 +289,45 @@ extension View {
 
 An app calls `KeelDesign.register(configuration:)` in its `App` initializer, or in `applicationWillFinishLaunching` for an AppKit app, with its bundled file. In debug builds it may pass the file's path in its source tree instead, so an edit there redraws the running app. The watcher observes the file's folder, because editors replace files by renaming, and coalesces bursts of events into one reload. Views read `@Environment(\.keelTokens)`; nothing reads a colour literal.
 
-### 10.2 Other languages
+### 10.2 Type, appearance and brand in KeelDesign
+
+These are `KeelDesign`'s, beside the sketch above.
+
+```swift
+extension DesignTokens {
+    /// The AppKit face of `font(_:weight:)`, for measuring and for drawing outside SwiftUI.
+    public func nsFont(_ role: TypeRole, weight: TypeWeight = .regular) -> NSFont
+}
+
+/// The appearance a person picks: the Mac's, or always light, or always dark. The raw values
+/// are a settings file's words; the words a person reads are the app's.
+public enum AppearancePreference: String, CaseIterable, Sendable {
+    case system, light, dark
+    public var colorScheme: ColorScheme? { get }          // for preferredColorScheme(_:)
+    public var appearanceName: NSAppearance.Name? { get } // aqua, darkAqua, nil
+    public var appearance: NSAppearance? { get }          // for NSApplication.appearance
+}
+
+/// Section 7.5, each part's colour from `brand.*`.
+public struct KeelMark: View {
+    public init(back: GlyphDrawing, front: GlyphDrawing, size: Double)
+}
+public struct KeelWordmark: View {
+    public init(strong: String, rest: String, role: TypeRole = .heading,
+                tracking: Double? = nil,      // nil: type.tracking.wordmark
+                lineHeight: Double? = nil)    // nil: the face's own line
+}
+public struct KeelLockup: View {
+    public init(name: String, gap: Double? = nil,  // nil: space.8
+                mark: KeelMark, wordmark: KeelWordmark)
+}
+```
+
+- **Line heights and letter spacing** are tokens a view passes: `keelType(.title, weight: .semibold, lineHeight: tokens.type.lineHeight.tight)` followed by `.tracking(tokens.type.tracking.title)`.
+- **The appearance preference** is applied by the app where it draws: `NSApp.appearance = preference.appearance` for an AppKit app, or `preferredColorScheme(preference.colorScheme)` on a SwiftUI scene. `keelDesign()` follows the appearance the view is drawn in, so the change redraws every view, and Increase Contrast still picks the contrast appearance on top of it. Keel never stores the preference; the app keeps it where it keeps its other settings.
+- **The brand.** `KeelMark` draws the app's two drawings on one square, back first; its stroke widths are the drawings' own, on their grid. `KeelWordmark` is one run of text, so a screen reader hears one word. `KeelLockup` centres the two on one line and is one accessibility element: a header labelled `name`.
+
+### 10.3 Other languages
 
 A consumer in another language, such as a plugin written in JavaScript, reads `default.json` and the app's file and applies sections 3 to 6 itself: the same merge, aliases, appearances and canonical colours. It validates with `design.schema.json`, refuses a file only for the four refusal codes, and treats any other invalid value as absent. It runs the `fixtures/` cases as its conformance tests; a case it fails is a bug in the consumer, never a change to the fixture. It does not need to emit Keel's exact diagnostics, but the resolved values it draws must equal the fixtures'.
 
@@ -313,6 +370,7 @@ Paths are relative to the fixture. `diagnostics` is the exact set, in any order,
 | `alias-override.json` | Overriding an aliased key per appearance; re-pointing an alias; a tinted alias. |
 | `merge-rules.json` | Member-wise merging, contrast members, a plain default split by appearance, arrays replaced. |
 | `diagnostics.json` | Every per-value diagnostic, including a cycle, and that the rest of the file still applies. |
+| `type-and-brand.json` | Line heights, negative and aliased letter spacing, the paper roles, the tooltip shadow, and the brand colours following the ink and the muted role. |
 | `format-version-unsupported.json`, `format-version-missing.json` | Whole-file refusal. |
 
 ## 12. Where the default values come from
@@ -320,4 +378,6 @@ Paths are relative to the fixture. `diagnostics` is the exact set, in any order,
 - **Colour roles, data, type, space and radii** are the design canvas's tokens, light and dark, with aliases kept as aliases (`data/grid` is `edge`, and so on). The dark values are the cooler blue-grey palette.
 - **Glass** values are the values the owner decided for the menu bar panel (decision record 0001 fixes where glass appears): the panel's tint in each appearance, its dark border and top light, the switch's track, border, selected fill and selected border. The values that decision leaves to the canvas (the light panel's border and top light, the switch's top lights, both shadows, the panel's 16 point corner, the 40 point blur and 1.5 saturation) are read from the canvas's menu artboards. The panel's tint is written as `color.surface` at the decided opacities, which equals the decided colours in both appearances.
 - **Heat levels** are the canvas's violet ramp, whose alphas are 16, 36, 60, 84 and 100 percent; the derived ramp reproduces each `data/heat-n` token byte for byte.
-- **Not in the default:** Increase Contrast values (the canvas defines none, so contrast appearances read their base); border and fill roles for `ok` and `warn` (the canvas defines them for `danger` only); line heights and letter spacing (not canvas tokens).
+- **Line heights, letter spacing, the paper roles and the tooltip shadow** are the values the canvas's window pages set on their text, their quoted words and their tooltip card, which the canvas writes on each layer rather than as tokens.
+- **Brand** colours are the canvas's menu head: the mark's back parts at 40 percent of the ink, and the wordmark's rest in the muted role.
+- **Not in the default:** Increase Contrast values (the canvas defines none, so contrast appearances read their base); border and fill roles for `ok` and `warn` (the canvas defines them for `danger` only).

@@ -77,6 +77,12 @@ extension DesignTokens {
   public func font(_ role: TypeRole, weight: TypeWeight = .regular) -> Font {
     Font(Faces.font(face(role, weight: weight)))
   }
+
+  /// The AppKit font a role sets at a weight: the face `font(_:weight:)` finds, for measuring
+  /// text and for drawing it outside SwiftUI, such as into an image.
+  public func nsFont(_ role: TypeRole, weight: TypeWeight = .regular) -> NSFont {
+    Faces.font(face(role, weight: weight)) as NSFont
+  }
 }
 
 /// Finds the font a face names. Which face a spec finds is cached for the life of the process, by

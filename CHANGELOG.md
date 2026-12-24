@@ -7,6 +7,26 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
 
 ## Unreleased
 
+### Added
+
+- Design configuration keys, all additive within format version 1 (`spec/design/README.md` sections 2 and 7):
+  `type.line-height.*` (display 1.2, tight 1.25, heading 1.4, standard 1.45, normal 1.5, relaxed 1.6, notice 1.67,
+  code 2), `type.tracking.*` (display -0.6, title -0.5, wordmark -0.3) with the new tracking token type, the one
+  number that may be negative, `color.paper-border` and `color.paper-ink` for words an app quotes and does not check,
+  `shadow.tooltip` (0 1 3 at black 10 percent), and the `brand` group: `mark` and `wordmark` alias `color.ink`,
+  `mark-back` is the ink at 40 percent, `wordmark-rest` aliases `color.muted`. No existing value changed. A file
+  written for this version and read by an earlier Keel gets `unknown_key` warnings for these keys and keeps the rest.
+- `KeelDesignConfig`: `TypeTokens.lineHeight` (`LineHeights`), `TypeTokens.tracking` (`LetterSpacing`),
+  `ColorRoles.paperBorder` and `paperInk`, `Shadows.tooltip`, `DesignTokens.brand` (`BrandColors`).
+- `KeelDesign`: `AppearancePreference` (system, light, dark) with the colour scheme and the AppKit appearance an
+  app sets for each; `DesignTokens.nsFont(_:weight:)`, the AppKit face of a role; `KeelMark`, an app's two
+  drawings in the brand's two tones; `KeelWordmark`, two parts in the bold and regular weights as one word;
+  `KeelLockup`, the mark and the wordmark on one line, read as one header.
+
+### Changed
+
+- The tooltip card draws over `shadow.tooltip`.
+
 ## 0.1.2 - 2026-12-22
 
 ### Added
