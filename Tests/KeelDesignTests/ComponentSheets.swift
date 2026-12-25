@@ -6,14 +6,15 @@ import Testing
 
 @testable import KeelDesign
 
-/// The menu panel over the backdrop stage in light and dark: as glass over the backdrop, with the
-/// macOS 15 path forced, with Reduce Transparency, with Increase Contrast, and with glass off.
-/// The macOS 26 material draws nothing offscreen, so the decision tests prove that path.
+/// The menu panel over the backdrop stage in light and dark: as glass over the backdrop, as the
+/// app lays it with no backdrop (its tint alone, the system's panel drawing the material, the
+/// corner and the shadow, which offscreen drawing has not), with Reduce Transparency, with
+/// Increase Contrast, and with glass off.
 extension DesignInForce.Snapshots {
   func menuPanelSnapshots() throws -> [(String, SnapshotAppearance, Snapshot)] {
     let variants: [(String, GlassOverrides, Bool)] = [
       ("menu-panel-glass", GlassOverrides(), true),
-      ("menu-panel-macos15", GlassOverrides(material: .behindWindow), false),
+      ("menu-panel-host", GlassOverrides(), false),
       ("menu-panel-reduce-transparency", GlassOverrides(reduceTransparency: true), true),
       ("menu-panel-increase-contrast", GlassOverrides(increaseContrast: true), true),
     ]
@@ -198,9 +199,20 @@ struct ButtonSheet: View {
         }
       }
       HStack(spacing: tokens.space.s12) {
+        Button("Confirm") {}.buttonStyle(.keel(.primary, glyph: .fingerprint, glyphSize: 15))
+        Button("Add folder") {}.buttonStyle(.keel(.secondary, glyph: .folderPlus, glyphSize: 18))
+        Button("Allow") {}.buttonStyle(.keel(.secondary, size: .small, glyph: .fingerprint))
+        Button("Stop") {}.buttonStyle(.keel(.destructive, size: .compact, glyph: .square))
+        Button("Confirm") {}.buttonStyle(.keel(.primary, glyph: .fingerprint)).disabled(true)
+      }
+      HStack(spacing: tokens.space.s12) {
         KeelIconButton(.pencil, label: "Edit") {}
         KeelIconButton(.delete, label: "Delete", destructive: true) {}
         KeelIconButton(.play, label: "Run") {}.disabled(true)
+        KeelIconButton(.circleCheck, label: "Enable", role: .emphasized, help: "Turn it on") {}
+        KeelIconButton(.square, label: "Stop", role: .standard, size: .compact) {}
+        KeelIconButton(.delete, label: "Delete", role: .destructive, size: .compact) {}
+          .disabled(true)
         KeelFooterLink("Footer link", glyph: .externalLink) {}
         Button {
         } label: {
@@ -232,6 +244,156 @@ struct BadgeSheet: View {
         )
         .frame(width: 520)
       }
+    }
+  }
+}
+
+/// A split button, on and off, and the menu it shows, drawn open beside it.
+struct MenuSheet: View {
+  @Environment(\.keelTokens) private var tokens
+
+  var body: some View {
+    Sheet(title: "Split button and menu") {
+      HStack(spacing: tokens.space.s12) {
+        KeelSplitButton("Hand off", glyph: .terminal, menuShown: .constant(false), action: {}) {
+          EmptyView()
+        }
+        KeelSplitButton("Hand off", menuShown: .constant(false), action: {}) { EmptyView() }
+          .disabled(true)
+      }
+      MenuListSample()
+        .frame(width: 300)
+        .clipShape(RoundedRectangle(cornerRadius: tokens.radius.lg))
+        .overlay(
+          RoundedRectangle(cornerRadius: tokens.radius.lg)
+            .strokeBorder(Color(tokens.color.edge), lineWidth: 1))
+    }
+  }
+}
+
+/// A split button's menu: two groups of targets, the default one selected and badged, a copy
+/// item and a checkbox item.
+private struct MenuListSample: View {
+  @Environment(\.keelTokens) private var tokens
+
+  var body: some View {
+    let roles = tokens.color
+    KeelMenuList {
+      KeelMenuGroupLabel("Starts right away")
+      KeelMenuItem(selected: true, action: {}) {
+        HStack(spacing: tokens.space.s8) {
+          Text(verbatim: "First target").keelType(.body).foregroundStyle(Color(roles.ink))
+            .frame(maxWidth: .infinity, alignment: .leading)
+          KeelBadge("Default")
+        }
+      }
+      KeelMenuItem(action: {}) {
+        Text(verbatim: "Second target").keelType(.body).foregroundStyle(Color(roles.body))
+      }
+      KeelMenuGroupLabel("Opens ready to send")
+      KeelMenuItem(action: {}) {
+        Text(verbatim: "Third target").keelType(.body).foregroundStyle(Color(roles.body))
+      }
+      KeelMenuDivider()
+      KeelMenuItem(action: {}) {
+        HStack(spacing: tokens.space.s8) {
+          GlyphView(.copy, size: 16, color: Color(roles.muted))
+          Text(verbatim: "Copy the prompt").keelType(.body).foregroundStyle(Color(roles.body))
+        }
+      }
+      KeelMenuDivider()
+      KeelMenuItem(action: {}) {
+        HStack(spacing: tokens.space.s8) {
+          KeelCheckbox(isOn: true)
+          Text(verbatim: "Ask each time").keelType(.body).foregroundStyle(Color(roles.body))
+        }
+      }
+      KeelMenuItem(action: {}) {
+        HStack(spacing: tokens.space.s8) {
+          KeelCheckbox(isOn: false)
+          Text(verbatim: "Remember the choice").keelType(.body)
+            .foregroundStyle(Color(roles.body))
+        }
+      }
+    }
+  }
+}
+
+/// Badges in every size and style, measured notices, a table with its header, a check list, a
+/// code pane, the questions asked in place, a flow of badges and a line of parts.
+struct PanelSheet: View {
+  @Environment(\.keelTokens) private var tokens
+
+  var body: some View {
+    let roles = tokens.color
+    Sheet(title: "Panels, tables and questions") {
+      HStack(spacing: tokens.space.s8) {
+        KeelBadge("Ready", tone: .ok, glyph: .check, size: .regular)
+        KeelBadge("Waiting", tone: .warn, dot: true, size: .regular)
+        KeelBadge("Saved", tone: .ok, size: .compact)
+        KeelBadge("Default", size: .compact, style: .outlined)
+        KeelBadge("Made for you", size: .regular, style: .remark)
+        KeelBadge("Failed", tone: .danger, glyph: .close, size: .regular)
+      }
+      KeelNotice(
+        "A quiet note at the top of a pane, in its own line height.", glyph: .key, lineHeight: 1.67
+      )
+      .frame(width: 520)
+      KeelNotice("A note with no glyph sits its words at the top.", glyph: nil, lineHeight: 1.67)
+        .frame(width: 520)
+      VStack(spacing: 0) {
+        KeelTableHeader {
+          Text(verbatim: "Name").frame(maxWidth: .infinity, alignment: .leading)
+          Text(verbatim: "State")
+        }
+        KeelTable(["First", "Second", "Third"], id: \.self) { name in
+          HStack {
+            Text(verbatim: name).keelType(.body).foregroundStyle(Color(roles.ink))
+            Spacer()
+            KeelIconButton(.pencil, label: "Edit") {}
+          }
+          .padding(.horizontal, tokens.space.s20)
+          .padding(.vertical, tokens.space.s12)
+        }
+      }
+      .frame(width: 520)
+      KeelPanel {
+        KeelCheckList([
+          .init("Reads the files it was given", passed: true),
+          .init("Changes nothing outside its folder", passed: true),
+          .init("Reaches the network", passed: false),
+        ])
+        .padding(.horizontal, tokens.space.s20)
+        .padding(.vertical, tokens.space.s16)
+      }
+      .frame(width: 520)
+      KeelInsetPanel {
+        Text(verbatim: "make check\nswift test --filter Design").keelType(.mono)
+          .foregroundStyle(Color(roles.body)).padding(tokens.space.s16)
+      }
+      .frame(width: 520)
+      ForEach(KeelQuestionPlace.allCases, id: \.self) { place in
+        KeelQuestionInPlace(
+          "Remove this item?", message: "It moves to the bin, where it can be restored.",
+          place: place
+        ) {
+          Button("Cancel") {}.buttonStyle(.keel(.secondary, size: .small))
+          Button("Remove") {}.buttonStyle(.keel(.destructive, size: .small))
+        }
+        .frame(width: 520)
+      }
+      KeelFlowLayout(spacing: tokens.space.s6) {
+        ForEach(
+          ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun", "Every day", "Weekdays"], id: \.self
+        ) {
+          KeelBadge($0, size: .regular)
+        }
+      }
+      .frame(width: 260, alignment: .leading)
+      KeelPartsText([
+        .words("Ran "), .quoted("build.sh"), .words(" at 9:00, "), .toned("failed", .danger),
+        .words(", "), .accented("a new version waits"),
+      ])
     }
   }
 }

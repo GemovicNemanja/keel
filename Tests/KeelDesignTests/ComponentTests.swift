@@ -32,15 +32,18 @@ func contrast(_ ink: DesignColor, on fill: DesignColor?, over ground: DesignColo
 }
 
 @Suite struct GlassRules {
-  @Test func aSurfaceIsGlassOnlyWhenListedAndNoSettingAsksForSolid() {
+  @Test func aSurfaceIsGlassOnlyWhenListedAndReduceTransparencyIsOff() {
     let both = GlassSurface.allCases
     for surface in GlassSurface.allCases {
-      for material in [GlassMaterial.liquidGlass, .behindWindow, .backdrop] {
+      for material in [GlassMaterial.host, .backdrop] {
         for reduce in [false, true] {
           for contrast in [false, true] {
             let conditions = GlassConditions(
               reduceTransparency: reduce, increaseContrast: contrast, material: material)
-            let expected: GlassDrawing = reduce || contrast ? .solid : .glass(material)
+            // Increase Contrast draws the switch solid; the panel stays glass and takes the
+            // contrast appearance's tint.
+            let solid = reduce || (contrast && surface == .menuSwitch)
+            let expected: GlassDrawing = solid ? .solid : .glass(material)
             #expect(GlassRule.drawing(surface, surfaces: both, conditions) == expected)
             #expect(GlassRule.drawing(surface, surfaces: [], conditions) == .solid)
             let other = both.filter { $0 != surface }
@@ -51,25 +54,25 @@ func contrast(_ ink: DesignColor, on fill: DesignColor?, over ground: DesignColo
     }
   }
 
-  @Test func theMaterialIsTheBackdropThenTheForcedOneThenThePlatforms() {
-    #expect(
-      GlassRule.material(backdrop: true, forced: .liquidGlass, liquidGlass: true) == .backdrop)
-    #expect(GlassRule.material(backdrop: false, forced: .backdrop, liquidGlass: true) == .backdrop)
-    #expect(GlassRule.material(backdrop: false, forced: nil, liquidGlass: true) == .liquidGlass)
-    // The macOS 15 fallback, by injecting the availability decision.
-    #expect(GlassRule.material(backdrop: false, forced: nil, liquidGlass: false) == .behindWindow)
-    if #available(macOS 26, *) {
-      #expect(GlassRule.hasLiquidGlass)
-    } else {
-      #expect(!GlassRule.hasLiquidGlass)
-    }
+  @Test func glassLiesOverTheBackdropOrTheHostsMaterialAndDrawsItsShapeOnlyOverABackdrop() {
+    #expect(GlassRule.material(backdrop: true) == .backdrop)
+    #expect(GlassRule.material(backdrop: false) == .host)
+    #expect(GlassRule.panelDrawsShape(GlassConditions(material: .backdrop)))
+    #expect(!GlassRule.panelDrawsShape(GlassConditions(material: .host)))
+    #expect(!GlassRule.panelDrawsShape(GlassConditions(reduceTransparency: true)))
   }
 
-  @MainActor @Test func theMacOS15MaterialIsTheMenusBehindTheWindowAndAlwaysActive() {
-    let view = BehindWindowMaterial.make()
-    #expect(view.material == .menu)
-    #expect(view.blendingMode == .behindWindow)
-    #expect(view.state == .active)
+  @Test func increaseContrastThickensThePanelsTintAndGivesItsBorderTheControlEdge() throws {
+    for (base, contrast) in [
+      (DesignAppearance.light, DesignAppearance.lightContrast), (.dark, .darkContrast),
+    ] {
+      let plain = try tokens(base).glass.menuPanel
+      let thick = try tokens(contrast)
+      #expect(thick.glass.menuPanel.fill.alpha == 0.85)
+      #expect(thick.glass.menuPanel.fill.alpha > plain.fill.alpha)
+      #expect(thick.glass.menuPanel.border == thick.color.controlEdge)
+      #expect(thick.glass.menuPanel.highlight == plain.highlight)
+    }
   }
 
   @Test func theSwitchTakesTheRolesInAWindowAndTheMenusValuesInThePanel() throws {
@@ -87,7 +90,7 @@ func contrast(_ ink: DesignColor, on fill: DesignColor?, over ground: DesignColo
       #expect(solid.trackBorder == values.solid.trackBorder)
       #expect(solid.selectedBorder == values.solid.selectedBorder)
       #expect(solid.trackLight == nil && solid.selectedShadow == nil)
-      let glass = SwitchLook(tokens, drawing: .glass(.liquidGlass), inMenuPanel: true)
+      let glass = SwitchLook(tokens, drawing: .glass(.host), inMenuPanel: true)
       #expect(glass.track == values.track && glass.trackBorder == values.trackBorder)
       #expect(glass.trackLight == values.trackHighlight)
       #expect(glass.selected == values.selected && glass.selectedBorder == values.selectedBorder)
@@ -266,23 +269,25 @@ func contrast(_ ink: DesignColor, on fill: DesignColor?, over ground: DesignColo
       .environment(\.keelGlassOverrides, overrides)
   }
 
-  @Test func theMenuPanelIsSolidWithEachFallbackAndWhenTheDesignListsItNot() throws {
+  @Test func theMenuPanelIsSolidWithReduceTransparencyAndWhenTheDesignListsItNot() throws {
     for appearance in SnapshotAppearance.allCases {
       let design: DesignAppearance = appearance == .dark ? .dark : .light
       let tokens = try tokens(design)
       let solid = bytes(tokens.glass.menuPanel.solid.fill)
-      let forced = GlassOverrides(material: .liquidGlass)
-      var reduce = forced
-      reduce.reduceTransparency = true
-      let reduced = try middle(panel(tokens, reduce), appearance)
+      let reduced = try middle(panel(tokens, GlassOverrides(reduceTransparency: true)), appearance)
       #expect(near(reduced, solid))
-      var contrast = forced
-      contrast.increaseContrast = true
-      let contrasted = try middle(panel(tokens, contrast), appearance)
-      #expect(near(contrasted, solid))
       let off = try KeelDesignTests.tokens(design, #""glass": {"surfaces": []}"#)
-      let unlisted = try middle(panel(off, forced), appearance)
+      let unlisted = try middle(panel(off), appearance)
       #expect(near(unlisted, solid))
+    }
+  }
+
+  @Test func withIncreaseContrastThePanelLaysTheContrastTint() throws {
+    for appearance in SnapshotAppearance.allCases {
+      let tokens = try tokens(appearance == .dark ? .darkContrast : .lightContrast)
+      let drawn = try middle(panel(tokens, GlassOverrides(increaseContrast: true)), appearance)
+      // Offscreen the host's material draws nothing, so the tint alone shows.
+      #expect(near(drawn, bytes(tokens.glass.menuPanel.fill)), "\(appearance): \(drawn)")
     }
   }
 
@@ -305,11 +310,14 @@ func contrast(_ ink: DesignColor, on fill: DesignColor?, over ground: DesignColo
     }
   }
 
-  @Test func theMacOS15PathLaysTheSameTintOverTheSystemsMaterial() throws {
+  @Test func inTheAppThePanelLaysOnlyItsTintOverTheHostsMaterial() throws {
     let tokens = try tokens(.light)
-    let drawn = try middle(panel(tokens, GlassOverrides(material: .behindWindow)), .light)
-    // Offscreen the system's material draws nothing, so the tint alone shows.
-    #expect(near(drawn, bytes(tokens.glass.menuPanel.fill)))
+    let drawn = try OffscreenRenderer.render(panel(tokens), size: Self.size, appearance: .light)
+    // Offscreen the host's material draws nothing, so the tint alone shows, to the corner: the
+    // system's panel draws the corner, the edge and the shadow.
+    let tint = bytes(tokens.glass.menuPanel.fill)
+    #expect(near(drawn.pixel(x: drawn.pixelsWide / 2, y: drawn.pixelsHigh / 2), tint))
+    #expect(near(drawn.pixel(x: 0, y: 0), tint))
   }
 
   @Test func aSwitchInAWindowIsSolidInTheRoles() throws {
