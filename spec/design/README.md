@@ -5,6 +5,7 @@ Keel's look is data. One JSON file defines every colour, type size, line height,
 | File | What it is |
 |---|---|
 | `README.md` | This contract: the layers, the format, merging, aliases, appearances, validation, versioning and the consumers. |
+| `accessibility.md` | What every part keeps for a screen reader, the keyboard, the pointer and the accessibility settings, and the test that holds each rule. |
 | `design.schema.json` | The JSON Schema (2020-12) of one configuration file, default or override. |
 | `default.json` | Keel's default configuration. Every app that imports Keel draws with it unless it overrides values. |
 | `examples/` | Override files: `one-colour.json`, `accent-and-radius.json`, `dark-only-language.json`. |

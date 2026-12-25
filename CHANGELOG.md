@@ -61,6 +61,9 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
 - `KeelDesign`'s `KeelFormatting`: an instant in the system's words in six forms (`KeelFormatting.Form`) for the now,
   locale, time zone and calendar the app gives, RFC 3339 timestamps read with or without fractions, and byte counts
   (`spec/design/README.md` section 13.7).
+- `spec/design/accessibility.md`: the accessibility rules every part keeps and the tests that hold them, with scans of
+  `KeelDesign`'s sources that refuse a plain button with a label of its own that does not take `.wholeLabel`, and any
+  system tooltip.
 
 ### Changed
 
