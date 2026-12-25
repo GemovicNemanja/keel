@@ -1,14 +1,12 @@
-import AppKit
 import KeelDesignConfig
 import SwiftUI
 
-/// The material under a glass surface's tint (`spec/design/README.md` section 7.4).
+/// What a glass surface's tint lies over (`spec/design/README.md` section 7.4).
 enum GlassMaterial: Equatable, Sendable {
-  /// The system's Liquid Glass, macOS 26 and later.
-  case liquidGlass
-  /// The system's behind-window material, the macOS 15 path.
-  case behindWindow
-  /// A fixed backdrop, blurred and saturated, for offscreen drawing.
+  /// The material of the system's panel that holds the surface, the menu bar's own: it draws the
+  /// panel's material, corner, edge and shadow, and Keel lays only the tint over it.
+  case host
+  /// A fixed backdrop, blurred and saturated, for offscreen drawing, which has no desktop.
   case backdrop
 }
 
@@ -22,41 +20,36 @@ enum GlassDrawing: Equatable, Sendable {
 struct GlassConditions: Equatable, Sendable {
   var reduceTransparency = false
   var increaseContrast = false
-  var material: GlassMaterial = .behindWindow
+  var material: GlassMaterial = .host
 }
 
-/// The system's settings and platform fixed for a test or a snapshot; nil keeps the system's.
+/// The system's settings fixed for a test or a snapshot; nil keeps the system's.
 struct GlassOverrides: Equatable, Sendable {
   var reduceTransparency: Bool?
   var increaseContrast: Bool?
-  var material: GlassMaterial?
 }
 
-/// The glass rule (section 7.4): a surface is glass only when the design lists it, and neither
-/// Reduce Transparency nor Increase Contrast is on.
+/// The glass rule (section 7.4): a surface is glass only when the design lists it and Reduce
+/// Transparency is off. Increase Contrast draws the switch solid and leaves the panel glass, its
+/// tint and border read from the contrast appearance.
 enum GlassRule {
   static func drawing(
     _ surface: GlassSurface, surfaces: [GlassSurface], _ conditions: GlassConditions
   ) -> GlassDrawing {
-    guard surfaces.contains(surface), !conditions.reduceTransparency,
-      !conditions.increaseContrast
-    else { return .solid }
+    guard surfaces.contains(surface), !conditions.reduceTransparency else { return .solid }
+    if surface == .menuSwitch, conditions.increaseContrast { return .solid }
     return .glass(conditions.material)
   }
 
-  /// The material glass draws over: the backdrop where one stands in for the desktop, else the
-  /// one forced, else the platform's.
-  static func material(backdrop: Bool, forced: GlassMaterial?, liquidGlass: Bool)
-    -> GlassMaterial
-  {
-    if backdrop { return .backdrop }
-    return forced ?? (liquidGlass ? .liquidGlass : .behindWindow)
+  /// What glass lies over: the backdrop where one stands in for the desktop, else the host's.
+  static func material(backdrop: Bool) -> GlassMaterial {
+    backdrop ? .backdrop : .host
   }
 
-  /// Whether this Mac has the macOS 26 material.
-  static var hasLiquidGlass: Bool {
-    if #available(macOS 26, *) { return true }
-    return false
+  /// Whether the menu panel draws its own corner, edge and shadow: only over a backdrop, since
+  /// the system's panel shapes, edges and shadows itself.
+  static func panelDrawsShape(_ conditions: GlassConditions) -> Bool {
+    conditions.material == .backdrop
   }
 }
 
@@ -75,11 +68,14 @@ extension EnvironmentValues {
 }
 
 extension View {
-  /// Draws this view as a glass surface (`spec/design/README.md` section 7.4): over the system's
-  /// Liquid Glass on macOS 26, its behind-window material on macOS 15, or a backdrop set with
-  /// `keelGlassBackdrop(_:size:)`, under the surface's tint, border and top light; or solid when
-  /// the design does not list the surface, or Reduce Transparency or Increase Contrast is on. The
-  /// menu panel draws its corner and shadow and makes a `KeelSegmentedSwitch` in it the menu's.
+  /// Draws this view as a glass surface (`spec/design/README.md` section 7.4). In an app, the
+  /// surface's tint lies over the material of the system's panel that holds it, the menu bar's
+  /// own, which draws the panel's corner, edge and shadow, so that material must be left in place.
+  /// Over a backdrop set with `keelGlassBackdrop(_:size:)` the tint lies over the backdrop, inside
+  /// the panel's own corner, border, top light and shadow. A surface is solid when the design does
+  /// not list it or Reduce Transparency is on; with Increase Contrast the panel takes the contrast
+  /// appearance's tint and border, and the switch is solid. The menu panel makes a
+  /// `KeelSegmentedSwitch` in it the menu's.
   public func keelGlass(_ surface: GlassSurface) -> some View {
     modifier(GlassModifier(surface: surface))
   }
@@ -96,7 +92,7 @@ extension View {
 /// Reads the glass's settings and hands the drawing it resolves to its content.
 struct GlassReader<Content: View>: View {
   let surface: GlassSurface
-  @ViewBuilder let content: (GlassDrawing, DesignTokens) -> Content
+  @ViewBuilder let content: (GlassDrawing, GlassConditions, DesignTokens) -> Content
   @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
   @Environment(\.colorSchemeContrast) private var contrast
   @Environment(\.keelGlassBackdrop) private var backdrop
@@ -107,10 +103,9 @@ struct GlassReader<Content: View>: View {
     let conditions = GlassConditions(
       reduceTransparency: overrides.reduceTransparency ?? reduceTransparency,
       increaseContrast: overrides.increaseContrast ?? (contrast == .increased),
-      material: GlassRule.material(
-        backdrop: backdrop != nil, forced: overrides.material,
-        liquidGlass: GlassRule.hasLiquidGlass))
-    content(GlassRule.drawing(surface, surfaces: tokens.glass.surfaces, conditions), tokens)
+      material: GlassRule.material(backdrop: backdrop != nil))
+    content(
+      GlassRule.drawing(surface, surfaces: tokens.glass.surfaces, conditions), conditions, tokens)
   }
 }
 
@@ -118,25 +113,29 @@ private struct GlassModifier: ViewModifier {
   let surface: GlassSurface
 
   func body(content: Content) -> some View {
-    GlassReader(surface: surface) { drawing, tokens in
+    GlassReader(surface: surface) { drawing, conditions, tokens in
       switch surface {
       case .menuPanel:
         let panel = tokens.glass.menuPanel
         let shape = RoundedRectangle(cornerRadius: panel.radius, style: .continuous)
         let glass = drawing != .solid
-        content
-          .environment(\.keelInMenuPanel, true)
-          .background {
-            GlassGround(
-              drawing: drawing, tint: glass ? panel.fill : panel.solid.fill, shape: shape)
-          }
-          .clipShape(shape)
-          .overlay {
-            GlassEdges(
-              shape: shape, border: glass ? panel.border : panel.solid.border,
-              light: glass ? panel.highlight : nil)
-          }
-          .background(OuterShadow(shadow: panel.shadow, shape: shape))
+        let marked = content.environment(\.keelInMenuPanel, true)
+        let ground = GlassGround(
+          drawing: drawing, tint: glass ? panel.fill : panel.solid.fill, shape: Rectangle())
+        if GlassRule.panelDrawsShape(conditions) {
+          marked
+            .background { ground }
+            .clipShape(shape)
+            .overlay {
+              GlassEdges(
+                shape: shape, border: glass ? panel.border : panel.solid.border,
+                light: glass ? panel.highlight : nil)
+            }
+            .background(OuterShadow(shadow: panel.shadow, shape: shape))
+        } else {
+          // The system's panel draws the material, the corner, the edge and the shadow.
+          marked.background { ground }
+        }
       case .menuSwitch:
         let look = SwitchLook(tokens, drawing: drawing, inMenuPanel: true)
         content
@@ -149,8 +148,8 @@ private struct GlassModifier: ViewModifier {
   }
 }
 
-/// The ground of a glass surface: its material under its tint, or its solid fill. A surface inside
-/// the menu panel lays only its tint over the panel's material rather than stacking its own.
+/// The ground of a glass surface: its tint over the backdrop, or over the host's material, or its
+/// solid fill. A surface inside the menu panel lays only its tint over the panel's ground.
 struct GlassGround<S: InsettableShape>: View {
   let drawing: GlassDrawing
   let tint: DesignColor
@@ -160,14 +159,6 @@ struct GlassGround<S: InsettableShape>: View {
 
   var body: some View {
     switch drawing {
-    case .glass(.liquidGlass) where !inMenuPanel:
-      if #available(macOS 26, *) {
-        Color.clear.glassEffect(.regular.tint(Color(tint)), in: shape)
-      } else {
-        shape.fill(Color(tint))
-      }
-    case .glass(.behindWindow) where !inMenuPanel:
-      shape.fill(Color(tint)).background(BehindWindowMaterial().clipShape(shape))
     case .glass(.backdrop) where !inMenuPanel:
       shape.fill(Color(tint)).background(BackdropImage(backdrop: backdrop).clipShape(shape))
     default:
@@ -195,20 +186,6 @@ private struct BackdropImage: View {
     }
     .accessibilityHidden(true)
   }
-}
-
-/// The system's behind-window material, the menu's, always active: the menu panel is not key.
-struct BehindWindowMaterial: NSViewRepresentable {
-  static func make() -> NSVisualEffectView {
-    let view = NSVisualEffectView()
-    view.material = .menu
-    view.blendingMode = .behindWindow
-    view.state = .active
-    return view
-  }
-
-  func makeNSView(context: Context) -> NSVisualEffectView { Self.make() }
-  func updateNSView(_ view: NSVisualEffectView, context: Context) {}
 }
 
 /// A surface's 1 point border and, for glass, the 1 point light along its top inside it.

@@ -25,7 +25,9 @@
     "danger-bg": { "light": "#fef2f2", "dark": "#f43f5e24" },
     "danger-border": { "light": "#fecaca", "dark": "#f43f5e52" },
     "danger-fill": { "light": "#b91c1c", "dark": "#be123c" },
-    "on-danger": "#ffffff"
+    "on-danger": "#ffffff",
+    "paper-border": "#ece6d8",
+    "paper-ink": "#2c2a25"
   },
   "data": {
     "hue": {
@@ -66,6 +68,21 @@
       "medium": 500,
       "semibold": 600,
       "bold": 700
+    },
+    "line-height": {
+      "display": 1.2,
+      "tight": 1.25,
+      "heading": 1.4,
+      "standard": 1.45,
+      "normal": 1.5,
+      "relaxed": 1.6,
+      "notice": 1.67,
+      "code": 2
+    },
+    "tracking": {
+      "display": -0.6,
+      "title": -0.5,
+      "wordmark": -0.3
     }
   },
   "space": {
@@ -93,7 +110,14 @@
     "selected": {
       "light": { "x": 0, "y": 1, "blur": 3, "spread": 0, "color": { "color": "#0f172a", "opacity": 0.12 } },
       "dark": { "x": 0, "y": 1, "blur": 3, "spread": 0, "color": { "color": "#000000", "opacity": 0.3 } }
-    }
+    },
+    "tooltip": { "x": 0, "y": 1, "blur": 3, "spread": 0, "color": { "color": "#000000", "opacity": 0.1 } }
+  },
+  "brand": {
+    "mark": "{color.ink}",
+    "mark-back": { "color": "{color.ink}", "opacity": 0.4 },
+    "wordmark": "{color.ink}",
+    "wordmark-rest": "{color.muted}"
   },
   "glass": {
     "surfaces": ["menu-panel", "menu-switch"],
@@ -102,11 +126,15 @@
     "menu-panel": {
       "fill": {
         "light": { "color": "{color.surface}", "opacity": 0.58 },
-        "dark": { "color": "{color.surface}", "opacity": 0.55 }
+        "dark": { "color": "{color.surface}", "opacity": 0.55 },
+        "light-contrast": { "color": "{color.surface}", "opacity": 0.85 },
+        "dark-contrast": { "color": "{color.surface}", "opacity": 0.85 }
       },
       "border": {
         "light": { "color": "#ffffff", "opacity": 0.7 },
-        "dark": { "color": "#ffffff", "opacity": 0.14 }
+        "dark": { "color": "#ffffff", "opacity": 0.14 },
+        "light-contrast": "{color.control-edge}",
+        "dark-contrast": "{color.control-edge}"
       },
       "highlight": {
         "light": { "color": "#ffffff", "opacity": 0.75 },
@@ -152,5 +180,22 @@
         "selected-border": "{color.edge}"
       }
     }
+  },
+  "motion": {
+    "select-front": { "duration": 0.26, "bounce": 0.12 },
+    "select-back": { "duration": 0.36, "bounce": 0 },
+    "state": { "duration": 0.24, "bounce": 0 },
+    "reveal-in": { "duration": 0.3, "bounce": 0 },
+    "reveal-out": { "duration": 0.2, "bounce": 0 },
+    "list": { "duration": 0.35, "bounce": 0 },
+    "pressed-opacity": 0.85,
+    "press-release": 0.12,
+    "fade": 0.15,
+    "fade-out": 0.1,
+    "tooltip-in": 0.12,
+    "tooltip-out": 0.08,
+    "rise": 6,
+    "drop": 4,
+    "spin-period": 1
   }
 }
