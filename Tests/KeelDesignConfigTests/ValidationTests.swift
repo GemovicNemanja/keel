@@ -50,6 +50,19 @@ import Testing
       members: ##""radius": {"md": {"dark": -1}}"##,
       diagnostics: ["value_out_of_range radius.md dark"]),
     .init(
+      members: ##""motion": {"fade": -0.1}"##, diagnostics: ["value_out_of_range motion.fade -"]),
+    .init(
+      members: ##""motion": {"state": {"bounce": 1.5}}"##,
+      diagnostics: ["value_out_of_range motion.state.bounce -"]),
+    .init(
+      members: ##""motion": {"pressed-opacity": {"dark": -0.5}}"##,
+      diagnostics: ["value_out_of_range motion.pressed-opacity dark"]),
+    .init(
+      members: ##""motion": {"list": 0.35}"##, diagnostics: ["type_mismatch motion.list -"]),
+    .init(
+      members: ##""motion": {"fade": "{radius.sm}"}"##,
+      diagnostics: ["alias_type_mismatch motion.fade -"]),
+    .init(
       members: ##""type": {"weight": {"bold": 1001}}"##,
       diagnostics: ["value_out_of_range type.weight.bold -"]),
     .init(
@@ -163,6 +176,29 @@ import Testing
     .init(
       members: ##""color": {"ink": "{color.body}", "body": "{color.nothing}"}"##,
       diagnostics: ["alias_unknown_target color.body -"]),
+    .init(members: ##""type": {"tracking": {"title": -2.5, "wordmark": 0}}"##, diagnostics: []),
+    .init(
+      members: ##""type": {"tracking": {"title": "-0.5"}}"##,
+      diagnostics: ["type_mismatch type.tracking.title -"]),
+    .init(
+      members: ##""type": {"tracking": {"title": {"dark": true}}}"##,
+      diagnostics: ["type_mismatch type.tracking.title dark"]),
+    .init(
+      members: ##""type": {"tracking": {"display": "{type.tracking.title}"}}"##, diagnostics: []),
+    .init(
+      members: ##""type": {"tracking": {"title": "{radius.md}"}}"##,
+      diagnostics: ["alias_type_mismatch type.tracking.title -"]),
+    .init(
+      members: ##""type": {"line-height": {"tight": -1.25}}"##,
+      diagnostics: ["value_out_of_range type.line-height.tight -"]),
+    .init(
+      members: ##""type": {"line-height": {"code": "{type.tracking.wordmark}"}}"##,
+      diagnostics: ["alias_type_mismatch type.line-height.code -"]),
+    .init(
+      members: ##""brand": {"mark-back": {"color": "{color.muted}", "opacity": 0.5}}"##,
+      diagnostics: []),
+    .init(members: ##""brand": {"mark": 1}"##, diagnostics: ["type_mismatch brand.mark -"]),
+    .init(members: ##""brand": {"glyph": "#000000"}"##, diagnostics: ["unknown_key brand.glyph -"]),
   ]
 
   @Test(arguments: examples)
