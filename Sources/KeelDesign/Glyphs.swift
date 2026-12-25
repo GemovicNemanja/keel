@@ -151,14 +151,20 @@ public enum KeelGlyph: String, CaseIterable, Sendable {
   case smile
   /// A heart. Keel's own, stroked.
   case heart
-  /// A line rising across a chart's two axes. Keel's own, stroked.
-  case chartLine
-  /// A stopwatch. Keel's own, stroked.
-  case timer
   /// A rounded square with a check. Keel's own, stroked.
   case checkSquare
   /// A flame. Keel's own, stroked.
   case flame
+  /// A bathroom scale: a rounded square with a dial. Keel's own, stroked.
+  case scale
+  /// A capsule lying corner to corner, a line along its length. Keel's own, stroked.
+  case pill
+  /// An adhesive bandage lying on its side, its pad in the middle. Keel's own, stroked.
+  case bandage
+  /// A calendar page with one day marked by a filled dot. Keel's own, stroked, the dot filled.
+  case calendarDot
+  /// A cup with a handle and two lines of steam. Keel's own, stroked.
+  case cup
 
   /// The drawing for a glyph `size` points square: the 20 point drawing above 16 where the glyph
   /// has one, otherwise the 16 point one.
@@ -347,12 +353,6 @@ public enum KeelGlyph: String, CaseIterable, Sendable {
       return .lines16(
         "M 8 13 S 2.5 10 2.5 6.1 C 2.5 4.4 3.8 3 5.4 3 C 6.5 3 7.4 3.6 8 4.5 C 8.6 3.6 9.5 3 10.6 3 C 12.2 3 13.5 4.4 13.5 6.1 C 13.5 10 8 13 8 13"
       )
-    case .chartLine:
-      return .lines16("M 2.5 2.5 V 13.5 H 13.5", "M 5 10 L 7.5 7 L 9.5 8.5 L 13 4.5")
-    case .timer:
-      return .lines16(
-        "M 12.5 9 A 4.5 4.5 0 1 1 3.5 9 A 4.5 4.5 0 1 1 12.5 9 Z",
-        "M 6.5 2.5 H 9.5 M 8 2.5 V 4.5 M 8 9 V 6.5 M 11.5 5 L 12.5 4")
     case .checkSquare:
       return .lines16(
         "M 5 2.5 H 11 A 2.5 2.5 0 0 1 13.5 5 V 11 A 2.5 2.5 0 0 1 11 13.5 H 5 A 2.5 2.5 0 0 1 2.5 11 V 5 A 2.5 2.5 0 0 1 5 2.5 Z",
@@ -362,6 +362,32 @@ public enum KeelGlyph: String, CaseIterable, Sendable {
         "M 8 13.5 C 10.5 13.5 12.5 11.7 12.5 9.1 C 12.5 6.4 10.6 4.7 9.4 2.5 C 9.1 4.2 8.3 5.3 7.3 5.8 C 7.4 4.2 6.7 2.6 5.5 1.5 C 5.3 4.1 3.5 5.7 3.5 8.9 C 3.5 11.7 5.5 13.5 8 13.5",
         "M 8 13.5 C 6.9 13.5 6 12.6 6 11.4 C 6 10.1 7 9.4 8 8 C 9 9.4 10 10.1 10 11.4 C 10 12.6 9.1 13.5 8 13.5"
       )
+    case .scale:
+      return .lines16(
+        "M 5 2.5 H 11 A 2.5 2.5 0 0 1 13.5 5 V 11 A 2.5 2.5 0 0 1 11 13.5 H 5 A 2.5 2.5 0 0 1 2.5 11 V 5 A 2.5 2.5 0 0 1 5 2.5 Z",
+        "M 5.5 6.5 A 3 3 0 0 1 10.5 6.5 M 8 6.5 L 8.9 5.1")
+    case .pill:
+      return .lines16(
+        "M 12.243 7.646 L 7.646 12.243 A 2.75 2.75 0 0 1 3.757 8.354 L 8.354 3.757 A 2.75 2.75 0 0 1 12.243 7.646 Z",
+        "M 10.1 5.9 L 5.9 10.1")
+    case .bandage:
+      return .lines16(
+        "M 12.596 7.646 L 7.646 12.596 A 3 3 0 0 1 3.404 8.354 L 8.354 3.404 A 3 3 0 0 1 12.596 7.646 Z",
+        "M 8.354 5.879 L 10.121 7.646 A 0.5 0.5 0 0 1 10.121 8.354 L 8.354 10.121 A 0.5 0.5 0 0 1 7.646 10.121 L 5.879 8.354 A 0.5 0.5 0 0 1 5.879 7.646 L 7.646 5.879 A 0.5 0.5 0 0 1 8.354 5.879 Z"
+      )
+    case .calendarDot:
+      return GlyphDrawing(
+        grid: 16,
+        parts: GlyphDrawing.lines16(
+          "M 4.5 3.5 H 11.5 A 2 2 0 0 1 13.5 5.5 V 11.5 A 2 2 0 0 1 11.5 13.5 H 4.5 A 2 2 0 0 1 2.5 11.5 V 5.5 A 2 2 0 0 1 4.5 3.5 Z",
+          "M 2.5 6.5 H 13.5 M 5.5 2.5 V 4.5 M 10.5 2.5 V 4.5"
+        ).parts + [
+          .fill("M 9.5 10 A 1.5 1.5 0 1 1 6.5 10 A 1.5 1.5 0 1 1 9.5 10 Z")
+        ])
+    case .cup:
+      return .lines16(
+        "M 3 6 H 11 V 10 A 3 3 0 0 1 8 13 H 6 A 3 3 0 0 1 3 10 Z",
+        "M 11 7 H 12 A 1.5 1.5 0 0 1 12 10 H 11 M 5.5 2.5 V 4 M 8 2.5 V 4")
     case .retry:
       return .grid16(
         "M 3.5 14.275 V 11.775 C 3.5 11.499 3.724 11.275 4 11.275 H 6.5 C 6.776 11.275 7 11.499 7 11.775 C 7 12.051 6.776 12.275 6.5 12.275 H 5.407 C 6.163 12.735 7.05 13.001 8 13.001 C 10.761 13.001 13 10.762 13 8 C 13 7.527 12.934 7.069 12.812 6.636 C 12.736 6.371 12.892 6.094 13.157 6.019 C 13.423 5.944 13.699 6.098 13.774 6.364 C 13.922 6.884 14 7.434 14 8 C 14 11.314 11.314 14.001 8 14.001 C 6.693 14.001 5.485 13.581 4.5 12.872 V 14.275 C 4.5 14.551 4.276 14.775 4 14.775 C 3.724 14.775 3.5 14.551 3.5 14.275ZM 2 8 C 2 4.687 4.686 2 8 2 C 9.306 2 10.515 2.419 11.5 3.127 V 1.725 C 11.5 1.449 11.724 1.225 12 1.225 C 12.276 1.225 12.5 1.449 12.5 1.725 V 4.225 C 12.5 4.358 12.447 4.485 12.354 4.579 C 12.26 4.672 12.133 4.725 12 4.725 H 9.5 C 9.224 4.725 9 4.501 9 4.225 C 9 3.949 9.224 3.725 9.5 3.725 H 10.592 C 9.836 3.266 8.949 3 8 3 C 5.239 3 3 5.239 3 8 C 3 8.474 3.066 8.931 3.188 9.364 C 3.264 9.629 3.108 9.906 2.843 9.981 C 2.577 10.056 2.301 9.902 2.226 9.636 C 2.078 9.116 2 8.567 2 8Z"

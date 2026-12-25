@@ -57,7 +57,7 @@ It implements `spec/design/README.md` sections 1 (registration, live reload in d
 - `KeelPresenceFooter` (`sentence`, `announcement`), `PresenceStage` (`choicesEnabled`, `saysRefusal`).
 - `View.keelCanvas(width:)`, `EnvironmentValues.keelTallest`, `EnvironmentValues.keelDrawsWindowControls`, `KeelWindowPage`, `KeelWindowControls`, `KeelPager`, `KeelFooterNote`, `KeelWindowFrame`, `KeelQuestion`, `KeelPageHeading`, `KeelStepBar`, `KeelProgressBar`, `KeelNumberedStep`, `KeelCardGrid`.
 - `KeelCodeLines`, `KeelCodeLine`, `KeelDiffLines`, `KeelDiffWords`, `KeelOutputLines`, `KeelOutputEntry`, `KeelWideLines`.
-- `GlyphPart` (`fill`, `stroke`), `GlyphDrawing`, `KeelGlyph` (`drawing`, `drawing(size:)`, `large`; `fingerprint`, Lucide's, the one drawing on a 24 point grid; `heart`, `chartLine`, `timer`, `checkSquare` and `flame`, Keel's own, stroked 1 point wide on the 16 point grid with no 20 point drawing), `GlyphView`.
+- `GlyphPart` (`fill`, `stroke`), `GlyphDrawing`, `KeelGlyph` (`drawing`, `drawing(size:)`, `large`; `fingerprint`, Lucide's, the one drawing on a 24 point grid; `heart`, `checkSquare`, `flame`, `scale`, `pill`, `bandage`, `calendarDot` and `cup`, Keel's own, stroked 1 point wide on the 16 point grid (the calendar's dot filled) with no 20 point drawing), `GlyphView`.
 
 ## Availability
 

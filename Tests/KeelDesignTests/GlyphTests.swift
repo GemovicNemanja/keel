@@ -13,9 +13,10 @@ import Testing
     .contrast,
   ]
 
-  /// Keel's own drawings: every part stroked 1 point wide on the 16 point grid, none filled.
+  /// Keel's own drawings: every part stroked 1 point wide on the 16 point grid, and none filled
+  /// but the calendar's dot.
   static let keelDrawn: Set<KeelGlyph> = [
-    .heart, .chartLine, .timer, .checkSquare, .flame,
+    .heart, .checkSquare, .flame, .scale, .pill, .bandage, .calendarDot, .cup,
   ]
 
   @Test func wondersOutlinesAreFilledAndOnlyTheChecksAndKeelsOwnAreStroked() {
@@ -29,7 +30,12 @@ import Testing
           #expect(drawing.parts.map(\.lineWidth) == [0, 1])
         } else if Self.keelDrawn.contains(glyph) {
           #expect(drawing.grid == 16, "\(glyph)")
-          #expect(drawing.parts.allSatisfy { !$0.filled && $0.lineWidth == 1 }, "\(glyph)")
+          let lines = glyph == .calendarDot ? drawing.parts.dropLast() : drawing.parts[...]
+          #expect(lines.allSatisfy { !$0.filled && $0.lineWidth == 1 }, "\(glyph)")
+          if glyph == .calendarDot {
+            // The marked day is a filled dot, as Wonder's outlines are filled.
+            #expect(drawing.parts.last.map { $0.filled && $0.lineWidth == 0 } == true)
+          }
         } else {
           #expect(drawing.parts.allSatisfy { $0.filled && $0.lineWidth == 0 }, "\(glyph)")
         }
@@ -142,10 +148,14 @@ import Testing
     #expect(Self.alpha(box, x: 4 * scale, y: 4 * scale) == 0, "the square stays open")
     #expect(Self.alpha(box, x: 1.5 * scale, y: 8 * scale) == 0, "the stroke is 1 point wide")
     #expect(Self.alpha(box, x: 7.25 * scale, y: 10.05 * scale) > 100, "the check is stroked")
-    let timer = try #require(Self.image(.timer, size: 16, scale: scale))
-    #expect(Self.alpha(timer, x: 3.5 * scale, y: 9 * scale) > 200, "the dial is stroked")
-    #expect(Self.alpha(timer, x: 5.5 * scale, y: 11 * scale) == 0, "the dial stays open")
-    #expect(Self.alpha(timer, x: 8 * scale, y: 7.5 * scale) > 200, "the hand is stroked")
+    let calendar = try #require(Self.image(.calendarDot, size: 16, scale: scale))
+    #expect(Self.alpha(calendar, x: 8 * scale, y: 10 * scale) > 200, "the dot is filled")
+    #expect(Self.alpha(calendar, x: 5 * scale, y: 10 * scale) == 0, "the page stays open")
+    #expect(Self.alpha(calendar, x: 8 * scale, y: 6.5 * scale) > 200, "the header line is stroked")
+    let pill = try #require(Self.image(.pill, size: 16, scale: scale))
+    #expect(Self.alpha(pill, x: 8 * scale, y: 8 * scale) > 200, "the line along it is stroked")
+    #expect(Self.alpha(pill, x: 7 * scale, y: 7 * scale) == 0, "each half stays open")
+    #expect(Self.alpha(pill, x: 3 * scale, y: 3 * scale) == 0, "the capsule lies corner to corner")
   }
 
   @Test @MainActor func anAppDrawsItsOwnDrawingStrokedOnItsGrid() throws {

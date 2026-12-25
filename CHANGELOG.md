@@ -11,13 +11,15 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
 ### Added
 
 - `KeelGlyph` gains glyphs for everyday subjects, each named for its shape: `droplet`, `crescent` and `smile`,
-  Wonder's `drop`, `theme-dark` and `emoji` icons, filled on the 16 point grid; and `heart`, `chartLine`, `timer`,
-  `checkSquare` and `flame`, drawn by Keel on the same grid, stroked 1 point wide with round caps and joins, with no
-  20 point drawing. `THIRD_PARTY_NOTICES.md` names the ones Keel draws, which Wonder's notice doesn't cover.
+  Wonder's `drop`, `theme-dark` and `emoji` icons, filled on the 16 point grid; and `heart`, `checkSquare`, `flame`,
+  `scale`, `pill`, `bandage`, `calendarDot` and `cup`, drawn by Keel on the same grid, stroked 1 point wide with round
+  caps and joins (the calendar's dot filled), with no 20 point drawing. `THIRD_PARTY_NOTICES.md` names the ones Keel
+  draws, which Wonder's notice doesn't cover.
 
 ### Breaking
 
-- `KeelGlyph` gains `droplet`, `crescent`, `smile`, `heart`, `chartLine`, `timer`, `checkSquare` and `flame`.
+- `KeelGlyph` gains `droplet`, `crescent`, `smile`, `heart`, `checkSquare`, `flame`, `scale`, `pill`, `bandage`,
+  `calendarDot` and `cup`.
   **What a consumer changes:** exhaustive switches over `KeelGlyph` need the new cases, or a `default`; a consumer
   that only names cases, reads a glyph from its raw value or iterates `allCases` changes nothing.
 
