@@ -1,13 +1,15 @@
 import KeelDesignConfig
 import SwiftUI
 
-/// A hairline in the edge role on one side of a view, outside it, so the view grows by the line.
-private struct Rule: ViewModifier {
+/// A hairline in a colour role on one side of a view, outside it, so the view grows by the line.
+struct Rule: ViewModifier {
   let edge: Edge
+  var color: KeyPath<ColorRoles, DesignColor> = \.edge
+  var shown = true
   @Environment(\.keelTokens) private var tokens
 
   func body(content: Content) -> some View {
-    let line = Rectangle().fill(Color(tokens.color.edge))
+    let line = Rectangle().fill(Color(tokens.color[keyPath: color]))
     let alignment: Alignment
     switch edge {
     case .top: alignment = .top
@@ -16,14 +18,21 @@ private struct Rule: ViewModifier {
     case .trailing: alignment = .trailing
     }
     let across = edge == .top || edge == .bottom
-    return content.padding(Edge.Set(edge), 1).overlay(alignment: alignment) {
-      line.frame(width: across ? nil : 1, height: across ? 1 : nil)
+    return content.padding(Edge.Set(edge), shown ? 1 : 0).overlay(alignment: alignment) {
+      if shown { line.frame(width: across ? nil : 1, height: across ? 1 : nil) }
     }
   }
 }
 
 extension View {
-  func keelRule(_ edge: Edge) -> some View { modifier(Rule(edge: edge)) }
+  /// A 1 point hairline on one side of this view, outside it, so the view grows by the line: in
+  /// the edge role, or the colour role `color` names; none while `shown` is false, as for the rule
+  /// over a menu's first section, which the head's own rule stands for.
+  public func keelRule(
+    _ edge: Edge, color: KeyPath<ColorRoles, DesignColor> = \.edge, shown: Bool = true
+  ) -> some View {
+    modifier(Rule(edge: edge, color: color, shown: shown))
+  }
 }
 
 /// A window's title bar: the title at medium weight in the ink, centred between a leading and a

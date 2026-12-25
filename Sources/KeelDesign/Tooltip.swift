@@ -121,7 +121,7 @@ struct TooltipLayout: Layout {
 }
 
 /// The tooltip card: caption text in the ink on the surface, inside a 1 point edge at the medium
-/// radius, padded by the space steps 8 across and 4 down.
+/// radius, padded by the space steps 8 across and 4 down, over `shadow.tooltip`.
 struct TooltipCard: View {
   let text: String
   @Environment(\.keelTokens) private var tokens
@@ -136,6 +136,7 @@ struct TooltipCard: View {
       .padding(.vertical, tokens.space.s4)
       .background(shape.fill(Color(tokens.color.surface)))
       .overlay(shape.strokeBorder(Color(tokens.color.edge), lineWidth: 1))
+      .background(OuterShadow(shadow: tokens.shadow.tooltip, shape: shape))
       .allowsHitTesting(false)
       .accessibilityHidden(true)
   }
@@ -147,14 +148,21 @@ struct TooltipHost: ViewModifier {
 
   func body(content: Content) -> some View {
     content.overlayPreferenceValue(TooltipKey.self) { request in
-      if let request {
-        GeometryReader { proxy in
-          TooltipLayout(anchor: proxy[request.anchor], placement: TooltipPlacement(tokens)) {
-            TooltipCard(text: request.text)
+      // The card fades in and out, a little quicker out, and never moves: another control's help
+      // is a card of its own.
+      ZStack {
+        if let request {
+          GeometryReader { proxy in
+            TooltipLayout(anchor: proxy[request.anchor], placement: TooltipPlacement(tokens)) {
+              TooltipCard(text: request.text)
+            }
           }
+          .allowsHitTesting(false)
+          .id(request.text)
+          .transition(KeelMotion.tooltipTransition(tokens.motion))
         }
-        .allowsHitTesting(false)
       }
+      .animation(KeelMotion.tooltip(shown: request != nil, tokens.motion), value: request?.text)
     }
   }
 }
