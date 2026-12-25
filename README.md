@@ -33,7 +33,7 @@ in [`PLAN.md`](PLAN.md) and in no release. What each release added is in
 | `KeelMacEdge` | A global hotkey, the login item kept in step with a setting, the move to Applications, a menu bar app's windows (placement, activation and the keyboard), the launch, the interface's clock, the presence step and the drag-in helper panel | macOS 15 | 0.1.1 |
 | `KeelDesignConfig` | The design configuration: its schema, the default file and per-app overrides | macOS 15, Linux | 0.1.1 |
 | `KeelDesign` | The SwiftUI design system drawn from the resolved configuration: tokens per appearance, type with a bundled face, text layout, tooltips, a glyph set, and the components: window chrome, rows, buttons, badges, a segmented switch and the menu panel with its glass rule (since 0.1.2) | macOS 15 | 0.1.1 |
-| `KeelSnapshots` | Offscreen rendering of views for snapshot tests | macOS 15 | 0.1.1 |
+| `KeelSnapshots` | Offscreen rendering of views for snapshot tests, a glass stage, motion frames and the images' index | macOS 15 | 0.1.1 |
 
 Besides the packages, `spec/` holds the contracts and conformance corpora that apps in any
 language can run, and `tooling/` the repository and public-mirror scripts apps vendor with
