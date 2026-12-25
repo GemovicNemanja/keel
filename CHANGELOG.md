@@ -38,6 +38,17 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
   app sets for each; `DesignTokens.nsFont(_:weight:)`, the AppKit face of a role; `KeelMark`, an app's two
   drawings in the brand's two tones; `KeelWordmark`, two parts in the bold and regular weights as one word;
   `KeelLockup`, the mark and the wordmark on one line, read as one header.
+- `KeelDesign` buttons: `KeelButtonStyle.Role.secondaryDestructive` (a deletion offered beside other choices, its words
+  in the danger role on the secondary frame) and `.link` (unframed and underlined at the small radius);
+  `KeelButtonStyle.Size.compact` (caption words, `space.8` across and `space.4` down); a leading glyph in the words'
+  colour through `KeelButtonStyle(_:size:glyph:glyphSize:)` and `.keel(_:size:glyph:glyphSize:)`.
+  `KeelIconButton(_:label:role:size:help:hint:action:)` with `KeelIconButton.Role` (standard, emphasized, destructive)
+  and `KeelIconButton.Size` (regular, compact): a tooltip from the app's help and a hint after the label. The existing
+  initialisers and looks are unchanged.
+- `KeelSplitButton`, a primary button with a menu under its chevron, and the menu's parts: `KeelMenuList`,
+  `KeelMenuGroupLabel`, `KeelMenuItem`, `KeelMenuDivider` and `KeelCheckbox` (`spec/design/README.md` section 13).
+- `KeelGlyph.fingerprint`, Lucide's fingerprint (ISC, its notice in `THIRD_PARTY_NOTICES.md`), stroked 2 on a 24 point
+  grid.
 
 ### Changed
 
@@ -58,6 +69,9 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
   `dark-contrast` members too.
 - Nothing in `KeelDesign` uses an API newer than macOS 15: the macOS 26 glass effect and its behind-window
   fallback are gone with the material. No public symbol changes.
+- `KeelButtonStyle.Role` gains `secondaryDestructive` and `link`, `KeelButtonStyle.Size` gains `compact`, and
+  `KeelGlyph` gains `fingerprint`. A consumer that switches over one of these enums without a `default` adds the new
+  cases, or a `default`; one that only names cases or iterates `allCases` changes nothing.
 
 ## 0.1.2 - 2026-12-22
 
