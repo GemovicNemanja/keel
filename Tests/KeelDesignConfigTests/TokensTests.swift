@@ -52,6 +52,23 @@ import Testing
       ("radius.xl", \.radius.xl), ("glass.backdrop-blur", \.glass.backdropBlur),
       ("glass.backdrop-saturation", \.glass.backdropSaturation),
       ("glass.menu-panel.radius", \.glass.menuPanel.radius),
+      ("motion.select-front.duration", \.motion.selectFront.duration),
+      ("motion.select-front.bounce", \.motion.selectFront.bounce),
+      ("motion.select-back.duration", \.motion.selectBack.duration),
+      ("motion.select-back.bounce", \.motion.selectBack.bounce),
+      ("motion.state.duration", \.motion.state.duration),
+      ("motion.state.bounce", \.motion.state.bounce),
+      ("motion.reveal-in.duration", \.motion.revealIn.duration),
+      ("motion.reveal-in.bounce", \.motion.revealIn.bounce),
+      ("motion.reveal-out.duration", \.motion.revealOut.duration),
+      ("motion.reveal-out.bounce", \.motion.revealOut.bounce),
+      ("motion.list.duration", \.motion.list.duration),
+      ("motion.list.bounce", \.motion.list.bounce),
+      ("motion.pressed-opacity", \.motion.pressedOpacity),
+      ("motion.press-release", \.motion.pressRelease), ("motion.fade", \.motion.fade),
+      ("motion.fade-out", \.motion.fadeOut), ("motion.tooltip-in", \.motion.tooltipIn),
+      ("motion.tooltip-out", \.motion.tooltipOut), ("motion.rise", \.motion.rise),
+      ("motion.drop", \.motion.drop), ("motion.spin-period", \.motion.spinPeriod),
     ]
   }
   static var integers: [(String, KeyPath<DesignTokens, Int>)] {
