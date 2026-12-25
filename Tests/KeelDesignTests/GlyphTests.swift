@@ -14,7 +14,7 @@ import Testing
   ]
 
   @Test func everyOutlineIsFilledOnTheIconGridsAndOnlyTheCheckIsStroked() {
-    for glyph in KeelGlyph.allCases {
+    for glyph in KeelGlyph.allCases where glyph != .fingerprint {
       for drawing in [glyph.drawing, glyph.large].compactMap({ $0 }) {
         #expect([16, 20].contains(drawing.grid), "\(glyph)")
         if glyph == .circleCheck {
@@ -31,6 +31,26 @@ import Testing
     let eye = KeelGlyph.eye.drawing.parts
     #expect(Array(KeelGlyph.eyeOff.drawing.parts.prefix(eye.count)) == eye)
     #expect(KeelGlyph.eyeOff.drawing.parts.count == eye.count + 1)
+  }
+
+  /// The fingerprint is Lucide's, not Wonder's: the one drawing on the 24 point grid, every part
+  /// stroked 2 and none filled, at every size.
+  @Test func theFingerprintIsStroked2OnThe24PointGrid() {
+    let drawing = KeelGlyph.fingerprint.drawing
+    #expect(drawing.grid == 24)
+    #expect(drawing.parts.count == 9)
+    #expect(drawing.parts.allSatisfy { !$0.filled && $0.lineWidth == 2 })
+    #expect(KeelGlyph.fingerprint.large == nil)
+    #expect(KeelGlyph.fingerprint.drawing(size: 20) == drawing)
+    let on24 = KeelGlyph.allCases.filter { glyph in
+      [glyph.drawing, glyph.large].compactMap { $0 }.contains { $0.grid == 24 }
+    }
+    #expect(on24 == [.fingerprint])
+    for part in drawing.parts {
+      let box = GlyphPath.parse(part.data).boundingRect
+      #expect(box.width + box.height > 0)
+      #expect(box.minX >= 0 && box.maxX <= 24 && box.minY >= 0 && box.maxY <= 24)
+    }
   }
 
   @Test func aGlyphAbove16DrawsIts20PointDrawing() {
@@ -95,6 +115,14 @@ import Testing
     #expect(icons.contains("MIT License"))
     #expect(
       icons.contains("The above copyright notice and this permission notice shall be included"))
+    #expect(icons.contains("but the fingerprint, which is Lucide's (below)"))
+    // The fingerprint, the one Lucide glyph, has Lucide's ISC notice, scoped to it alone.
+    let lucide = try #require(
+      notices.components(separatedBy: "## Lucide (lucide-icons/lucide)").dropFirst().first)
+    #expect(lucide.contains("`fingerprint` icon alone"))
+    #expect(lucide.contains("`KeelGlyph.fingerprint` in `Sources/KeelDesign/Glyphs.swift`"))
+    #expect(lucide.contains("ISC License"))
+    #expect(!lucide.contains("Feather"), "the Feather part covers icons Keel doesn't draw")
   }
 
   // MARK: Drawing

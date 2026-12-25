@@ -1,13 +1,15 @@
 import KeelDesignConfig
 import SwiftUI
 
-/// A hairline in the edge role on one side of a view, outside it, so the view grows by the line.
-private struct Rule: ViewModifier {
+/// A hairline in a colour role on one side of a view, outside it, so the view grows by the line.
+struct Rule: ViewModifier {
   let edge: Edge
+  var color: KeyPath<ColorRoles, DesignColor> = \.edge
+  var shown = true
   @Environment(\.keelTokens) private var tokens
 
   func body(content: Content) -> some View {
-    let line = Rectangle().fill(Color(tokens.color.edge))
+    let line = Rectangle().fill(Color(tokens.color[keyPath: color]))
     let alignment: Alignment
     switch edge {
     case .top: alignment = .top
@@ -16,14 +18,21 @@ private struct Rule: ViewModifier {
     case .trailing: alignment = .trailing
     }
     let across = edge == .top || edge == .bottom
-    return content.padding(Edge.Set(edge), 1).overlay(alignment: alignment) {
-      line.frame(width: across ? nil : 1, height: across ? 1 : nil)
+    return content.padding(Edge.Set(edge), shown ? 1 : 0).overlay(alignment: alignment) {
+      if shown { line.frame(width: across ? nil : 1, height: across ? 1 : nil) }
     }
   }
 }
 
 extension View {
-  func keelRule(_ edge: Edge) -> some View { modifier(Rule(edge: edge)) }
+  /// A 1 point hairline on one side of this view, outside it, so the view grows by the line: in
+  /// the edge role, or the colour role `color` names; none while `shown` is false, as for the rule
+  /// over a menu's first section, which the head's own rule stands for.
+  public func keelRule(
+    _ edge: Edge, color: KeyPath<ColorRoles, DesignColor> = \.edge, shown: Bool = true
+  ) -> some View {
+    modifier(Rule(edge: edge, color: color, shown: shown))
+  }
 }
 
 /// A window's title bar: the title at medium weight in the ink, centred between a leading and a
@@ -266,5 +275,31 @@ public struct KeelCanvasWidth: Layout {
         at: bounds.origin, anchor: .topLeading,
         proposal: ProposedViewSize(width: bounds.width, height: offered(bounds.height)))
     }
+  }
+}
+
+extension EnvironmentValues {
+  /// The tallest a surface laid out by `keelCanvas(width:)` grows: the window follower's bound for
+  /// each window it hosts, a menu panel's own bound for the menu, and nil, no bound, where a long
+  /// surface is drawn whole, as offscreen snapshots draw it.
+  @Entry public var keelTallest: CGFloat? = nil
+}
+
+extension View {
+  /// Lays this surface out at its canvas width, whatever it holds, and no taller than its
+  /// environment's `keelTallest` (`KeelCanvasWidth`). Every window and menu lays out through it,
+  /// so none grows past its bound and its scrolling body gives way instead.
+  public func keelCanvas(width: CGFloat) -> some View {
+    modifier(KeelCanvas(width: width))
+  }
+}
+
+/// A surface at its canvas width and no taller than its environment's bound.
+private struct KeelCanvas: ViewModifier {
+  let width: CGFloat
+  @Environment(\.keelTallest) private var tallest
+
+  func body(content: Content) -> some View {
+    KeelCanvasWidth(width: width, maxHeight: tallest) { content }
   }
 }

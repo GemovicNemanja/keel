@@ -55,7 +55,8 @@ public struct GlyphDrawing: Sendable, Hashable {
 
 /// Keel's generic glyph set: Wonder's icons (MIT, notice in `THIRD_PARTY_NOTICES.md`), filled
 /// outlines on a 16 point grid with 1 point lines, and for some a 20 point drawing for sizes above
-/// 16. Each glyph is named for the icon it is, never for what an app uses it for.
+/// 16; and the fingerprint, Lucide's (ISC, notice beside Wonder's), stroked 2 on a 24 point grid.
+/// Each glyph is named for the icon it is, never for what an app uses it for.
 public enum KeelGlyph: String, CaseIterable, Sendable {
   /// A circle with a check: the minus circle's ring with a check stroked 1 point wide in place of its bar.
   case circleCheck
@@ -131,6 +132,9 @@ public enum KeelGlyph: String, CaseIterable, Sendable {
   case warning
   /// A circling arrow: try again.
   case retry
+  /// A fingerprint: a step that asks for Touch ID. Lucide's, stroked 2 on a 24 point grid, at
+  /// every size.
+  case fingerprint
 
   /// The drawing for a glyph `size` points square: the 20 point drawing above 16 where the glyph
   /// has one, otherwise the 16 point one.
@@ -138,9 +142,18 @@ public enum KeelGlyph: String, CaseIterable, Sendable {
     size > 16 ? large ?? drawing : drawing
   }
 
-  /// The glyph's 16 point drawing.
+  /// The glyph's 16 point drawing; the fingerprint's 24 point one.
   public var drawing: GlyphDrawing {
     switch self {
+    case .fingerprint:
+      return GlyphDrawing(
+        grid: 24,
+        parts: [
+          "M 12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4", "M 14 13.12c0 2.38 0 6.38-1 8.88",
+          "M 17.29 21.02c.12-.6.43-2.3.5-3.02", "M 2 12a10 10 0 0 1 18-6", "M 2 16h.01",
+          "M 21.8 16c.2-2 .131-5.354 0-6", "M 5 19.5C 5.5 18 6 15 6 12a6 6 0 0 1 .34-2",
+          "M 8.65 22c.21-.66.45-1.32.57-2", "M 9 6.8a6 6 0 0 1 9 5.2v2",
+        ].map { GlyphPart.stroke($0, lineWidth: 2) })
     case .circleCheck:
       return GlyphDrawing(
         grid: 16,
