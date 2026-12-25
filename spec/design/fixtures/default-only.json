@@ -1,5 +1,5 @@
 {
-  "description": "No override: every value is the default. Aliases resolve in the asked appearance, tints multiply alpha, heat ramps derive from the hue, and a contrast appearance with no value of its own reads its base appearance.",
+  "description": "No override: every value is the default. Aliases resolve in the asked appearance, tints multiply alpha, heat ramps derive from the hue, a contrast appearance with no value of its own reads its base appearance, and the menu panel's contrast members thicken its tint and give its border the control edge.",
   "input": { "default": "../default.json", "override": null },
   "expected": {
     "refused": false,
@@ -22,7 +22,11 @@
         "glass.menu-panel.shadow": { "x": 0, "y": 18, "blur": 44, "spread": 0, "color": "#0f172a38" },
         "glass.menu-panel.solid.fill": "#ffffffff",
         "glass.menu-switch.selected-highlight": "#ffffffff",
-        "glass.menu-switch.solid.track": "#f8fafcff"
+        "glass.menu-switch.solid.track": "#f8fafcff",
+        "motion.select-front.duration": 0.26,
+        "motion.select-front.bounce": 0.12,
+        "motion.pressed-opacity": 0.85,
+        "motion.rise": 6
       },
       "dark": {
         "color.canvas": "#12151bff",
@@ -39,10 +43,16 @@
       },
       "dark-contrast": {
         "color.canvas": "#12151bff",
-        "data.grid": "#313745ff"
+        "data.grid": "#313745ff",
+        "glass.menu-panel.fill": "#1a1e26d9",
+        "glass.menu-panel.border": "#6b7389ff",
+        "glass.menu-panel.highlight": "#ffffff1f"
       },
       "light-contrast": {
-        "color.edge": "#cbd5e1ff"
+        "color.edge": "#cbd5e1ff",
+        "glass.menu-panel.fill": "#ffffffd9",
+        "glass.menu-panel.border": "#94a3b8ff",
+        "motion.spin-period": 1
       }
     }
   }

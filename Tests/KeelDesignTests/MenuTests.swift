@@ -368,7 +368,7 @@ func nextTurn() async {
   /// A plain button with a label of its own (`Button {`, `Button(action:`) answers only where
   /// that label draws, so every one in Keel's sources takes the whole-label style; one with a
   /// title (`Button("Cancel")`) is its text, and a click between its letters is the platform's
-  /// own behavior.
+  /// own behavior. A menu drawn plain gives its label a whole hit shape instead.
   @Test func everyPlainButtonWithALabelOfItsOwnTakesTheWholeLabelStyle() throws {
     let folder = URL(fileURLWithPath: #filePath)
       .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -379,12 +379,19 @@ func nextTurn() async {
     for name in files {
       let text = try String(contentsOf: folder.appendingPathComponent(name), encoding: .utf8)
       var button: String?
+      var shaped = false
       for line in text.components(separatedBy: .newlines) {
-        if line.contains("Button {") || line.contains("Button(") {
+        if line.contains("Button {") || line.contains("Button(") || line.contains("Menu {") {
           button = line.trimmingCharacters(in: .whitespaces)
+          shaped = false
         }
+        if line.contains(".contentShape(") { shaped = true }
         guard line.contains(".buttonStyle(.plain)") else { continue }
         let opener = try #require(button, "\(name): a plain style with no button before it")
+        if opener.contains("Menu {") {
+          #expect(shaped, "\(name): a menu drawn plain gives its label a whole hit shape")
+          continue
+        }
         let titled =
           opener.contains("Button(") && !opener.contains("Button(action:")
           && !opener.contains("Button(role:")
