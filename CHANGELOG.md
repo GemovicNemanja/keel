@@ -83,6 +83,12 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
   label draws, published only when it changes, turned by the app's ticker through `flowing` and `turn(at:)`, still
   under Reduce Motion, with the app's words put on the status item's button), `KeelStatusIconHolding` and
   `KeelStatusIconLabel`. `make snapshots` draws the icon in each state.
+- `KeelMacEdge.MenuBarPanel` opens, closes and toggles the panel a window-style menu bar extra presents, the way
+  the menu bar does, so the icon's next click still opens or closes it: from macOS 27 through the status item's
+  session, before it by closing the panel and turning the status item's button off, or pressing the button once.
+  An open is retried a tenth of a second apart until the panel shows, 20 steps by default, and reports whether it
+  showed. `close(afterBringingForward:)` closes the panel only after the window a menu row opened came forward. A
+  `HotKeyFollower` whose press calls `MenuBarPanel.toggle()` is the menu's global shortcut.
 
 ### Changed
 
