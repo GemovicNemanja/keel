@@ -478,3 +478,18 @@ A menu is `KeelMenuList` (its rows on `surface`, padded by `space.6`, as wide as
 - `keelFieldChrome(ground:)` draws a field's chrome round a text field, a secure field, a time field or a menu's label: `space.12` and the hairline across, `space.8` down, on `surface` or the colour role the app names (`canvas` or `inset` on a dark page) inside `control-edge` at `radius.md`.
 - `KeelSelect` is a menu drawn as a field: its value in `ink` and a 16 point chevron in `muted`. `regular` sets the value in `body` `space.8` before the chevron, `space.12` across; `small` at medium `caption` `space.6` before it, `space.10` across. A screen reader hears its name and its value.
 - `KeelToggleChip` is chosen or not, such as a day of a week: its word at medium `caption` centred in a square of 16 points and `space.6` on each side at `radius.md`; chosen on `action` in `action-text`, otherwise on `surface` inside `control-edge` in `body`. A screen reader hears its name and whether it is chosen.
+
+### 13.7 Instants and byte counts
+
+`KeelFormatting` writes an instant in the system's words for the now, locale, time zone and calendar its app gives it, so an instant reads alike in a window, a snapshot and a test; it reads no clock, locale or time zone of its own. Every word around an instant is the app's. `date(fromTimestamp:)` reads an RFC 3339 timestamp with or without fractional seconds; `string(timestamp:_:startsSentence:)` writes one in a form, or returns it as it is when it cannot be read. The forms (`KeelFormatting.Form`):
+
+| Form | Today | Within one day | Within six days | Further |
+|---|---|---|---|---|
+| `clock` | "10:31" | as `dayAndClock` | as `dayAndClock` | as `dayAndClock` |
+| `time` | "10:31" | "10:31" | "10:31" | "10:31" |
+| `clockOrShortDay` | "9:00" | "Mon" | "Fri" | "Sep 8", "Sep 8, 2025" in another year |
+| `day` | "today" | "tomorrow", "yesterday" | "Sunday" | "Saturday, Oct 3" |
+| `dayAndClock` | "today at 7:00" | "tomorrow at 7:00" | "Sunday at 9:00" | "Saturday, Oct 3 at 10:00" |
+| `shortDate` | "Sep 15" | "Sep 16" | "Sep 18" | "Sep 18, 2025" in another year |
+
+A day is counted in the calendar's days in its time zone. Days within one of today take the system's names, capitalized when the instant starts a sentence; the time of day is the system's shortened time in every form, so a region that writes its own hour in a day and time ("09:30") still reads "9:30" beside a bare time. `bytes(_:locale:)` writes a byte count in the system's file style.

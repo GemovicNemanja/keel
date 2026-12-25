@@ -58,6 +58,9 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
 - `KeelDesign` form controls: `KeelSwitchLook` and `KeelSwitchButton`, a switch the app decides; `keelFieldChrome(ground:)`
   for text, secure and time fields; `KeelSelect` (regular, small); and `KeelToggleChip`, such as a day of a week
   (`spec/design/README.md` section 13.6).
+- `KeelDesign`'s `KeelFormatting`: an instant in the system's words in six forms (`KeelFormatting.Form`) for the now,
+  locale, time zone and calendar the app gives, RFC 3339 timestamps read with or without fractions, and byte counts
+  (`spec/design/README.md` section 13.7).
 
 ### Changed
 
