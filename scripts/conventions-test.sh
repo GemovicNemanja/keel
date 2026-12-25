@@ -590,6 +590,26 @@ printf '# Changelog\n\n## Unreleased\n\n### Added\n\n- A thing.\n\n## 0.2.0\n\n#
 expect_refusal "a Breaking entry of an older release" "does not announce" -- api_break "$API" 1 "$BREAK"
 printf '# Changelog\n\n## Unreleased\n\n### Breaking\n\n- `two()` is removed: call `one()` twice.\n' > "$API/CHANGELOG.md"
 expect_pass "an announced break passes" "is announced in CHANGELOG.md" -- api_break "$API" 1 "$BREAK"
+# Between the release pull request and its tag, the newest release section announces the break,
+# when no tag has its version yet and the version is a breaking one after the last tag.
+ANNOUNCED=$'### Breaking\n\n- `two()` is removed: call `one()` twice.\n'
+printf '# Changelog\n\n## Unreleased\n\n## 0.3.0 - 2026-01-02\n\n%s\n## 0.2.0\n' "$ANNOUNCED" > "$API/CHANGELOG.md"
+expect_pass "a break announced by the release being prepared" "Breaking entries of 0.3.0, the release being prepared" -- \
+  api_break "$API" 1 "$BREAK"
+printf '# Changelog\n\n## Unreleased\n\n## 1.0.0\n\n%s' "$ANNOUNCED" > "$API/CHANGELOG.md"
+expect_pass "1.0 is a breaking version after 0.x" "Breaking entries of 1.0.0" -- api_break "$API" 1 "$BREAK"
+printf '# Changelog\n\n## Unreleased\n\n## 0.2.1 - 2026-01-02\n\n%s\n## 0.2.0\n' "$ANNOUNCED" > "$API/CHANGELOG.md"
+expect_refusal "a break announced by a patch release" "0.2.1 is not a breaking version after it" -- \
+  api_break "$API" 1 "$BREAK"
+printf '# Changelog\n\n## Unreleased\n\n## 0.3.0\n\n### Added\n\n- A thing.\n\n## 0.2.5\n\n%s' "$ANNOUNCED" > "$API/CHANGELOG.md"
+expect_refusal "a Breaking entry below the newest release section" "does not announce" -- api_break "$API" 1 "$BREAK"
+commit_api "docs: announce the break"
+tag_api v1.0.0
+printf '# Changelog\n\n## Unreleased\n\n## 1.1.0\n\n%s\n## 1.0.0\n' "$ANNOUNCED" > "$API/CHANGELOG.md"
+expect_refusal "from 1.0 a minor release is not a breaking version" "1.1.0 is not a breaking version after it" -- \
+  api_break "$API" 1 "$BREAK"
+printf '# Changelog\n\n## Unreleased\n\n## 2.0.0\n\n%s\n## 1.0.0\n' "$ANNOUNCED" > "$API/CHANGELOG.md"
+expect_pass "from 1.0 a major release is a breaking version" "Breaking entries of 2.0.0" -- api_break "$API" 1 "$BREAK"
 git clone --quiet --depth 1 "file://$API" "$WORK/api-shallow"
 expect_refusal "a shallow clone fails" "the clone is shallow" -- api_break "$WORK/api-shallow" 0 "$NO_BREAK"
 

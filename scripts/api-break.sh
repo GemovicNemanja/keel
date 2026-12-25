@@ -3,7 +3,10 @@
 # SwiftPM's diagnosis compares the public API of every library product with the last release tag
 # reachable from HEAD. A break it reports passes only when CHANGELOG.md announces one: its
 # `## Unreleased` section holds a `### Breaking` list with at least one entry, which tells a consumer
-# what to change (AGENTS.md non-negotiable 1). The diagnosis runs on macOS and on Linux.
+# what to change (AGENTS.md non-negotiable 1). Between the pull request that turns Unreleased into a
+# release's section and that release's tag, the newest release section announces the break instead,
+# when no tag has its version yet and the version is a breaking one after the last tag (AGENTS.md
+# §9, Versioning). The diagnosis runs on macOS and on Linux.
 #
 #   scripts/api-break.sh
 #
@@ -53,14 +56,41 @@ if ! printf '%s\n' "$out" | grep -Eq '^[0-9]+ breaking changes? detected in '; t
 fi
 
 breaks="$(printf '%s\n' "$out" | grep -E '^[0-9]+ breaking changes? detected in |^ +.*API breakage: ' || true)"
+# The perl script prints `unreleased` when the Unreleased section has a Breaking entry, and
+# `release <version>` when the newest release section, the first after Unreleased, has one.
 announced="$(perl -ne '
-  if (/^## /) { $in = /^## Unreleased\s*$/; $breaking = 0; next }
+  if (/^## /) {
+    if (/^## Unreleased\s*$/) { $in = "unreleased" }
+    elsif (!$seen && /^## (\d+\.\d+\.\d+)(?:\s|$)/) { $in = "release $1"; $seen = 1 }
+    else { $in = ""; $seen = 1 }
+    $breaking = 0;
+    next;
+  }
   next unless $in;
   if (/^### /) { $breaking = /^### Breaking\s*$/; next }
-  if ($breaking && /^\s*[-*] \S/) { print "yes\n"; exit }
+  $found{$in} = 1 if $breaking && /^\s*[-*] \S/;
+  END { print "$_\n" for sort keys %found }
 ' CHANGELOG.md 2>/dev/null || true)"
+# breaking_after <last> <next>: whether version <next> is a breaking one after <last>, both
+# <major>.<minor>.<patch>: a higher minor or major while the major is 0, else a higher major.
+breaking_after() {
+  local a b x y
+  IFS=. read -r a b _ <<<"$1"
+  IFS=. read -r x y _ <<<"$2"
+  if [ "$a" -eq 0 ]; then [ "$x" -gt 0 ] || [ "$y" -gt "$b" ]; else [ "$x" -gt "$a" ]; fi
+}
 printf '%s\n' "$breaks"
-if [ "$announced" != yes ]; then
-  fail "a public API break since $tag that CHANGELOG.md does not announce; add a '### Breaking' entry under '## Unreleased' that says what a consumer changes, and release it as a breaking version"
+if printf '%s\n' "$announced" | grep -qx unreleased; then
+  say "the break since $tag is announced in CHANGELOG.md's Breaking entries"
+  exit 0
 fi
-say "the break since $tag is announced in CHANGELOG.md's Breaking entries"
+release="$(printf '%s\n' "$announced" | sed -n 's/^release //p')"
+# A release section whose tag exists is an older release's, and announces nothing new.
+if [ -n "$release" ] && ! git rev-parse -q --verify "refs/tags/v$release" >/dev/null; then
+  if ! breaking_after "${tag#v}" "$release"; then
+    fail "CHANGELOG.md's $release section announces the break since $tag, but $release is not a breaking version after it: while Keel is 0.x a break bumps the minor version, from 1.0 the major"
+  fi
+  say "the break since $tag is announced in CHANGELOG.md's Breaking entries of $release, the release being prepared"
+  exit 0
+fi
+fail "a public API break since $tag that CHANGELOG.md does not announce; add a '### Breaking' entry under '## Unreleased', or under the section of the release being prepared, that says what a consumer changes, and release it as a breaking version"
