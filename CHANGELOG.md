@@ -55,6 +55,9 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
 - `KeelInsetPanel`, `KeelTable` and `KeelTableHeader`, `KeelCheckList`, `KeelQuestionInPlace` with `KeelQuestionPlace`
   (panel, menu, table, window), the `KeelFlowLayout` layout, `KeelPartsText` (a line of words, toned and accented words
   and quoted data) and the public `keelRule(_:color:)` (`spec/design/README.md` section 13).
+- `KeelDesign` form controls: `KeelSwitchLook` and `KeelSwitchButton`, a switch the app decides; `keelFieldChrome(ground:)`
+  for text, secure and time fields; `KeelSelect` (regular, small); and `KeelToggleChip`, such as a day of a week
+  (`spec/design/README.md` section 13.6).
 
 ### Changed
 

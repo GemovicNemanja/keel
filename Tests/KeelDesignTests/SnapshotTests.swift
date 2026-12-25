@@ -28,6 +28,7 @@ extension DesignInForce {
       ("badges-and-notices", AnyView(BadgeSheet())),
       ("split-button-and-menu", AnyView(MenuSheet())),
       ("panels-tables-and-questions", AnyView(PanelSheet())),
+      ("switches-fields-and-selects", AnyView(ControlSheet())),
     ]
 
     @Test func everySheetIsDrawnInLightAndDarkWithNoWindow() throws {

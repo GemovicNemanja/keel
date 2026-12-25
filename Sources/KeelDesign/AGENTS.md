@@ -17,6 +17,7 @@ It implements `spec/design/README.md` sections 1 (registration, live reload in d
   Rows: `KeelListRow`, `KeelFactRow` (`FactText`), `KeelNotice` (neutral is the quiet note), `KeelStatusLine`. Buttons: `KeelButtonStyle` (`.keel(_:size:)`, `.keel(_:size:glyph:glyphSize:)`), `KeelIconButton` (with its `Role` and `Size`), `KeelFooterLink`, `WholeLabelButtonStyle` (`.wholeLabel`). `KeelBadge` (`Size`, `Style`) and `StatusTone`.
   Menus (`Menus.swift`): `KeelSplitButton`, `KeelMenuList`, `KeelMenuGroupLabel`, `KeelMenuItem`, `KeelMenuDivider`, `KeelCheckbox`.
   Panels (`Panels.swift`): `KeelInsetPanel`, `KeelTable`, `KeelTableHeader`, `KeelCheckList`, `KeelQuestionInPlace` (`KeelQuestionPlace`), `KeelFlowLayout`, `KeelPartsText`, `keelRule(_:color:)`.
+  Controls (`Controls.swift`): `KeelSwitchLook`, `KeelSwitchButton`, `keelFieldChrome(ground:)`, `KeelSelect`, `KeelToggleChip`.
 - Glass (`Glass.swift`): `keelGlass(_:)` draws a `GlassSurface` by the glass rule (`GlassRule`): in an app its tint alone over the host's material (the system's menu bar panel draws the material, corner, edge and shadow); over a backdrop its own corner, border, light and shadow too.
   The menu panel marks its content, so a `KeelSegmentedSwitch` in it is the menu's switch while one in a window stays solid in the colour roles. `keelGlassBackdrop(_:size:)` puts a blurred desktop behind glass for offscreen drawing.
 - Motion (`Motion.swift`): `KeelMotionToken` and the view modifiers `keelAnimates`, `keelTransition`, `keelShown`, `keelCrossfade`, `keelPage`, `keelNumber`, `keelPressed`, `keelSpinning` and `keelStill`, each resolved from `tokens.motion` with its Reduce Motion fallback (`KeelMotion`).
@@ -40,6 +41,7 @@ It implements `spec/design/README.md` sections 1 (registration, live reload in d
 - `KeelTitleBar`, `KeelSidebar`, `KeelFooter`, `KeelPanel`, `KeelSheet`, `KeelScrollingBody`, `KeelCanvasWidth`, `KeelListRow`, `KeelFactRow`, `FactText`, `KeelNotice`, `KeelStatusLine`, `KeelBadge`, `StatusTone`, `KeelButtonStyle` (`Role`, `Size`), `KeelIconButton` (`Role`, `Size`), `KeelFooterLink`, `WholeLabelButtonStyle`.
 - `KeelSplitButton`, `KeelMenuList`, `KeelMenuGroupLabel`, `KeelMenuItem`, `KeelMenuDivider`, `KeelCheckbox`.
 - `KeelBadge.Size`, `KeelBadge.Style`, `KeelInsetPanel`, `KeelTable`, `KeelTableHeader`, `KeelCheckList` (`Item`), `KeelQuestionInPlace`, `KeelQuestionPlace`, `KeelFlowLayout`, `KeelPartsText` (`Part`), `View.keelRule(_:color:)`.
+- `KeelSwitchLook`, `KeelSwitchButton`, `View.keelFieldChrome(ground:)`, `KeelSelect` (`Size`), `KeelToggleChip`.
 - `GlyphPart` (`fill`, `stroke`), `GlyphDrawing`, `KeelGlyph` (`drawing`, `drawing(size:)`, `large`; `fingerprint`, Lucide's, the one drawing on a 24 point grid), `GlyphView`.
 
 ## Availability
@@ -55,6 +57,7 @@ It implements `spec/design/README.md` sections 1 (registration, live reload in d
 - `GlassRules` covers every surface, setting and material, Increase Contrast's thicker tint, and the switch's colours; `ComponentColours` keeps every button state and tone at 4.5 to 1 in all four appearances;
   `ButtonPartColours` and `ButtonPartMeasures` cover the added roles, sizes, glyphs, icon roles, the split button and the menu's parts; `IconButtonWords` the icon button's tooltip, label and hint (SwiftUI builds no accessibility tree outside an ordered window, so the words are read from the view's values).
   `PanelPartColours` and `PanelPartMeasures` cover the badge's sizes and styles, the measured notice, the table, its header, the check list, each place a question is asked, the flow layout's rows and the line of parts' colours and faces.
+  `FormControlColours` and `FormControlMeasures` cover the switch's track and knob (32 by 18 at the default tokens), its toggle trait, the field's chrome, and the chip's colours and square.
   `ComponentMeasures` proves heights are lines plus space steps, and a glyph beside words as tall as their line, under the default and a changed design; `GlassDrawn` reads back the panel's tint over the backdrop, its tint alone to the corner as an app lays it, the contrast tint, and each solid fallback.
 - `MotionTests` ports the approved motion's cases: the tokens and their fallbacks, an arrival's offset, the loader's angle, the switch's two edges on `ManualTicker` (stretch, overshoot, settling by 0.45 s, a new choice mid-flight, placement without motion),
   segments as wide selected as not, the thumb following the chosen frame, and `MotionSources`, which refuses a spring, a curve or an animation that names no token in any source but `Motion.swift`.
