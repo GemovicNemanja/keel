@@ -32,7 +32,7 @@ in [`PLAN.md`](PLAN.md) and in no release. What each release added is in
 | `KeelUpdater` | The signed-tag updater: check schedule, staging, verification, outcome codes | macOS 15 | planned |
 | `KeelMacEdge` | A global hotkey, the login item kept in step with a setting, the move to Applications, a menu bar app's windows (placement, activation and the keyboard), the launch, the interface's clock, the presence step and the drag-in helper panel | macOS 15 | 0.1.1 |
 | `KeelDesignConfig` | The design configuration: its schema, the default file and per-app overrides | macOS 15, Linux | 0.1.1 |
-| `KeelDesign` | The SwiftUI design system drawn from the resolved configuration: tokens per appearance, type with a bundled face, text layout, tooltips, a glyph set, and the components: window chrome, rows, buttons, badges, a segmented switch and the menu panel with its glass rule (since 0.1.2) | macOS 15 | 0.1.1 |
+| `KeelDesign` | The SwiftUI design system drawn from the resolved configuration: tokens per appearance, type with a bundled face, text layout, tooltips, a glyph set, and the components: window chrome, rows, buttons, badges, a segmented switch and the menu panel with its glass rule (since 0.1.2); motion, the brand, the menu and the menu bar icon, window pages, menus, panels, tables, form controls, formatting, and code, diff and output views (since 0.2.0) | macOS 15 | 0.1.1 |
 | `KeelSnapshots` | Offscreen rendering of views for snapshot tests, a glass stage, motion frames and the images' index | macOS 15 | 0.1.1 |
 
 Besides the packages, `spec/` holds the contracts and conformance corpora that apps in any
@@ -46,11 +46,11 @@ runner's `rule-text` and `state-register` verbs that check both
 ## How an app adopts Keel
 
 1. Depend on the packages it uses at an exact version, and commit `Package.resolved`, so every
-   bump is a reviewed change in the app. To pin the release tagged `v0.1.2`:
+   bump is a reviewed change in the app. To pin the release tagged `v0.2.0`:
 
    ```swift
    dependencies: [
-     .package(url: "https://github.com/GemovicNemanja/keel.git", exact: "0.1.2")
+     .package(url: "https://github.com/GemovicNemanja/keel.git", exact: "0.2.0")
    ],
    ```
 

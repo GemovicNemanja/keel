@@ -8,6 +8,8 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
 
 ## Unreleased
 
+## 0.2.0 - 2026-12-25
+
 ### Added
 
 - Motion as design data (`spec/design/README.md` section 7.5, decision record 0009). The configuration's new
@@ -165,7 +167,10 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
   sets `glass.menu-panel.fill` per appearance and wants its own contrast tint sets `light-contrast` and
   `dark-contrast` members too.
 - Nothing in `KeelDesign` uses an API newer than macOS 15: the macOS 26 glass effect and its behind-window
-  fallback are gone with the material. No public symbol changes.
+  fallback are gone with the material. No public symbol changes. **What a consumer changes:** nothing in its
+  code. A glass surface drawn anywhere but inside the window a menu bar extra opens now has no material under
+  its tint on any macOS: give that window a material of its own, or leave the surface out of the design file's
+  `glass.surfaces` so it draws solid.
 - `KeelButtonStyle.Role` gains `secondaryDestructive` and `link`, `KeelButtonStyle.Size` gains `compact`, and
   `KeelGlyph` gains `fingerprint`. A consumer that switches over one of these enums without a `default` adds the new
   cases, or a `default`; one that only names cases or iterates `allCases` changes nothing.
