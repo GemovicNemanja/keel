@@ -2,7 +2,7 @@
 
 `KeelDesign` draws with the design configuration in SwiftUI: it puts the resolved design in force for an app, hands every view the tokens of its appearance, provides the foundations (colours, faces and the type scale, text and layout primitives, the tooltip, the glyph grid with Keel's generic glyph set)
 and the components built from them: window chrome, rows, buttons, badges, the segmented switch and the menu panel with the glass rule.
-It implements `spec/design/README.md` sections 1 (registration, live reload in debug builds), 5 (supported appearances), 6 (logging), 7.4 (the glass rule and its fallbacks), 7.5 (motion), 7.6 (the brand), 14 (the menu), the `KeelDesign` part of 10.1 and 10.2, and the `KeelDesign` row of `PLAN.md` §2.1 and §3.4.
+It implements `spec/design/README.md` sections 1 (registration, live reload in debug builds), 5 (supported appearances), 6 (logging), 7.4 (the glass rule and its fallbacks), 7.5 (motion), 7.6 (the brand), 14 (the menu), 15 (the menu bar icon), the `KeelDesign` part of 10.1 and 10.2, and the `KeelDesign` row of `PLAN.md` §2.1 and §3.4.
 
 ## Purpose
 
@@ -22,6 +22,7 @@ It implements `spec/design/README.md` sections 1 (registration, live reload in d
 - The menu (`Menu.swift`): `KeelMenu` lays out the head, the sections and the foot rows at the app's width under its bound (`KeelMenuBound`), as the menu panel's glass.
   It owns the keyboard's place (`KeelMenuFocus`), steps it with the arrow keys, presses with Return and ends it whenever the panel becomes or resigns key.
   Rows: `KeelMenuRow`, `KeelMenuHead`, `KeelMenuSection`, `KeelMenuSectionLabel`, `KeelMenuFootRow`, `KeelMenuControlRow`, `KeelMenuTile`, `KeelMenuTileRow`, `KeelMenuRowGroup`. `keelRule(_:color:shown:)` is the hairline the window chrome, the panels and the menu share.
+- The menu bar icon (`StatusItem.swift`): `KeelStatusIcon` (measures and flow), `KeelStatusMarks`, `KeelStatusIconImages` (template images made once per state, frames at each density), `KeelStatusIconFollower` (the image the label draws; the app's ticker turns it through `flowing` and `turn(at:)`), `KeelStatusIconHolding` (`NSButton`), `KeelStatusIconLabel`.
 - Glass (`Glass.swift`): `keelGlass(_:)` draws a `GlassSurface` by the glass rule (`GlassRule`): in an app its tint alone over the host's material (the system's menu bar panel draws the material, corner, edge and shadow); over a backdrop its own corner, border, light and shadow too.
   The menu panel marks its content, so a `KeelSegmentedSwitch` in it is the menu's switch while one in a window stays solid in the colour roles. `keelGlassBackdrop(_:size:)` puts a blurred desktop behind glass for offscreen drawing.
 - Motion (`Motion.swift`): `KeelMotionToken` and the view modifiers `keelAnimates`, `keelTransition`, `keelShown`, `keelCrossfade`, `keelPage`, `keelNumber`, `keelPressed`, `keelSpinning` and `keelStill`, each resolved from `tokens.motion` with its Reduce Motion fallback (`KeelMotion`).
@@ -48,6 +49,7 @@ It implements `spec/design/README.md` sections 1 (registration, live reload in d
 - `KeelSwitchLook`, `KeelSwitchButton`, `View.keelFieldChrome(ground:)`, `KeelSelect` (`Size`), `KeelToggleChip`.
 - `KeelFormatting` (`Form`).
 - `KeelMenu`, `KeelMenuBound`, `KeelMenuFocus`, `KeelMenuRow`, `KeelMenuHead`, `KeelMenuSection`, `KeelMenuSectionLabel`, `KeelMenuFootRow`, `KeelMenuControlRow`, `KeelMenuTile`, `KeelMenuTileRow`, `KeelMenuRowGroup`.
+- `KeelStatusIcon`, `KeelStatusMarks`, `KeelStatusIconImages`, `KeelStatusIconFollower`, `KeelStatusIconHolding`, `KeelStatusIconLabel`.
 - `GlyphPart` (`fill`, `stroke`), `GlyphDrawing`, `KeelGlyph` (`drawing`, `drawing(size:)`, `large`; `fingerprint`, Lucide's, the one drawing on a 24 point grid), `GlyphView`.
 
 ## Availability
@@ -72,6 +74,8 @@ It implements `spec/design/README.md` sections 1 (registration, live reload in d
 - `MenuKeyboard` covers the arrow keys' steps, the bound on every screen and the focus ending on the panel's key changes (a stand-in object, no window).
   `MenuLayout` proves the menu stops at its bound with its head and foot whole and one scrolling region, grows to rows that arrive after it was laid out, and that every menu part is its lines plus space steps under the default and a changed design.
   `RowButtons` proves the whole-label style draws as the plain one and that every plain button with a label of its own in the sources takes it.
+- `StatusIconImages` covers one template size in every state, 1x and 2x bitmaps made once, the drawing centred with the badge leaving it be, the flow's segment over the dimmed drawing, and the frame clock.
+  `StatusIconFollowing` drives the follower through a stand-in ticker: flow only while running, phase kept across new marks, one publication per frame, Reduce Motion's still frame, the label's frame.
 - `DesignInForce/Snapshots` draws every sheet in light and dark with no window, and the menu panel as glass, as an app lays it (its tint alone), with Reduce Transparency, with Increase Contrast and with glass off; `make snapshots` writes them to a temporary folder for review.
 
 ## Gotchas
@@ -85,6 +89,7 @@ It implements `spec/design/README.md` sections 1 (registration, live reload in d
 - The host's material is the system's menu bar panel, which offscreen drawing has not; the backdrop stands in for it (section 7.4). A consumer that strips that material sees the tint over nothing, flat and opaque.
 - Every animation names a token through `KeelMotion`; a line with `.animation(`, `.transition(` or `.contentTransition(` outside `Motion.swift` must say `KeelMotion`, or use a `keel…` modifier instead (`MotionSources`).
 - Opacity-only modifiers (`keelShown`, `keelPressed`) animate through `animation(_:body:)`, so colours that flip at the same moment (the appearance) change at once.
+- The status icon's measures are `KeelStatusIcon`'s arguments, defaulting to the first consumer's, since the configuration has no menu bar keys; its ticker is the app's, so the package starts no display link.
 - Modifiers on an `EmptyView` vanish, so a slot an app may leave empty is wrapped before a layout counts it (`KeelTitleBar`).
 
 ## When to update this file

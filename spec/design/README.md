@@ -517,3 +517,12 @@ The menu opened from the menu bar icon is drawn by `KeelMenu` in `KeelDesign`, a
 | `KeelMenuRowGroup` | A row with a button of its own at its end, `space.10` after it, and the question that button asks, when it asks one, `space.8` under both, in place in the menu. |
 
 **Motion.** The menu animates nothing itself: rows that join or leave, the question that opens under a row and the appearance switch's selection take the motion the app attaches to its own content.
+
+## 15. The menu bar icon
+
+The icon in the menu bar is an app's own drawing (a `GlyphDrawing`) drawn by `KeelDesign` as one template image, so macOS tints it with the menu bar. `KeelStatusIcon` holds its measures and its flow; an app passes its own or takes the first consumer's: a 16 point drawing, an 8 point badge reaching 1 point past the drawing's end and 2 above its top, a flow of 1.8 seconds at 30 frames a second.
+
+- **One size in every state.** The image is the drawing with the badge's reach kept on both sides, so the drawing sits at the image's middle, where macOS centres it in the menu bar's highlight; nothing the state says, no number included, widens it.
+- **States.** Idle: the solid drawing. Needs you: the badge at the image's top right, ringed by 1 point of the menu bar's own colour through a cleared band, never touching the drawing outside its square. Running: the flow, the drawing at `dim` (30%) with a solid segment `segment` (34%) of each stroked part's length travelling along it; filled parts stay dimmed. Running and needs you: the flow with the badge.
+- **Frames.** One loop is drawn ahead in `loop` × `framesPerSecond` frames, frame `n` at `n / frameCount` of the way, and every image at each of `scales` (1x and 2x), each made once, so the same state always gets the same image. A tick counts as its frame from an eighth of a frame early, so a steady display's ticks never fall on a boundary and each frame stays up as long as the next; a late tick puts the frame then due.
+- **Reduce Motion, and the label.** With Reduce Motion on, a run shows the still frame, the segment at `stillPhase` (a third of the way), and nothing turns. `KeelStatusIconFollower` holds the image the label draws and publishes only a new one; the app's ticker turns it while it says the flow runs, and stops when nothing runs, Reduce Motion is on or the icon leaves the menu bar, so an idle app does no work per frame. The words a screen reader hears are the app's, put on the status item's button only when they change.

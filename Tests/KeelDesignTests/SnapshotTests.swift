@@ -29,6 +29,7 @@ extension DesignInForce {
       ("split-button-and-menu", AnyView(MenuSheet())),
       ("panels-tables-and-questions", AnyView(PanelSheet())),
       ("switches-fields-and-selects", AnyView(ControlSheet())),
+      ("status-icon", AnyView(StatusIconSheet())),
     ]
 
     @Test func everySheetIsDrawnInLightAndDarkWithNoWindow() throws {

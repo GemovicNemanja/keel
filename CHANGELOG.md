@@ -76,6 +76,13 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
   under it). `keelRule(_:color:shown:)` is public: the hairline the window chrome, the panels and the menu share.
 - `make snapshots` also draws the menu with room for its rows, at its bound, with Reduce Transparency and with
   Increase Contrast.
+- `KeelDesign` draws the menu bar icon from an app's own `GlyphDrawing` (`spec/design/README.md` section 15):
+  `KeelStatusIcon` (its side, badge, dim, segment, loop, frame rate, still phase and densities),
+  `KeelStatusMarks` (running, needs you), `KeelStatusIconImages` (one template image of one size per state, made
+  once, with a bitmap at each density, and one loop of flowing frames), `KeelStatusIconFollower` (the image the
+  label draws, published only when it changes, turned by the app's ticker through `flowing` and `turn(at:)`, still
+  under Reduce Motion, with the app's words put on the status item's button), `KeelStatusIconHolding` and
+  `KeelStatusIconLabel`. `make snapshots` draws the icon in each state.
 
 ### Changed
 
