@@ -106,6 +106,15 @@ public enum GlassSurface: String, CaseIterable, Sendable, Hashable {
   case menuSwitch = "menu-switch"
 }
 
+/// A resolved spring: how long it takes to settle, in seconds, and how much it overshoots, from 0
+/// for none.
+public struct DesignSpring: Sendable, Hashable {
+  /// The time to settle, in seconds.
+  public let duration: Double
+  /// The overshoot, 0 for none, up to 1.
+  public let bounce: Double
+}
+
 /// A resolved value, with no alias left.
 enum Resolved: Sendable, Hashable {
   case color(DesignColor)
@@ -164,6 +173,10 @@ public struct DesignTokens: Sendable, Equatable {
   public var shadow: Shadows { Shadows(values: values) }
   /// The glass rule and the glass surfaces' values (`glass.*`).
   public var glass: GlassTokens { GlassTokens(values: values) }
+  /// The motion tokens (`motion.*`).
+  public var motion: MotionTokens { MotionTokens(values: values) }
+  /// The colours of an app's mark and wordmark (`brand.*`).
+  public var brand: BrandColors { BrandColors(values: values) }
 }
 
 /// The colour roles (section 7.1).
@@ -213,6 +226,10 @@ public struct ColorRoles: Sendable, Equatable {
   public var dangerFill: DesignColor { values.color("color.danger-fill") }
   /// The text on `dangerFill`.
   public var onDanger: DesignColor { values.color("color.on-danger") }
+  /// The border around words the app quotes from a source it does not check.
+  public var paperBorder: DesignColor { values.color("color.paper-border") }
+  /// Those quoted words.
+  public var paperInk: DesignColor { values.color("color.paper-ink") }
 }
 
 /// The data hues, their heat ramps and the data roles (section 7.2).
@@ -248,6 +265,42 @@ public struct TypeTokens: Sendable, Equatable {
   public var size: TypeSizes { TypeSizes(values: values) }
   /// The weights (`type.weight.*`).
   public var weight: FontWeights { FontWeights(values: values) }
+  /// The line heights, as multiples of the size (`type.line-height.*`).
+  public var lineHeight: LineHeights { LineHeights(values: values) }
+  /// The letter spacing, in points (`type.tracking.*`).
+  public var tracking: LetterSpacing { LetterSpacing(values: values) }
+}
+
+/// The line heights, each a multiple of the size of the text it sets (section 7.3).
+public struct LineHeights: Sendable, Equatable {
+  let values: Values
+  /// A display line.
+  public var display: Double { values.number("type.line-height.display") }
+  /// A title's line.
+  public var tight: Double { values.number("type.line-height.tight") }
+  /// A heading's line.
+  public var heading: Double { values.number("type.line-height.heading") }
+  /// Every line that names no other.
+  public var standard: Double { values.number("type.line-height.standard") }
+  /// A footer's note.
+  public var normal: Double { values.number("type.line-height.normal") }
+  /// A summary, and a sentence in a panel.
+  public var relaxed: Double { values.number("type.line-height.relaxed") }
+  /// A notice's words.
+  public var notice: Double { values.number("type.line-height.notice") }
+  /// A line of code or output.
+  public var code: Double { values.number("type.line-height.code") }
+}
+
+/// The letter spacing in points, negative to tighten (section 7.3).
+public struct LetterSpacing: Sendable, Equatable {
+  let values: Values
+  /// Display text.
+  public var display: Double { values.number("type.tracking.display") }
+  /// A title.
+  public var title: Double { values.number("type.tracking.title") }
+  /// A wordmark.
+  public var wordmark: Double { values.number("type.tracking.wordmark") }
 }
 
 /// The faces, each a list of family names of which the first available wins.
@@ -336,6 +389,21 @@ public struct Shadows: Sendable, Equatable {
   public var floating: DesignShadow { values.shadow("shadow.floating") }
   /// The shadow under a selected segment of a segmented switch.
   public var selected: DesignShadow { values.shadow("shadow.selected") }
+  /// The shadow under a tooltip card.
+  public var tooltip: DesignShadow { values.shadow("shadow.tooltip") }
+}
+
+/// The colours of an app's mark and wordmark (section 7.6).
+public struct BrandColors: Sendable, Equatable {
+  let values: Values
+  /// The mark's front parts.
+  public var mark: DesignColor { values.color("brand.mark") }
+  /// The mark's back parts, drawn under the front ones.
+  public var markBack: DesignColor { values.color("brand.mark-back") }
+  /// The wordmark's strong part.
+  public var wordmark: DesignColor { values.color("brand.wordmark") }
+  /// The rest of the wordmark.
+  public var wordmarkRest: DesignColor { values.color("brand.wordmark-rest") }
 }
 
 /// The glass rule and the values of the two glass surfaces (section 7.4).
@@ -417,4 +485,47 @@ public struct SolidMenuSwitch: Sendable, Equatable {
   public var selectedBorder: DesignColor {
     values.color("glass.menu-switch.solid.selected-border")
   }
+}
+
+/// The motion tokens (section 7.5): five springs, a pressed button's look, the Reduce Motion fades,
+/// the tooltip's fades, how far an arriving view travels, and a loader's turn.
+public struct MotionTokens: Sendable, Equatable {
+  let values: Values
+
+  private func spring(_ name: String) -> DesignSpring {
+    DesignSpring(
+      duration: values.number("motion.\(name).duration"),
+      bounce: values.number("motion.\(name).bounce"))
+  }
+
+  /// The edge of a selection that leads the way: the one spring with a bounce.
+  public var selectFront: DesignSpring { spring("select-front") }
+  /// The edge of a selection that catches up.
+  public var selectBack: DesignSpring { spring("select-back") }
+  /// A control or mark changing in place: a knob, a check, a count.
+  public var state: DesignSpring { spring("state") }
+  /// Something appearing in place: a question, an editor, a page.
+  public var revealIn: DesignSpring { spring("reveal-in") }
+  /// What appeared in place leaving: quicker than its arrival.
+  public var revealOut: DesignSpring { spring("reveal-out") }
+  /// Rows inserted or removed, and their siblings closing the gap.
+  public var list: DesignSpring { spring("list") }
+  /// A pressed button's opacity.
+  public var pressedOpacity: Double { values.number("motion.pressed-opacity") }
+  /// How long a released button takes to come back, in seconds; pressing is instant.
+  public var pressRelease: Double { values.number("motion.press-release") }
+  /// Reduce Motion's crossfade, in seconds, which stands in for every spring.
+  public var fade: Double { values.number("motion.fade") }
+  /// Reduce Motion's exit for what appeared in place, in seconds.
+  public var fadeOut: Double { values.number("motion.fade-out") }
+  /// The tooltip card's fade in, in seconds.
+  public var tooltipIn: Double { values.number("motion.tooltip-in") }
+  /// The tooltip card's fade out, in seconds.
+  public var tooltipOut: Double { values.number("motion.tooltip-out") }
+  /// How far an inserted row comes from, in points.
+  public var rise: Double { values.number("motion.rise") }
+  /// How far something revealed in place comes from, in points.
+  public var drop: Double { values.number("motion.drop") }
+  /// One turn of a running loader, in seconds.
+  public var spinPeriod: Double { values.number("motion.spin-period") }
 }
