@@ -126,6 +126,13 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
   run-loop turn, lays the drawings at the clip's rate, steps a window's animated resize (`resizing(from:to:
   progress:)`) and lays each drawing on one canvas. `SnapshotIndex` writes the images' `index.json`, names the
   run's folder from the environment and picks the images a run draws by prefix.
+- `KeelPresenceFooter` and `PresenceStage`: a decision page's footer while a Touch ID or password
+  confirmation is part of it. Its one sentence is the refusal's or the failure's in the danger tone, the
+  app's waiting line in the warning tone while the dialog is up, nothing while the decision is sent, and the
+  app's ready line otherwise; the page's choices are off while the dialog is up or the decision is sent,
+  with a spinner while it is sent; a screen reader is told the waiting line once each time the dialog comes
+  up. `saysRefusal` lets a page leave out a notice the footer already says. `make snapshots` draws every
+  stage.
 
 ### Changed
 

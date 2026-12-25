@@ -30,6 +30,7 @@ extension DesignInForce {
       ("panels-tables-and-questions", AnyView(PanelSheet())),
       ("switches-fields-and-selects", AnyView(ControlSheet())),
       ("status-icon", AnyView(StatusIconSheet())),
+      ("presence-footer", AnyView(PresenceFooterSheet())),
     ]
 
     @Test func everySheetIsDrawnInLightAndDarkWithNoWindow() throws {

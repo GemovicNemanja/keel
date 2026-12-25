@@ -170,7 +170,7 @@ Components are generic: they take words, glyphs and actions from the app and dra
 
 | Component | What it covers | Notes |
 |---|---|---|
-| Window chrome | Title bar, sidebar, footer with leading and trailing buttons, panes, sheets, scrolling body, canvas width layout | Always solid |
+| Window chrome | Title bar, sidebar, footer with leading and trailing buttons, the footer of a decision confirmed with Touch ID by its stage, panes, sheets, scrolling body, canvas width layout | Always solid |
 | Rows | List row, fact and property rows, quiet note, notice and status line | Rows inside the glass menu are unchanged |
 | Buttons | Primary, secondary, quiet, destructive, small pill, icon button, footer link, whole-label style | Disabled states keep 4.5 to 1 contrast |
 | Badges | One per status tone, on its own fill, with a word or glyph | Colour never carries meaning alone |

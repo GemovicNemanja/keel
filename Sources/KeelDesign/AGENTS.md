@@ -13,7 +13,7 @@ It implements `spec/design/README.md` sections 1 (registration, live reload in d
 - Brand (section 7.6): `KeelMark` (an app's back and front drawings in `brand.mark-back` and `brand.mark`), `KeelWordmark` (two parts, bold then regular, one run of text), `KeelLockup` (mark, gap, wordmark, one header).
 - Glyphs: `GlyphPart`, `GlyphDrawing`, `KeelGlyph` (the generic set), `GlyphView`. An app draws its own mark with a `GlyphDrawing`.
 - Components take words, glyphs and actions from the app and decide nothing from them.
-  Window chrome (always solid): `KeelTitleBar`, `KeelSidebar`, `KeelFooter`, `KeelPanel`, `KeelSheet`, `KeelScrollingBody`, `KeelCanvasWidth`.
+  Window chrome (always solid): `KeelTitleBar`, `KeelSidebar`, `KeelFooter`, `KeelPanel`, `KeelSheet`, `KeelScrollingBody`, `KeelCanvasWidth`; `KeelPresenceFooter` says where a decision confirmed with Touch ID stands (`PresenceStage`) and holds its choices still while the dialog is up or the decision is sent.
   Rows: `KeelListRow`, `KeelFactRow` (`FactText`), `KeelNotice` (neutral is the quiet note), `KeelStatusLine`. Buttons: `KeelButtonStyle` (`.keel(_:size:)`, `.keel(_:size:glyph:glyphSize:)`), `KeelIconButton` (with its `Role` and `Size`), `KeelFooterLink`, `WholeLabelButtonStyle` (`.wholeLabel`). `KeelBadge` (`Size`, `Style`) and `StatusTone`.
   Menus (`Menus.swift`): `KeelSplitButton`, `KeelMenuList`, `KeelMenuGroupLabel`, `KeelMenuItem`, `KeelMenuDivider`, `KeelCheckbox`.
   Panels (`Panels.swift`): `KeelInsetPanel`, `KeelTable`, `KeelTableHeader`, `KeelCheckList`, `KeelQuestionInPlace` (`KeelQuestionPlace`), `KeelFlowLayout`, `KeelPartsText`, `keelRule(_:color:shown:)`.
@@ -50,6 +50,7 @@ It implements `spec/design/README.md` sections 1 (registration, live reload in d
 - `KeelFormatting` (`Form`).
 - `KeelMenu`, `KeelMenuBound`, `KeelMenuFocus`, `KeelMenuRow`, `KeelMenuHead`, `KeelMenuSection`, `KeelMenuSectionLabel`, `KeelMenuFootRow`, `KeelMenuControlRow`, `KeelMenuTile`, `KeelMenuTileRow`, `KeelMenuRowGroup`.
 - `KeelStatusIcon`, `KeelStatusMarks`, `KeelStatusIconImages`, `KeelStatusIconFollower`, `KeelStatusIconHolding`, `KeelStatusIconLabel`.
+- `KeelPresenceFooter` (`sentence`, `announcement`), `PresenceStage` (`choicesEnabled`, `saysRefusal`).
 - `GlyphPart` (`fill`, `stroke`), `GlyphDrawing`, `KeelGlyph` (`drawing`, `drawing(size:)`, `large`; `fingerprint`, Lucide's, the one drawing on a 24 point grid), `GlyphView`.
 
 ## Availability
@@ -76,6 +77,7 @@ It implements `spec/design/README.md` sections 1 (registration, live reload in d
   `RowButtons` proves the whole-label style draws as the plain one and that every plain button with a label of its own in the sources takes it.
 - `StatusIconImages` covers one template size in every state, 1x and 2x bitmaps made once, the drawing centred with the badge leaving it be, the flow's segment over the dimmed drawing, and the frame clock.
   `StatusIconFollowing` drives the follower through a stand-in ticker: flow only while running, phase kept across new marks, one publication per frame, Reduce Motion's still frame, the label's frame.
+- `PresenceFooterRules` covers each stage's sentence, tone, announcement and choices; `DesignInForce/PresenceFooterDrawn` draws every stage in both appearances with no window.
 - `DesignInForce/Snapshots` draws every sheet in light and dark with no window, and the menu panel as glass, as an app lays it (its tint alone), with Reduce Transparency, with Increase Contrast and with glass off; `make snapshots` writes them to a temporary folder for review.
 
 ## Gotchas
@@ -90,6 +92,7 @@ It implements `spec/design/README.md` sections 1 (registration, live reload in d
 - Every animation names a token through `KeelMotion`; a line with `.animation(`, `.transition(` or `.contentTransition(` outside `Motion.swift` must say `KeelMotion`, or use a `keel…` modifier instead (`MotionSources`).
 - Opacity-only modifiers (`keelShown`, `keelPressed`) animate through `animation(_:body:)`, so colours that flip at the same moment (the appearance) change at once.
 - The status icon's measures are `KeelStatusIcon`'s arguments, defaulting to the first consumer's, since the configuration has no menu bar keys; its ticker is the app's, so the package starts no display link.
+- A `View`'s static members are main-actor isolated; a rule a test calls off the main actor, such as `KeelPresenceFooter.sentence`, is `nonisolated`, or the test traps at run time.
 - Modifiers on an `EmptyView` vanish, so a slot an app may leave empty is wrapped before a layout counts it (`KeelTitleBar`).
 
 ## When to update this file
