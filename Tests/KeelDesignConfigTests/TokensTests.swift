@@ -20,7 +20,11 @@ import Testing
       ("color.warn", \.color.warn), ("color.warn-bg", \.color.warnBg),
       ("color.danger", \.color.danger), ("color.danger-bg", \.color.dangerBg),
       ("color.danger-border", \.color.dangerBorder), ("color.danger-fill", \.color.dangerFill),
-      ("color.on-danger", \.color.onDanger), ("data.grid", \.data.grid), ("data.goal", \.data.goal),
+      ("color.on-danger", \.color.onDanger), ("color.paper-border", \.color.paperBorder),
+      ("color.paper-ink", \.color.paperInk), ("brand.mark", \.brand.mark),
+      ("brand.mark-back", \.brand.markBack), ("brand.wordmark", \.brand.wordmark),
+      ("brand.wordmark-rest", \.brand.wordmarkRest),
+      ("data.grid", \.data.grid), ("data.goal", \.data.goal),
       ("data.missing", \.data.missing), ("data.missing-ring", \.data.missingRing),
       ("data.empty", \.data.empty), ("glass.menu-panel.fill", \.glass.menuPanel.fill),
       ("glass.menu-panel.border", \.glass.menuPanel.border),
@@ -69,6 +73,17 @@ import Testing
       ("motion.fade-out", \.motion.fadeOut), ("motion.tooltip-in", \.motion.tooltipIn),
       ("motion.tooltip-out", \.motion.tooltipOut), ("motion.rise", \.motion.rise),
       ("motion.drop", \.motion.drop), ("motion.spin-period", \.motion.spinPeriod),
+      ("type.line-height.display", \.type.lineHeight.display),
+      ("type.line-height.tight", \.type.lineHeight.tight),
+      ("type.line-height.heading", \.type.lineHeight.heading),
+      ("type.line-height.standard", \.type.lineHeight.standard),
+      ("type.line-height.normal", \.type.lineHeight.normal),
+      ("type.line-height.relaxed", \.type.lineHeight.relaxed),
+      ("type.line-height.notice", \.type.lineHeight.notice),
+      ("type.line-height.code", \.type.lineHeight.code),
+      ("type.tracking.display", \.type.tracking.display),
+      ("type.tracking.title", \.type.tracking.title),
+      ("type.tracking.wordmark", \.type.tracking.wordmark),
     ]
   }
   static var integers: [(String, KeyPath<DesignTokens, Int>)] {
@@ -80,6 +95,7 @@ import Testing
   static var shadows: [(String, KeyPath<DesignTokens, DesignShadow>)] {
     [
       ("shadow.floating", \.shadow.floating), ("shadow.selected", \.shadow.selected),
+      ("shadow.tooltip", \.shadow.tooltip),
       ("glass.menu-panel.shadow", \.glass.menuPanel.shadow),
       ("glass.menu-switch.selected-shadow", \.glass.menuSwitch.selectedShadow),
     ]

@@ -38,7 +38,7 @@ import Testing
     let schema = try spec().json("design/design.schema.json")
     let kinds: [String: Kind] = [
       "color": .color, "dimension": .dimension, "factor": .factor, "fraction": .fraction,
-      "duration": .duration, "weight": .weight,
+      "duration": .duration, "tracking": .tracking, "weight": .weight,
       "shadow": .shadow, "heat-levels": .heatLevels, "family": .family, "hue-order": .hueOrder,
       "appearances": .appearances, "glass-surfaces": .surfaces,
     ]

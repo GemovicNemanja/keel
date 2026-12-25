@@ -2,12 +2,12 @@ import Foundation
 
 /// The token type of a leaf (`spec/design/README.md` section 2, token types).
 enum Kind: Sendable {
-  case color, dimension, factor, fraction, duration, weight, shadow, heatLevels, family, hueOrder
-  case appearances, surfaces
+  case color, dimension, factor, fraction, duration, tracking, weight, shadow, heatLevels, family
+  case hueOrder, appearances, surfaces
 
   /// Whether an alias may stand for a value of this type.
   var aliasable: Bool {
-    [.color, .dimension, .factor, .fraction, .duration, .weight, .shadow].contains(self)
+    [.color, .dimension, .factor, .fraction, .duration, .tracking, .weight, .shadow].contains(self)
   }
   /// Whether the type takes plain values only, never an appearance object.
   var appearanceIndependent: Bool { [.family, .hueOrder, .appearances, .surfaces].contains(self) }
@@ -55,15 +55,22 @@ enum Schema {
       (
         "color", .color,
         "canvas surface inset raised edge control-edge ink body muted action action-text accent "
-          + "accent-bg ok ok-bg warn warn-bg danger danger-bg danger-border danger-fill on-danger"
+          + "accent-bg ok ok-bg warn warn-bg danger danger-bg danger-border danger-fill on-danger "
+          + "paper-border paper-ink"
       ),
       ("data.hue", .color, hueNames.joined(separator: " ")),
       ("data", .color, "grid goal missing missing-ring empty"),
       ("type.size", .dimension, "display title metric heading body caption section mono"),
       ("type.weight", .weight, "regular medium semibold bold"),
+      (
+        "type.line-height", .factor,
+        "display tight heading standard normal relaxed notice code"
+      ),
+      ("type.tracking", .tracking, "display title wordmark"),
       ("space", .dimension, "2 4 6 8 10 12 16 20 24"),
       ("radius", .dimension, "sm md lg xl"),
-      ("shadow", .shadow, "floating selected"),
+      ("shadow", .shadow, "floating selected tooltip"),
+      ("brand", .color, "mark mark-back wordmark wordmark-rest"),
       ("glass.menu-panel", .color, "fill border highlight solid.fill solid.border"),
       (
         "glass.menu-switch", .color,
@@ -188,6 +195,8 @@ enum Schema {
       return .number(value)
     case (.fraction, .number(let value)):
       guard (0...1).contains(value) else { throw .outOfRange }
+      return .number(value)
+    case (.tracking, .number(let value)):
       return .number(value)
     case (.weight, .number(let value)):
       guard (1...1000).contains(value), value.rounded() == value else { throw .outOfRange }

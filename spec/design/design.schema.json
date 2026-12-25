@@ -35,7 +35,9 @@
         "danger-bg": { "$ref": "#/$defs/color" },
         "danger-border": { "$ref": "#/$defs/color" },
         "danger-fill": { "$ref": "#/$defs/color" },
-        "on-danger": { "$ref": "#/$defs/color" }
+        "on-danger": { "$ref": "#/$defs/color" },
+        "paper-border": { "$ref": "#/$defs/color" },
+        "paper-ink": { "$ref": "#/$defs/color" }
       }
     },
     "data": {
@@ -100,6 +102,29 @@
             "semibold": { "$ref": "#/$defs/weight" },
             "bold": { "$ref": "#/$defs/weight" }
           }
+        },
+        "line-height": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "display": { "$ref": "#/$defs/factor" },
+            "tight": { "$ref": "#/$defs/factor" },
+            "heading": { "$ref": "#/$defs/factor" },
+            "standard": { "$ref": "#/$defs/factor" },
+            "normal": { "$ref": "#/$defs/factor" },
+            "relaxed": { "$ref": "#/$defs/factor" },
+            "notice": { "$ref": "#/$defs/factor" },
+            "code": { "$ref": "#/$defs/factor" }
+          }
+        },
+        "tracking": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "display": { "$ref": "#/$defs/tracking" },
+            "title": { "$ref": "#/$defs/tracking" },
+            "wordmark": { "$ref": "#/$defs/tracking" }
+          }
         }
       }
     },
@@ -133,7 +158,18 @@
       "additionalProperties": false,
       "properties": {
         "floating": { "$ref": "#/$defs/shadow" },
-        "selected": { "$ref": "#/$defs/shadow" }
+        "selected": { "$ref": "#/$defs/shadow" },
+        "tooltip": { "$ref": "#/$defs/shadow" }
+      }
+    },
+    "brand": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mark": { "$ref": "#/$defs/color" },
+        "mark-back": { "$ref": "#/$defs/color" },
+        "wordmark": { "$ref": "#/$defs/color" },
+        "wordmark-rest": { "$ref": "#/$defs/color" }
       }
     },
     "glass": {
@@ -347,6 +383,21 @@
           "minProperties": 1,
           "propertyNames": { "$ref": "#/$defs/appearance-name" },
           "additionalProperties": { "$ref": "#/$defs/duration-plain" }
+        }
+      ]
+    },
+    "tracking-plain": {
+      "description": "Letter spacing in points; negative tightens.",
+      "oneOf": [{ "type": "number" }, { "$ref": "#/$defs/alias" }]
+    },
+    "tracking": {
+      "oneOf": [
+        { "$ref": "#/$defs/tracking-plain" },
+        {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "$ref": "#/$defs/appearance-name" },
+          "additionalProperties": { "$ref": "#/$defs/tracking-plain" }
         }
       ]
     },

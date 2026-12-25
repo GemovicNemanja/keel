@@ -19,7 +19,7 @@ It implements `spec/design/README.md` sections 1 to 6 and its section 10.1 sketc
 
 - `DesignConfiguration`: `keelDefault`, `init(data:)`, `init(contentsOf:)`. `DesignFileError` and its `diagnostic`; `DesignDiagnostic` with `Severity`.
 - `DesignResolver.resolve(_:over:)`, `ResolvedDesign` (`appearances`, `tokens(_:)`), `DesignAppearance`.
-- `DesignTokens` with `ColorRoles`, `DataTokens`, `TypeTokens` (`FontFamilies`, `TypeSizes`, `FontWeights`), `SpaceScale`, `Radii`, `Shadows`, `GlassTokens` (`MenuPanelGlass`, `SolidMenuPanel`, `MenuSwitchGlass`, `SolidMenuSwitch`), `MotionTokens`; the values `DesignColor`, `DesignShadow`, `DesignSpring`, `DataHue`, `GlassSurface`.
+- `DesignTokens` with `ColorRoles`, `DataTokens`, `TypeTokens` (`FontFamilies`, `TypeSizes`, `FontWeights`, `LineHeights`, `LetterSpacing`), `SpaceScale`, `Radii`, `Shadows`, `BrandColors`, `GlassTokens` (`MenuPanelGlass`, `SolidMenuPanel`, `MenuSwitchGlass`, `SolidMenuSwitch`), `MotionTokens`; the values `DesignColor`, `DesignShadow`, `DesignSpring`, `DataHue`, `GlassSurface`.
 
 ## Availability
 
@@ -34,6 +34,7 @@ It implements `spec/design/README.md` sections 1 to 6 and its section 10.1 sketc
 
 - `Sources/KeelDesignConfig/default.json` is a symlink to `spec/design/default.json`, compiled in with SwiftPM's `embedInCode` (`PackageResources.default_json`), so the default has one home and no resource bundle. Change the spec file, never the link.
 - The key table (`Schema.leaves`) is written in Swift and tested against the schema; a key added to the schema fails `DefaultTests` until the table, a typed token and `TokensTests` name it.
+- The tracking type is the one number type that may be negative; every other number type refuses a negative value with `value_out_of_range`.
 - Where the README names no code, these choices hold: a string that is neither a colour nor an alias at a colour key is `value_out_of_range`, a string that is not an alias at a number key is `type_mismatch`; a tint or shadow object with a member missing or extra is `type_mismatch`; an empty appearance object is `type_mismatch`; a bad appearance member drops that member only, with its `appearance`.
 - A failed alias drops the override's value in one appearance, so a plain value that fails everywhere gives one diagnostic, not four: diagnostics are unique.
 - That drop takes the whole override at that key in that appearance: a failed `dark-contrast` alias reads the default, even when the override sets a valid `dark`. A `dark-contrast` member that fails validation is absent instead, so it reads the override's `dark`. `ValidationTests` pins both.

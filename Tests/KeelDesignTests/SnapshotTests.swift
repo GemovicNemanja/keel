@@ -17,6 +17,7 @@ extension DesignInForce {
       ("colour-roles", AnyView(ColorSheet())),
       ("data-hues", AnyView(DataSheet())),
       ("type-scale", AnyView(TypeSheet())),
+      ("brand-and-type", AnyView(BrandSheet())),
       ("measures", AnyView(MeasureSheet())),
       ("text-and-layout", AnyView(TextSheet())),
       ("tooltip", AnyView(TooltipSheet())),
@@ -150,7 +151,8 @@ private struct ColorSheet: View {
       ("ok", roles.ok), ("ok-bg", roles.okBg), ("warn", roles.warn), ("warn-bg", roles.warnBg),
       ("danger", roles.danger), ("danger-bg", roles.dangerBg),
       ("danger-border", roles.dangerBorder), ("danger-fill", roles.dangerFill),
-      ("on-danger", roles.onDanger),
+      ("on-danger", roles.onDanger), ("paper-border", roles.paperBorder),
+      ("paper-ink", roles.paperInk),
     ]
     Sheet(title: "Colour roles") {
       LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading) {

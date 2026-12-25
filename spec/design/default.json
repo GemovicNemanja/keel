@@ -25,7 +25,9 @@
     "danger-bg": { "light": "#fef2f2", "dark": "#f43f5e24" },
     "danger-border": { "light": "#fecaca", "dark": "#f43f5e52" },
     "danger-fill": { "light": "#b91c1c", "dark": "#be123c" },
-    "on-danger": "#ffffff"
+    "on-danger": "#ffffff",
+    "paper-border": "#ece6d8",
+    "paper-ink": "#2c2a25"
   },
   "data": {
     "hue": {
@@ -66,6 +68,21 @@
       "medium": 500,
       "semibold": 600,
       "bold": 700
+    },
+    "line-height": {
+      "display": 1.2,
+      "tight": 1.25,
+      "heading": 1.4,
+      "standard": 1.45,
+      "normal": 1.5,
+      "relaxed": 1.6,
+      "notice": 1.67,
+      "code": 2
+    },
+    "tracking": {
+      "display": -0.6,
+      "title": -0.5,
+      "wordmark": -0.3
     }
   },
   "space": {
@@ -93,7 +110,14 @@
     "selected": {
       "light": { "x": 0, "y": 1, "blur": 3, "spread": 0, "color": { "color": "#0f172a", "opacity": 0.12 } },
       "dark": { "x": 0, "y": 1, "blur": 3, "spread": 0, "color": { "color": "#000000", "opacity": 0.3 } }
-    }
+    },
+    "tooltip": { "x": 0, "y": 1, "blur": 3, "spread": 0, "color": { "color": "#000000", "opacity": 0.1 } }
+  },
+  "brand": {
+    "mark": "{color.ink}",
+    "mark-back": { "color": "{color.ink}", "opacity": 0.4 },
+    "wordmark": "{color.ink}",
+    "wordmark-rest": "{color.muted}"
   },
   "glass": {
     "surfaces": ["menu-panel", "menu-switch"],
