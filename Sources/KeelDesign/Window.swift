@@ -277,3 +277,29 @@ public struct KeelCanvasWidth: Layout {
     }
   }
 }
+
+extension EnvironmentValues {
+  /// The tallest a surface laid out by `keelCanvas(width:)` grows: the window follower's bound for
+  /// each window it hosts, a menu panel's own bound for the menu, and nil, no bound, where a long
+  /// surface is drawn whole, as offscreen snapshots draw it.
+  @Entry public var keelTallest: CGFloat? = nil
+}
+
+extension View {
+  /// Lays this surface out at its canvas width, whatever it holds, and no taller than its
+  /// environment's `keelTallest` (`KeelCanvasWidth`). Every window and menu lays out through it,
+  /// so none grows past its bound and its scrolling body gives way instead.
+  public func keelCanvas(width: CGFloat) -> some View {
+    modifier(KeelCanvas(width: width))
+  }
+}
+
+/// A surface at its canvas width and no taller than its environment's bound.
+private struct KeelCanvas: ViewModifier {
+  let width: CGFloat
+  @Environment(\.keelTallest) private var tallest
+
+  func body(content: Content) -> some View {
+    KeelCanvasWidth(width: width, maxHeight: tallest) { content }
+  }
+}

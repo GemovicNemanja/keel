@@ -14,6 +14,8 @@ It implements `spec/design/README.md` sections 1 (registration, live reload in d
 - Glyphs: `GlyphPart`, `GlyphDrawing`, `KeelGlyph` (the generic set), `GlyphView`. An app draws its own mark with a `GlyphDrawing`.
 - Components take words, glyphs and actions from the app and decide nothing from them.
   Window chrome (always solid): `KeelTitleBar`, `KeelSidebar`, `KeelFooter`, `KeelPanel`, `KeelSheet`, `KeelScrollingBody`, `KeelCanvasWidth`; `KeelPresenceFooter` says where a decision confirmed with Touch ID stands (`PresenceStage`) and holds its choices still while the dialog is up or the decision is sent.
+  Windows and long content (section 16): `keelCanvas(width:)` bound by `keelTallest`, `KeelWindowPage` (bar, the one scroll, a question in place, footer, Escape), `KeelWindowControls` (`keelDrawsWindowControls` for snapshots),
+  `KeelPager`, `KeelFooterNote`, `KeelWindowFrame`, `KeelQuestion`, `KeelPageHeading`; steps: `KeelStepBar`, `KeelProgressBar`, `KeelNumberedStep`, `KeelCardGrid`. Widths and bounds are the app's arguments.
   Rows: `KeelListRow`, `KeelFactRow` (`FactText`), `KeelNotice` (neutral is the quiet note), `KeelStatusLine`. Buttons: `KeelButtonStyle` (`.keel(_:size:)`, `.keel(_:size:glyph:glyphSize:)`), `KeelIconButton` (with its `Role` and `Size`), `KeelFooterLink`, `WholeLabelButtonStyle` (`.wholeLabel`). `KeelBadge` (`Size`, `Style`) and `StatusTone`.
   Menus (`Menus.swift`): `KeelSplitButton`, `KeelMenuList`, `KeelMenuGroupLabel`, `KeelMenuItem`, `KeelMenuDivider`, `KeelCheckbox`.
   Panels (`Panels.swift`): `KeelInsetPanel`, `KeelTable`, `KeelTableHeader`, `KeelCheckList`, `KeelQuestionInPlace` (`KeelQuestionPlace`), `KeelFlowLayout`, `KeelPartsText`, `keelRule(_:color:shown:)`.
@@ -51,6 +53,7 @@ It implements `spec/design/README.md` sections 1 (registration, live reload in d
 - `KeelMenu`, `KeelMenuBound`, `KeelMenuFocus`, `KeelMenuRow`, `KeelMenuHead`, `KeelMenuSection`, `KeelMenuSectionLabel`, `KeelMenuFootRow`, `KeelMenuControlRow`, `KeelMenuTile`, `KeelMenuTileRow`, `KeelMenuRowGroup`.
 - `KeelStatusIcon`, `KeelStatusMarks`, `KeelStatusIconImages`, `KeelStatusIconFollower`, `KeelStatusIconHolding`, `KeelStatusIconLabel`.
 - `KeelPresenceFooter` (`sentence`, `announcement`), `PresenceStage` (`choicesEnabled`, `saysRefusal`).
+- `View.keelCanvas(width:)`, `EnvironmentValues.keelTallest`, `EnvironmentValues.keelDrawsWindowControls`, `KeelWindowPage`, `KeelWindowControls`, `KeelPager`, `KeelFooterNote`, `KeelWindowFrame`, `KeelQuestion`, `KeelPageHeading`, `KeelStepBar`, `KeelProgressBar`, `KeelNumberedStep`, `KeelCardGrid`.
 - `GlyphPart` (`fill`, `stroke`), `GlyphDrawing`, `KeelGlyph` (`drawing`, `drawing(size:)`, `large`; `fingerprint`, Lucide's, the one drawing on a 24 point grid), `GlyphView`.
 
 ## Availability
@@ -78,6 +81,8 @@ It implements `spec/design/README.md` sections 1 (registration, live reload in d
 - `StatusIconImages` covers one template size in every state, 1x and 2x bitmaps made once, the drawing centred with the badge leaving it be, the flow's segment over the dimmed drawing, and the frame clock.
   `StatusIconFollowing` drives the follower through a stand-in ticker: flow only while running, phase kept across new marks, one publication per frame, Reduce Motion's still frame, the label's frame.
 - `PresenceFooterRules` covers each stage's sentence, tone, announcement and choices; `DesignInForce/PresenceFooterDrawn` draws every stage in both appearances with no window.
+- `LongContent` proves a page stops at its bound (800 and 480) with its footer in the image's last points, is as tall as its content below it, is drawn whole with no bound, and that the canvas reports content wider than it;
+  a question stops at its bound and a short one stays small. `WindowPartMeasures` proves the window parts' heights are lines plus space steps under the default and a changed design, the card grid's one height, and the bars' fills.
 - `DesignInForce/Snapshots` draws every sheet in light and dark with no window, and the menu panel as glass, as an app lays it (its tint alone), with Reduce Transparency, with Increase Contrast and with glass off; `make snapshots` writes them to a temporary folder for review.
 
 ## Gotchas
