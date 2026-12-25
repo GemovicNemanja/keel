@@ -53,7 +53,7 @@ extension DesignInForce {
         if let folder { try snapshot.png.write(to: folder.appendingPathComponent(file)) }
         index.append(["sheet": "backdrop-stage", "appearance": appearance.rawValue, "file": file])
       }
-      for (name, appearance, snapshot) in try menuPanelSnapshots() {
+      for (name, appearance, snapshot) in try menuPanelSnapshots() + menuSnapshots() {
         #expect(snapshot.distinctColors > 3, "\(name) in \(appearance) draws")
         let file = "\(name)-\(appearance.rawValue).png"
         if let folder { try snapshot.png.write(to: folder.appendingPathComponent(file)) }

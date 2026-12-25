@@ -2,7 +2,7 @@
 
 `KeelDesign` draws with the design configuration in SwiftUI: it puts the resolved design in force for an app, hands every view the tokens of its appearance, provides the foundations (colours, faces and the type scale, text and layout primitives, the tooltip, the glyph grid with Keel's generic glyph set)
 and the components built from them: window chrome, rows, buttons, badges, the segmented switch and the menu panel with the glass rule.
-It implements `spec/design/README.md` sections 1 (registration, live reload in debug builds), 5 (supported appearances), 6 (logging), 7.4 (the glass rule and its fallbacks), 7.5 (motion), 7.6 (the brand), the `KeelDesign` part of 10.1 and 10.2, and the `KeelDesign` row of `PLAN.md` §2.1 and §3.4.
+It implements `spec/design/README.md` sections 1 (registration, live reload in debug builds), 5 (supported appearances), 6 (logging), 7.4 (the glass rule and its fallbacks), 7.5 (motion), 7.6 (the brand), 14 (the menu), the `KeelDesign` part of 10.1 and 10.2, and the `KeelDesign` row of `PLAN.md` §2.1 and §3.4.
 
 ## Purpose
 
@@ -16,9 +16,12 @@ It implements `spec/design/README.md` sections 1 (registration, live reload in d
   Window chrome (always solid): `KeelTitleBar`, `KeelSidebar`, `KeelFooter`, `KeelPanel`, `KeelSheet`, `KeelScrollingBody`, `KeelCanvasWidth`.
   Rows: `KeelListRow`, `KeelFactRow` (`FactText`), `KeelNotice` (neutral is the quiet note), `KeelStatusLine`. Buttons: `KeelButtonStyle` (`.keel(_:size:)`, `.keel(_:size:glyph:glyphSize:)`), `KeelIconButton` (with its `Role` and `Size`), `KeelFooterLink`, `WholeLabelButtonStyle` (`.wholeLabel`). `KeelBadge` (`Size`, `Style`) and `StatusTone`.
   Menus (`Menus.swift`): `KeelSplitButton`, `KeelMenuList`, `KeelMenuGroupLabel`, `KeelMenuItem`, `KeelMenuDivider`, `KeelCheckbox`.
-  Panels (`Panels.swift`): `KeelInsetPanel`, `KeelTable`, `KeelTableHeader`, `KeelCheckList`, `KeelQuestionInPlace` (`KeelQuestionPlace`), `KeelFlowLayout`, `KeelPartsText`, `keelRule(_:color:)`.
+  Panels (`Panels.swift`): `KeelInsetPanel`, `KeelTable`, `KeelTableHeader`, `KeelCheckList`, `KeelQuestionInPlace` (`KeelQuestionPlace`), `KeelFlowLayout`, `KeelPartsText`, `keelRule(_:color:shown:)`.
   Controls (`Controls.swift`): `KeelSwitchLook`, `KeelSwitchButton`, `keelFieldChrome(ground:)`, `KeelSelect`, `KeelToggleChip`.
   Formatting (`Formatting.swift`): `KeelFormatting`, which reads no clock, locale or time zone of its own.
+- The menu (`Menu.swift`): `KeelMenu` lays out the head, the sections and the foot rows at the app's width under its bound (`KeelMenuBound`), as the menu panel's glass.
+  It owns the keyboard's place (`KeelMenuFocus`), steps it with the arrow keys, presses with Return and ends it whenever the panel becomes or resigns key.
+  Rows: `KeelMenuRow`, `KeelMenuHead`, `KeelMenuSection`, `KeelMenuSectionLabel`, `KeelMenuFootRow`, `KeelMenuControlRow`, `KeelMenuTile`, `KeelMenuTileRow`, `KeelMenuRowGroup`. `keelRule(_:color:shown:)` is the hairline the window chrome, the panels and the menu share.
 - Glass (`Glass.swift`): `keelGlass(_:)` draws a `GlassSurface` by the glass rule (`GlassRule`): in an app its tint alone over the host's material (the system's menu bar panel draws the material, corner, edge and shadow); over a backdrop its own corner, border, light and shadow too.
   The menu panel marks its content, so a `KeelSegmentedSwitch` in it is the menu's switch while one in a window stays solid in the colour roles. `keelGlassBackdrop(_:size:)` puts a blurred desktop behind glass for offscreen drawing.
 - Motion (`Motion.swift`): `KeelMotionToken` and the view modifiers `keelAnimates`, `keelTransition`, `keelShown`, `keelCrossfade`, `keelPage`, `keelNumber`, `keelPressed`, `keelSpinning` and `keelStill`, each resolved from `tokens.motion` with its Reduce Motion fallback (`KeelMotion`).
@@ -41,9 +44,10 @@ It implements `spec/design/README.md` sections 1 (registration, live reload in d
 - `View.keelGlass(_:)`, `View.keelGlassBackdrop(_:size:)`, `KeelSegmentedSwitch`.
 - `KeelTitleBar`, `KeelSidebar`, `KeelFooter`, `KeelPanel`, `KeelSheet`, `KeelScrollingBody`, `KeelCanvasWidth`, `KeelListRow`, `KeelFactRow`, `FactText`, `KeelNotice`, `KeelStatusLine`, `KeelBadge`, `StatusTone`, `KeelButtonStyle` (`Role`, `Size`), `KeelIconButton` (`Role`, `Size`), `KeelFooterLink`, `WholeLabelButtonStyle`.
 - `KeelSplitButton`, `KeelMenuList`, `KeelMenuGroupLabel`, `KeelMenuItem`, `KeelMenuDivider`, `KeelCheckbox`.
-- `KeelBadge.Size`, `KeelBadge.Style`, `KeelInsetPanel`, `KeelTable`, `KeelTableHeader`, `KeelCheckList` (`Item`), `KeelQuestionInPlace`, `KeelQuestionPlace`, `KeelFlowLayout`, `KeelPartsText` (`Part`), `View.keelRule(_:color:)`.
+- `KeelBadge.Size`, `KeelBadge.Style`, `KeelInsetPanel`, `KeelTable`, `KeelTableHeader`, `KeelCheckList` (`Item`), `KeelQuestionInPlace`, `KeelQuestionPlace`, `KeelFlowLayout`, `KeelPartsText` (`Part`), `View.keelRule(_:color:shown:)`.
 - `KeelSwitchLook`, `KeelSwitchButton`, `View.keelFieldChrome(ground:)`, `KeelSelect` (`Size`), `KeelToggleChip`.
 - `KeelFormatting` (`Form`).
+- `KeelMenu`, `KeelMenuBound`, `KeelMenuFocus`, `KeelMenuRow`, `KeelMenuHead`, `KeelMenuSection`, `KeelMenuSectionLabel`, `KeelMenuFootRow`, `KeelMenuControlRow`, `KeelMenuTile`, `KeelMenuTileRow`, `KeelMenuRowGroup`.
 - `GlyphPart` (`fill`, `stroke`), `GlyphDrawing`, `KeelGlyph` (`drawing`, `drawing(size:)`, `large`; `fingerprint`, Lucide's, the one drawing on a 24 point grid), `GlyphView`.
 
 ## Availability
@@ -65,6 +69,9 @@ It implements `spec/design/README.md` sections 1 (registration, live reload in d
   `ComponentMeasures` proves heights are lines plus space steps, and a glyph beside words as tall as their line, under the default and a changed design; `GlassDrawn` reads back the panel's tint over the backdrop, its tint alone to the corner as an app lays it, the contrast tint, and each solid fallback.
 - `MotionTests` ports the approved motion's cases: the tokens and their fallbacks, an arrival's offset, the loader's angle, the switch's two edges on `ManualTicker` (stretch, overshoot, settling by 0.45 s, a new choice mid-flight, placement without motion),
   segments as wide selected as not, the thumb following the chosen frame, and `MotionSources`, which refuses a spring, a curve or an animation that names no token in any source but `Motion.swift`.
+- `MenuKeyboard` covers the arrow keys' steps, the bound on every screen and the focus ending on the panel's key changes (a stand-in object, no window).
+  `MenuLayout` proves the menu stops at its bound with its head and foot whole and one scrolling region, grows to rows that arrive after it was laid out, and that every menu part is its lines plus space steps under the default and a changed design.
+  `RowButtons` proves the whole-label style draws as the plain one and that every plain button with a label of its own in the sources takes it.
 - `DesignInForce/Snapshots` draws every sheet in light and dark with no window, and the menu panel as glass, as an app lays it (its tint alone), with Reduce Transparency, with Increase Contrast and with glass off; `make snapshots` writes them to a temporary folder for review.
 
 ## Gotchas

@@ -54,7 +54,7 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
   sets its words in the app's line height, its 16 point glyph centred on them. The first forms are unchanged.
 - `KeelInsetPanel`, `KeelTable` and `KeelTableHeader`, `KeelCheckList`, `KeelQuestionInPlace` with `KeelQuestionPlace`
   (panel, menu, table, window), the `KeelFlowLayout` layout, `KeelPartsText` (a line of words, toned and accented words
-  and quoted data) and the public `keelRule(_:color:)` (`spec/design/README.md` section 13).
+  and quoted data) and the public `keelRule(_:color:shown:)` (`spec/design/README.md` section 13).
 - `KeelDesign` form controls: `KeelSwitchLook` and `KeelSwitchButton`, a switch the app decides; `keelFieldChrome(ground:)`
   for text, secure and time fields; `KeelSelect` (regular, small); and `KeelToggleChip`, such as a day of a week
   (`spec/design/README.md` section 13.6).
@@ -64,6 +64,18 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
 - `spec/design/accessibility.md`: the accessibility rules every part keeps and the tests that hold them, with scans of
   `KeelDesign`'s sources that refuse a plain button with a label of its own that does not take `.wholeLabel`, and any
   system tooltip.
+- `KeelDesign` draws the menu opened from the menu bar icon (`spec/design/README.md` section 14): `KeelMenu`
+  lays out its head, its sections and its foot rows at the app's width, no taller than the bound
+  `KeelMenuBound.tallest(screens:bound:margin:)` gives, the sections alone scrolling past it, and reports the
+  height it needs at any height offered, so the menu bar's panel grows to rows that arrive later. The arrow keys
+  move between the rows the app names, Return presses the focused one, and the keyboard's place ends each time
+  the panel becomes or resigns key; `KeelMenuFocus` hands it to the rows. Its parts: `KeelMenuRow` (the whole
+  row the button, filled under the keyboard and optionally the pointer, with an optional shortcut),
+  `KeelMenuHead`, `KeelMenuSection`, `KeelMenuSectionLabel`, `KeelMenuFootRow`, `KeelMenuControlRow`,
+  `KeelMenuTile`, `KeelMenuTileRow` and `KeelMenuRowGroup` (a row with its own button and the question it asks
+  under it). `keelRule(_:color:shown:)` is public: the hairline the window chrome, the panels and the menu share.
+- `make snapshots` also draws the menu with room for its rows, at its bound, with Reduce Transparency and with
+  Increase Contrast.
 
 ### Changed
 

@@ -4,7 +4,8 @@ import SwiftUI
 /// A hairline in a colour role on one side of a view, outside it, so the view grows by the line.
 struct Rule: ViewModifier {
   let edge: Edge
-  let color: KeyPath<ColorRoles, DesignColor>
+  var color: KeyPath<ColorRoles, DesignColor> = \.edge
+  var shown = true
   @Environment(\.keelTokens) private var tokens
 
   func body(content: Content) -> some View {
@@ -17,9 +18,20 @@ struct Rule: ViewModifier {
     case .trailing: alignment = .trailing
     }
     let across = edge == .top || edge == .bottom
-    return content.padding(Edge.Set(edge), 1).overlay(alignment: alignment) {
-      line.frame(width: across ? nil : 1, height: across ? 1 : nil)
+    return content.padding(Edge.Set(edge), shown ? 1 : 0).overlay(alignment: alignment) {
+      if shown { line.frame(width: across ? nil : 1, height: across ? 1 : nil) }
     }
+  }
+}
+
+extension View {
+  /// A 1 point hairline on one side of this view, outside it, so the view grows by the line: in
+  /// the edge role, or the colour role `color` names; none while `shown` is false, as for the rule
+  /// over a menu's first section, which the head's own rule stands for.
+  public func keelRule(
+    _ edge: Edge, color: KeyPath<ColorRoles, DesignColor> = \.edge, shown: Bool = true
+  ) -> some View {
+    modifier(Rule(edge: edge, color: color, shown: shown))
   }
 }
 

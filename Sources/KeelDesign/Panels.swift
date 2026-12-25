@@ -1,16 +1,6 @@
 import KeelDesignConfig
 import SwiftUI
 
-extension View {
-  /// A hairline on one side of this view, outside it, so the view grows by the line: in the edge
-  /// role, or the colour role `color` names.
-  public func keelRule(_ edge: Edge, color: KeyPath<ColorRoles, DesignColor> = \.edge)
-    -> some View
-  {
-    modifier(Rule(edge: edge, color: color))
-  }
-}
-
 /// A pane for code and output lines: content on the inset fill inside a 1 point edge at the large
 /// radius.
 public struct KeelInsetPanel<Content: View>: View {
