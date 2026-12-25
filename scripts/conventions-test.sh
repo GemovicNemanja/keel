@@ -555,8 +555,10 @@ commit_api() { git -C "$API" add --all && git -C "$API" commit --quiet --no-gpg-
 NO_BREAK="No breaking changes detected in $PKG"
 BREAK=$'1 breaking change detected in '"$PKG"$':\n  API breakage: func two() has been removed'
 BUILD_ERROR=$'error: Build failed'
-# The cases below start from a history without a manifest, which this repository's tree has.
+# The cases below start from a history without a manifest, which this repository's tree has, and
+# a changelog that announces nothing, whatever this repository's own Unreleased section holds.
 git -C "$API" rm --quiet Package.swift
+printf '# Changelog\n\n## Unreleased\n' > "$API/CHANGELOG.md"
 commit_api "build: remove the manifest"
 expect_pass "no manifest skips the check" "skipped, the repository has no Package.swift" -- api_break "$API" 1 "$BREAK"
 printf '%s\n  platforms: [.macOS(.v15)]\n)\n' "$MANIFEST_HEAD" > "$API/Package.swift"
