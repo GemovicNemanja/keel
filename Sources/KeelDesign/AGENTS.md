@@ -16,6 +16,7 @@ It implements `spec/design/README.md` sections 1 (registration, live reload in d
   Window chrome (always solid): `KeelTitleBar`, `KeelSidebar`, `KeelFooter`, `KeelPanel`, `KeelSheet`, `KeelScrollingBody`, `KeelCanvasWidth`; `KeelPresenceFooter` says where a decision confirmed with Touch ID stands (`PresenceStage`) and holds its choices still while the dialog is up or the decision is sent.
   Windows and long content (section 16): `keelCanvas(width:)` bound by `keelTallest`, `KeelWindowPage` (bar, the one scroll, a question in place, footer, Escape), `KeelWindowControls` (`keelDrawsWindowControls` for snapshots),
   `KeelPager`, `KeelFooterNote`, `KeelWindowFrame`, `KeelQuestion`, `KeelPageHeading`; steps: `KeelStepBar`, `KeelProgressBar`, `KeelNumberedStep`, `KeelCardGrid`. Widths and bounds are the app's arguments.
+  Code, diffs and output (section 17): `KeelCodeLines` (`KeelCodeLine`), `KeelDiffLines` over `KeelText`'s `LineDiff` (`KeelDiffWords`), `KeelOutputLines` (`KeelOutputEntry`), `KeelWideLines`.
   Rows: `KeelListRow`, `KeelFactRow` (`FactText`), `KeelNotice` (neutral is the quiet note), `KeelStatusLine`. Buttons: `KeelButtonStyle` (`.keel(_:size:)`, `.keel(_:size:glyph:glyphSize:)`), `KeelIconButton` (with its `Role` and `Size`), `KeelFooterLink`, `WholeLabelButtonStyle` (`.wholeLabel`). `KeelBadge` (`Size`, `Style`) and `StatusTone`.
   Menus (`Menus.swift`): `KeelSplitButton`, `KeelMenuList`, `KeelMenuGroupLabel`, `KeelMenuItem`, `KeelMenuDivider`, `KeelCheckbox`.
   Panels (`Panels.swift`): `KeelInsetPanel`, `KeelTable`, `KeelTableHeader`, `KeelCheckList`, `KeelQuestionInPlace` (`KeelQuestionPlace`), `KeelFlowLayout`, `KeelPartsText`, `keelRule(_:color:shown:)`.
@@ -33,7 +34,7 @@ It implements `spec/design/README.md` sections 1 (registration, live reload in d
 ## Boundaries
 
 - **Platforms:** Darwin only, behind `#if canImport(Darwin)` in `Package.swift`. SwiftUI, AppKit (`NSFont` weights, `NSHostingView` in tests), CoreText, Observation, `os`.
-- **Depends on:** `KeelDesignConfig`. **Must not depend on:** `KeelSnapshots` (test support; its tests use it) or a third-party package.
+- **Depends on:** `KeelDesignConfig`, and `KeelText` for the diff model and inert text. **Must not depend on:** `KeelSnapshots` (test support; its tests use it) or a third-party package.
 - **Sign-off gates:** Public API for every public symbol; Design for any change to how a primitive looks. A new icon, font file or other third-party file also updates `THIRD_PARTY_NOTICES.md`.
 - No colour, size, radius or space value is written here: each comes from `keelTokens`. The exceptions are the format's own constants: 1 point hairlines, the icon set's 16 and 20 point grids (and the fingerprint's 24) and its stroke widths. Line heights are the app's argument, a `type.line-height` token.
   A component's height is its line plus its space steps, never a written height; a glyph beside words is as tall as their line.
@@ -54,6 +55,7 @@ It implements `spec/design/README.md` sections 1 (registration, live reload in d
 - `KeelStatusIcon`, `KeelStatusMarks`, `KeelStatusIconImages`, `KeelStatusIconFollower`, `KeelStatusIconHolding`, `KeelStatusIconLabel`.
 - `KeelPresenceFooter` (`sentence`, `announcement`), `PresenceStage` (`choicesEnabled`, `saysRefusal`).
 - `View.keelCanvas(width:)`, `EnvironmentValues.keelTallest`, `EnvironmentValues.keelDrawsWindowControls`, `KeelWindowPage`, `KeelWindowControls`, `KeelPager`, `KeelFooterNote`, `KeelWindowFrame`, `KeelQuestion`, `KeelPageHeading`, `KeelStepBar`, `KeelProgressBar`, `KeelNumberedStep`, `KeelCardGrid`.
+- `KeelCodeLines`, `KeelCodeLine`, `KeelDiffLines`, `KeelDiffWords`, `KeelOutputLines`, `KeelOutputEntry`, `KeelWideLines`.
 - `GlyphPart` (`fill`, `stroke`), `GlyphDrawing`, `KeelGlyph` (`drawing`, `drawing(size:)`, `large`; `fingerprint`, Lucide's, the one drawing on a 24 point grid), `GlyphView`.
 
 ## Availability
@@ -83,6 +85,7 @@ It implements `spec/design/README.md` sections 1 (registration, live reload in d
 - `PresenceFooterRules` covers each stage's sentence, tone, announcement and choices; `DesignInForce/PresenceFooterDrawn` draws every stage in both appearances with no window.
 - `LongContent` proves a page stops at its bound (800 and 480) with its footer in the image's last points, is as tall as its content below it, is drawn whole with no bound, and that the canvas reports content wider than it;
   a question stops at its bound and a short one stays small. `WindowPartMeasures` proves the window parts' heights are lines plus space steps under the default and a changed design, the card grid's one height, and the bars' fills.
+- `CodeAndOutput` proves a line's indent, the numbers' column, that code wraps inside its room while output keeps its box's width, how each diff row is drawn and said, that output is drawn inert and an error line said in the app's words, and the changed and error lines' fills.
 - `DesignInForce/Snapshots` draws every sheet in light and dark with no window, and the menu panel as glass, as an app lays it (its tint alone), with Reduce Transparency, with Increase Contrast and with glass off; `make snapshots` writes them to a temporary folder for review.
 
 ## Gotchas

@@ -50,7 +50,7 @@ var targets: [Target] = [
   targets += [
     // The default text face's files, registered for the process at the first face lookup.
     .target(
-      name: "KeelDesign", dependencies: ["KeelDesignConfig"], exclude: rules,
+      name: "KeelDesign", dependencies: ["KeelDesignConfig", "KeelText"], exclude: rules,
       resources: [.copy("Fonts")]),
     .testTarget(
       name: "KeelDesignTests",

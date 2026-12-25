@@ -24,6 +24,7 @@ extension DesignInForce {
       ("glyphs", AnyView(GlyphSheet())),
       ("window-chrome", AnyView(WindowSheet())),
       ("window-pages", AnyView(WindowPagesSheet())),
+      ("code-and-output", AnyView(CodeAndOutputSheet())),
       ("rows", AnyView(RowSheet())),
       ("buttons", AnyView(ButtonSheet())),
       ("badges-and-notices", AnyView(BadgeSheet())),

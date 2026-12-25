@@ -140,6 +140,11 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
   with `keelDrawsWindowControls`, for snapshots) and `KeelPager`. `KeelFooterNote`, the footer's greedy sentence.
   `KeelWindowFrame` for offscreen images. `KeelQuestion`, the small window that asks one thing. `KeelPageHeading`.
   Steps: `KeelStepBar`, `KeelProgressBar`, `KeelNumberedStep` and the `KeelCardGrid` layout.
+- `KeelDesign` code, diffs and output (`spec/design/README.md` section 17), every line made inert with `InertText`:
+  `KeelCodeLines` numbers each `KeelCodeLine` and wraps a long one under its own start; `KeelDiffLines` draws a
+  `LineDiff`'s hunks, each changed line on its fill after its mark and said in the app's `KeelDiffWords`;
+  `KeelOutputLines` draws captured output (`KeelOutputEntry`), an error line on the danger fill and said after the
+  app's label, scrolling across inside its box (`KeelWideLines`). `KeelDesign` now depends on `KeelText`.
 
 ### Changed
 
