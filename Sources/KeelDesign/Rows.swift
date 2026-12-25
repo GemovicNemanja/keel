@@ -32,11 +32,33 @@ extension DesignTokens {
 }
 
 /// A badge: a word in its tone's ink at medium weight in the section role, on the tone's fill at
-/// the small radius, led by a glyph as tall as the word's line when given.
+/// the small radius, led by a glyph as tall as the word's line, or by a dot, when given.
 public struct KeelBadge: View {
+  /// How much room the badge takes, when its app gives a size.
+  public enum Size: String, CaseIterable, Sendable {
+    /// `space.8` across and `space.4` down, its glyph or dot `space.6` before the word.
+    case regular
+    /// `space.6` across and `space.2` down, as a state beside a value is drawn.
+    case compact
+  }
+
+  /// How the badge is filled.
+  public enum Style: String, CaseIterable, Sendable {
+    /// On the tone's fill.
+    case filled
+    /// On the surface inside the edge, the hairline inside its padding, such as a default marked
+    /// in a menu.
+    case outlined
+    /// A neutral remark: its word in the body role on the raised fill. A toned one is filled.
+    case remark
+  }
+
   let text: String
   let tone: StatusTone
   let glyph: KeelGlyph?
+  let dot: Bool
+  let size: Size?
+  let style: Style
   @Environment(\.keelTokens) private var tokens
 
   /// A badge reading `text` in `tone`, led by `glyph`.
@@ -44,21 +66,68 @@ public struct KeelBadge: View {
     self.text = text
     self.tone = tone
     self.glyph = glyph
+    dot = false
+    size = nil
+    style = .filled
   }
 
-  /// The glyph and the word on the fill.
+  /// A badge reading `text` in `tone` at `size` in `style`, led by `glyph`, or by a dot in the
+  /// tone's ink, `space.6` across, when `dot` is true and there is no glyph.
+  public init(
+    _ text: String, tone: StatusTone = .neutral, glyph: KeelGlyph? = nil, dot: Bool = false,
+    size: Size, style: Style = .filled
+  ) {
+    self.text = text
+    self.tone = tone
+    self.glyph = glyph
+    self.dot = dot
+    self.size = size
+    self.style = style
+  }
+
+  /// The ink, fill and border the badge draws with.
+  nonisolated static func look(_ tone: StatusTone, _ style: Style, _ roles: ColorRoles) -> (
+    ink: DesignColor, fill: DesignColor, edge: DesignColor?
+  ) {
+    let colors = tone.colors(roles)
+    switch style {
+    case .filled: return (colors.ink, colors.fill, nil)
+    case .outlined: return (colors.ink, roles.surface, roles.edge)
+    case .remark:
+      return tone == .neutral ? (roles.body, roles.raised, nil) : (colors.ink, colors.fill, nil)
+    }
+  }
+
+  /// Across, down, and the gap before the word, for `size`; nil keeps the first form's.
+  nonisolated static func measure(_ size: Size?, _ style: Style, _ space: SpaceScale) -> (
+    across: Double, down: Double, gap: Double
+  ) {
+    let hairline: Double = style == .outlined ? 1 : 0
+    switch size {
+    case nil: return (space.s8, space.s2, space.s4)
+    case .regular: return (space.s8 + hairline, space.s4 + hairline, space.s6)
+    case .compact: return (space.s6 + hairline, space.s2 + hairline, space.s4)
+    }
+  }
+
+  /// The glyph or dot and the word on the fill.
   public var body: some View {
-    let colors = tone.colors(tokens.color)
-    HStack(spacing: tokens.space.s4) {
+    let look = Self.look(tone, style, tokens.color)
+    let measure = Self.measure(size, style, tokens.space)
+    let shape = RoundedRectangle(cornerRadius: tokens.radius.sm)
+    HStack(spacing: measure.gap) {
       if let glyph {
-        GlyphView(glyph, size: tokens.line(.section, weight: .medium), color: Color(colors.ink))
+        GlyphView(glyph, size: tokens.line(.section, weight: .medium), color: Color(look.ink))
+      } else if dot {
+        Circle().fill(Color(look.ink)).frame(width: tokens.space.s6, height: tokens.space.s6)
       }
       Text(verbatim: text).keelType(.section, weight: .medium).lineLimit(1).fixedSize()
     }
-    .foregroundStyle(Color(colors.ink))
-    .padding(.horizontal, tokens.space.s8)
-    .padding(.vertical, tokens.space.s2)
-    .background(RoundedRectangle(cornerRadius: tokens.radius.sm).fill(Color(colors.fill)))
+    .foregroundStyle(Color(look.ink))
+    .padding(.horizontal, measure.across)
+    .padding(.vertical, measure.down)
+    .background(shape.fill(Color(look.fill)))
+    .overlay(shape.strokeBorder(look.edge.map { Color($0) } ?? .clear, lineWidth: 1))
     .accessibilityElement(children: .combine)
   }
 }
@@ -173,6 +242,8 @@ public struct KeelNotice: View {
   let text: String
   let tone: StatusTone
   let glyph: KeelGlyph?
+  let lineHeight: Double?
+  let measured: Bool
   @Environment(\.keelTokens) private var tokens
 
   /// A notice reading `text` in `tone`, led by `glyph`.
@@ -180,6 +251,20 @@ public struct KeelNotice: View {
     self.text = text
     self.tone = tone
     self.glyph = glyph
+    lineHeight = nil
+    measured = false
+  }
+
+  /// A notice at the top of what it speaks for, its words in lines `lineHeight` times their size
+  /// apart (nil: the face's own line): led by `glyph` at 16 points, `space.12` before the words
+  /// and centred on them, `space.16` across and `space.10` down; without a glyph, its words at
+  /// the top, `space.16` in on every side. The hairline sits inside the padding.
+  public init(_ text: String, tone: StatusTone = .neutral, glyph: KeelGlyph?, lineHeight: Double?) {
+    self.text = text
+    self.tone = tone
+    self.glyph = glyph
+    self.lineHeight = lineHeight
+    measured = true
   }
 
   /// The glyph and the words on the panel.
@@ -188,17 +273,23 @@ public struct KeelNotice: View {
     let colors = tone.colors(roles)
     let neutral = tone == .neutral
     let shape = RoundedRectangle(cornerRadius: tokens.radius.lg)
-    HStack(alignment: .top, spacing: tokens.space.s10) {
+    let space = tokens.space
+    let hairline: Double = measured ? 1 : 0
+    let down = measured && glyph == nil ? space.s16 : space.s10
+    HStack(
+      alignment: measured && glyph != nil ? .center : .top,
+      spacing: measured ? space.s12 : space.s10
+    ) {
       if let glyph {
-        GlyphView(glyph, size: tokens.line(.caption), color: Color(colors.ink))
+        GlyphView(glyph, size: measured ? 16 : tokens.line(.caption), color: Color(colors.ink))
       }
-      Text(verbatim: text).keelType(.caption)
+      Text(verbatim: text).keelType(.caption, lineHeight: lineHeight)
         .foregroundStyle(Color(neutral ? roles.muted : roles.body))
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
-    .padding(.horizontal, tokens.space.s16)
-    .padding(.vertical, tokens.space.s10)
+    .padding(.horizontal, space.s16 + hairline)
+    .padding(.vertical, down + hairline)
     .background(shape.fill(Color(neutral ? roles.inset : colors.fill)))
     .overlay(
       shape.strokeBorder(Color(tone == .danger ? roles.dangerBorder : roles.edge), lineWidth: 1)

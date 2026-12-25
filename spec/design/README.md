@@ -1,10 +1,11 @@
 # Design configuration
 
-Keel's look is data. One JSON file defines every colour, type size, space, radius, shadow and glass value an app draws with, and the rule for which surfaces are glass. This folder is the contract for that file.
+Keel's look is data. One JSON file defines every colour, type size, line height, letter spacing, space, radius, shadow, brand and glass value an app draws with, and the rule for which surfaces are glass. This folder is the contract for that file.
 
 | File | What it is |
 |---|---|
 | `README.md` | This contract: the layers, the format, merging, aliases, appearances, validation, versioning and the consumers. |
+| `accessibility.md` | What every part keeps for a screen reader, the keyboard, the pointer and the accessibility settings, and the test that holds each rule. |
 | `design.schema.json` | The JSON Schema (2020-12) of one configuration file, default or override. |
 | `default.json` | Keel's default configuration. Every app that imports Keel draws with it unless it overrides values. |
 | `examples/` | Override files: `one-colour.json`, `accent-and-radius.json`, `dark-only-language.json`. |
@@ -28,7 +29,7 @@ A configuration file is one JSON object, UTF-8, with these top-level members:
 | `$schema` | no | A path or URL to the schema, for editors. Never merged. |
 | `description` | no | What the file is, for people. Never merged. |
 | `appearances` | no | The appearances the design supports: `["light", "dark"]`, `["light"]` or `["dark"]`. |
-| `color`, `data`, `type`, `space`, `radius`, `shadow`, `glass` | no | Groups of tokens (section 7). |
+| `color`, `data`, `type`, `space`, `radius`, `shadow`, `brand`, `glass`, `motion` | no | Groups of tokens (section 7). |
 
 **Keys and key paths.** A group is an object of keys; a leaf is a key that holds a token. A key path joins keys with dots from the top: `color.edge`, `type.size.body`, `glass.menu-panel.solid.fill`. Keys are lowercase with hyphens, or digits (`space.12`). The set of key paths and the token type of each is fixed by the schema; a file cannot add keys.
 
@@ -38,7 +39,10 @@ A configuration file is one JSON object, UTF-8, with these top-level members:
 |---|---|---|
 | colour | `"#rrggbb"`, `"#rrggbbaa"` (alpha as a byte), an alias, or a tint `{ "color": <hex or alias>, "opacity": 0-1 }` | sRGB. A tint multiplies the colour's alpha by `opacity`. |
 | dimension | a number of points, at least 0, or an alias | Sizes, spaces, radii, blur. |
-| factor | a number at least 0, or an alias | Unitless multipliers (`glass.backdrop-saturation`). |
+| factor | a number at least 0, or an alias | Unitless multipliers (`glass.backdrop-saturation`, `type.line-height.*`). |
+| fraction | a number from 0 to 1, or an alias | An opacity or a spring's bounce (`motion.pressed-opacity`). |
+| duration | a number of seconds, at least 0, or an alias | How long a motion takes (`motion.fade`). |
+| tracking | a number of points, negative to tighten, or an alias | Letter spacing (`type.tracking.*`). |
 | weight | an integer 1-1000, or an alias | 400 is regular, 700 bold. |
 | shadow | `{ "x", "y", "blur", "spread", "color" }` (numbers in points and a plain colour), or an alias | A drop shadow. |
 | heat levels | an array of five opacities, each above 0 and at most 1, strictly ascending | Section 7.2. |
@@ -72,7 +76,7 @@ An alias is a string `"{key.path}"` in place of a plain value: `"data": { "grid"
 - **Overriding an aliased key.** A plain value or an appearance member in O at an aliased key replaces the alias where it applies: `"grid": { "dark": "#222222" }` fixes dark (and dark with Increase Contrast) to that colour and leaves the light alias in place. A new alias at that key re-points it: `"goal": "{color.muted}"`. `fixtures/alias-override.json` checks both.
 - **Tints of aliases.** A tint's `color` may be an alias: `{ "color": "{color.accent}", "opacity": 0.16 }` follows the accent. Alpha multiplies along a chain: an alias to a tinted value, tinted again, takes both opacities.
 - **Chains** are allowed and resolve to the end. A chain that returns to a key on it is a cycle.
-- **Allowed types.** Aliases point at colour, dimension, factor, weight and shadow leaves, of the same type as the key that holds them. Arrays cannot be aliased and cannot hold aliases.
+- **Allowed types.** Aliases point at colour, dimension, factor, fraction, duration, tracking, weight and shadow leaves, of the same type as the key that holds them. Arrays cannot be aliased and cannot hold aliases.
 - **Failures.** An alias whose target is not a leaf (`alias_unknown_target`), whose target has another type (`alias_type_mismatch`), or that is part of a cycle (`alias_cycle`) is dropped if it came from O, and its key keeps D's value in that appearance; resolution then runs again. For a cycle, every value of O on the cycle is dropped. The default never fails to resolve on its own (section 5), so this always ends.
 
 ## 5. Resolution
@@ -131,6 +135,7 @@ Values live in `default.json` only; this section says what each key is for. Sect
 | `danger`, `danger-bg` | Failure or a destructive word, and its badge fill. |
 | `danger-border` | A danger panel's border. |
 | `danger-fill`, `on-danger` | A destructive button's fill, and the text on it. |
+| `paper-border`, `paper-ink` | Words the app quotes from a source it does not check, set apart from its own: the border around them and their ink. They keep one value in every appearance, on the light ground the quote keeps. |
 
 ### 7.2 Data (`data.*`)
 
@@ -152,10 +157,13 @@ Values live in `default.json` only; this section says what each key is for. Sect
 | `type.family.text`, `type.family.mono` | The text face and the face for quoted data. Keel bundles the default text face's files and registers them at launch; when no listed family is available the platform's system face is used. |
 | `type.size.display`, `title`, `metric`, `heading`, `body`, `caption`, `section`, `mono` | The type scale in points: a display number, a window's or sheet's title, a metric's value, a panel heading, body text, captions and meta lines, uppercase section labels, quoted data. |
 | `type.weight.regular`, `medium`, `semibold`, `bold` | The four weights the design uses. |
+| `type.line-height.display`, `tight`, `heading`, `standard`, `normal`, `relaxed`, `notice`, `code` | Line heights as multiples of the size: a display line, a title's, a dialog's heading, every line that names no other, a footer's note, a summary or a sentence in a panel, a notice's words, a line of code or output. A line box never stands shorter than the face's own line. |
+| `type.tracking.display`, `title`, `wordmark` | Letter spacing in points: display text, a title, a wordmark. Other text is not tracked. |
 | `space.2` to `space.24` | The spacing scale, named by its default value in points. |
 | `radius.sm`, `md`, `lg`, `xl` | Corner radii: a badge, a button or row or field, a panel, a large card. |
 | `shadow.floating` | The shadow under a floating panel (the menu panel). |
 | `shadow.selected` | The shadow under a selected segment of a segmented switch. |
+| `shadow.tooltip` | The shadow under a tooltip card. |
 
 ### 7.4 Glass (`glass.*`)
 
@@ -163,7 +171,7 @@ Values live in `default.json` only; this section says what each key is for. Sect
 
 | Keys | Their job |
 |---|---|
-| `backdrop-blur`, `backdrop-saturation` | The blur radius and saturation of what shows through glass, where Keel draws the material itself (offscreen snapshots, consumers without a system material). |
+| `backdrop-blur`, `backdrop-saturation` | The blur radius and saturation of what shows through glass, where Keel draws the material itself (offscreen snapshots). |
 | `menu-panel.fill`, `border`, `highlight` | The panel's tint over the material, its 1 point border, and its 1 point light along the top edge inside the border. The default fill is `color.surface` at an opacity, so it follows the surface. |
 | `menu-panel.shadow`, `radius` | The panel's shadow and corner where Keel draws the panel's shape itself; the system's own panel keeps its own. |
 | `menu-panel.solid.fill`, `solid.border` | The panel where it is solid. No highlight is drawn. |
@@ -171,15 +179,51 @@ Values live in `default.json` only; this section says what each key is for. Sect
 | `menu-switch.selected`, `selected-border`, `selected-highlight`, `selected-shadow` | The selected segment's fill, border, top light and shadow. |
 | `menu-switch.solid.track`, `track-border`, `selected`, `selected-border` | The switch where it is solid. No highlight or shadow is drawn. |
 
-**When glass is solid.** A glass surface is drawn with its `solid` values when it is not in `glass.surfaces`, when Reduce Transparency is on, or when Increase Contrast is on. Otherwise:
+**Where the material comes from.** The menu panel sits in the system's own menu bar panel, as the system's menu bar menus do. That panel draws the material, the corner, the edge and the shadow; Keel lays only `menu-panel.fill` over it, and the panel's rows, tiles, badges and buttons keep their own fills over that. The app leaves the system's material in place: a panel whose material is taken away shows the tint over nothing, flat and opaque. Offscreen drawing has no desktop and no system panel, so there a fixed backdrop, blurred by `backdrop-blur` and saturated by `backdrop-saturation`, stands in for the material, and Keel draws the panel's corner (`radius`), `border`, `highlight` and `shadow` itself. The segmented switch lays its tints, borders and lights over the panel's ground in both cases. Nothing here needs an API newer than macOS 15.
 
-| Platform | Menu panel | Segmented switch |
+**When glass is solid.**
+
+| Setting | Menu panel | Segmented switch |
 |---|---|---|
-| macOS 26 and later | The system's Liquid Glass material under `fill`, with `border` and `highlight` over it. | Its tints, borders and lights over the panel's material. |
-| macOS 15 | The system's behind-window material (`NSVisualEffectView`) under the same `fill`, `border` and `highlight`. | The same. |
-| Offscreen snapshots | `backdrop-blur` and `backdrop-saturation` applied to a fixed backdrop, under the same tints. | The same. |
+| The surface is not in `glass.surfaces` | Its `solid` values. | Its `solid` values. |
+| Reduce Transparency | Its `solid` values: `solid.fill` over the system's material, which then draws opaque itself. | Its `solid` values. |
+| Increase Contrast | Glass, with the contrast appearance's values: the default thickens `fill` to 0.85 opacity and gives `border` the control edge (`color.control-edge`), so the tint reads as nearly solid. | Its `solid` values. |
 
-Only the macOS 26 row uses an API that needs macOS 26 (`glassEffect(_:in:)` with `Glass.tint(_:)`); everything else in this format works from macOS 15.
+### 7.5 Motion (`motion.*`)
+
+Five tokens say what a motion is for; every animation a consumer draws with `KeelDesign` names one. Springs carry what is interrupted on to its new target with the velocity it had, so nothing waits for a motion to end before the person can act. Reduce Motion replaces every spring with a short fade; opacity is not motion, so a fade and a pressed button's dimming stay.
+
+| Token | What moves | Its motion | With Reduce Motion |
+|---|---|---|---|
+| select | An indicator travelling between options: a segmented switch's selected segment. | Two springs, one per edge: the edge in the direction of travel on `select-front`, the other on `select-back`, so the segment stretches toward where it goes and settles as its back edge catches up. The words under it hold still: each segment is as wide selected as not, and each word's ink and weight crossfade on `state`. | The segment fades out where it was and in where it lands, over `fade`. |
+| state | A control or mark changing in place: a knob, a check, a chip, a count. A count's changed digits roll. | `state`. | A crossfade over `fade`. |
+| reveal | Something appearing in place: a question, an editor, an in-panel sheet, a page. | In on `reveal-in`, coming `drop` down from its edge while it fades in; out on `reveal-out`, a fade. A page fades in where the last one was, which leaves at once. | In over `fade`, out over `fade-out`, fades only. |
+| list | Rows inserted or removed, and their siblings closing the gap. | `list`; an inserted row comes `rise` down from its edge while it fades in, a removed one fades out. | A fade over `fade`. |
+| press | A button's pressed look. | Pressing is instant; the button dims to `pressed-opacity` and eases back over `press-release` on release. | The same. |
+
+| Keys | Their job |
+|---|---|
+| `select-front`, `select-back`, `state`, `reveal-in`, `reveal-out`, `list` | The springs, each a `duration` and a `bounce`. Only `select-front` bounces; every exit is quicker than its entrance, and small things move faster than large ones. |
+| `pressed-opacity`, `press-release` | A pressed button's opacity, and how long it takes to come back. |
+| `fade`, `fade-out` | Reduce Motion's crossfade, and its exit for what appeared in place. |
+| `tooltip-in`, `tooltip-out` | The tooltip card's fade in and out; the card never moves. |
+| `rise`, `drop` | How far an inserted row and a revealed view come from, in points. |
+| `spin-period` | One turn of a running loader, linear; still under Reduce Motion. |
+
+**Never animated:** keyboard focus moving between rows, hover, a running time, the colours when the appearance flips, and a window or the menu panel opening. A view that would otherwise follow a change around it takes `keelStill()`. A whole state published at once is never wrapped in an animation, since that would animate every colour, size and word in it.
+
+### 7.6 Brand (`brand.*`)
+
+An app's mark is its own drawing, in two tones of one ink: its back parts are drawn first and its front parts cross over them. Its wordmark is two parts of one word set directly one after the other, the first in the bold weight and the rest in the regular one. The app supplies the drawings and the words; these keys give their colours.
+
+| Key | Its job |
+|---|---|
+| `mark` | The mark's front parts. Default: an alias of `color.ink`. |
+| `mark-back` | The mark's back parts. Default: `color.ink` at 40 percent. |
+| `wordmark` | The wordmark's strong part. Default: an alias of `color.ink`. |
+| `wordmark-rest` | The rest of the wordmark. Default: an alias of `color.muted`; a wordmark in one ink sets it to `{color.ink}`. |
+
+The mark stands bare, with no tile, border or corner; the tile of an app icon is the icon's, never these keys'. A lockup sets the mark, then `space.8`, then the wordmark on one line, and is read as one header named for the app.
 
 ## 8. Versioning
 
@@ -197,7 +241,7 @@ Keel's keys are neutral. The canvas that the default values come from, and the a
 
 ### 10.1 Swift (KeelDesignConfig and KeelDesign)
 
-A sketch of the public API. Names are settled in those packages' pull requests, under Keel's public API gate. The model, merge and resolver are `KeelDesignConfig` and import only Foundation, so they build and run their fixture tests on Linux; the SwiftUI layer is `KeelDesign`, Darwin only. Everything builds for macOS 15 except the glass material's macOS 26 path, which sits behind `if #available(macOS 26, *)`.
+A sketch of the public API. Names are settled in those packages' pull requests, under Keel's public API gate. The model, merge and resolver are `KeelDesignConfig` and import only Foundation, so they build and run their fixture tests on Linux; the SwiftUI layer is `KeelDesign`, Darwin only. Everything builds for macOS 15.
 
 ```swift
 // KeelDesignConfig: Foundation only.
@@ -235,11 +279,13 @@ public enum DesignResolver {
 public struct DesignTokens: Sendable, Equatable {
     public let color: ColorRoles      // canvas, surface, ..., controlEdge, onDanger
     public let data: DataTokens       // hue(_:), hueOrder, heat(_:) (five colours), grid, goal, ...
-    public let type: TypeTokens       // family.text, family.mono, size.*, weight.*
+    public let type: TypeTokens       // family.*, size.*, weight.*, lineHeight.*, tracking.*
     public let space: SpaceScale
     public let radius: Radii
     public let shadow: Shadows
     public let glass: GlassTokens     // surfaces, menuPanel, menuSwitch, backdrop
+    public let motion: MotionTokens   // the springs (DesignSpring), fades, distances, spin period
+    public let brand: BrandColors     // mark, markBack, wordmark, wordmarkRest
 }
 
 // KeelDesign: SwiftUI, Darwin only.
@@ -265,12 +311,61 @@ extension View {
     /// Draws `surface` as glass or solid per section 7.4, reading
     /// `accessibilityReduceTransparency` and `colorSchemeContrast`.
     public func keelGlass(_ surface: GlassSurface) -> some View
+    /// Motion per section 7.5, reading `accessibilityReduceMotion`: each names a
+    /// `KeelMotionToken` (select, state, reveal, list, press).
+    public func keelAnimates<V: Equatable>(_ token: KeelMotionToken, value: V) -> some View
+    public func keelTransition(_ token: KeelMotionToken, from edge: VerticalEdge = .top) -> some View
+    public func keelShown(_ shown: Bool, _ token: KeelMotionToken = .state) -> some View
+    public func keelCrossfade<V: Hashable>(_ value: V) -> some View
+    public func keelPage<K: Hashable>(_ key: K) -> some View
+    public func keelNumber<V: Equatable>(_ value: V) -> some View
+    public func keelPressed(_ pressed: Bool) -> some View
+    public func keelSpinning() -> some View
+    public func keelStill() -> some View
 }
 ```
 
 An app calls `KeelDesign.register(configuration:)` in its `App` initializer, or in `applicationWillFinishLaunching` for an AppKit app, with its bundled file. In debug builds it may pass the file's path in its source tree instead, so an edit there redraws the running app. The watcher observes the file's folder, because editors replace files by renaming, and coalesces bursts of events into one reload. Views read `@Environment(\.keelTokens)`; nothing reads a colour literal.
 
-### 10.2 Other languages
+### 10.2 Type, appearance and brand in KeelDesign
+
+These are `KeelDesign`'s, beside the sketch above.
+
+```swift
+extension DesignTokens {
+    /// The AppKit face of `font(_:weight:)`, for measuring and for drawing outside SwiftUI.
+    public func nsFont(_ role: TypeRole, weight: TypeWeight = .regular) -> NSFont
+}
+
+/// The appearance a person picks: the Mac's, or always light, or always dark. The raw values
+/// are a settings file's words; the words a person reads are the app's.
+public enum AppearancePreference: String, CaseIterable, Sendable {
+    case system, light, dark
+    public var colorScheme: ColorScheme? { get }          // for preferredColorScheme(_:)
+    public var appearanceName: NSAppearance.Name? { get } // aqua, darkAqua, nil
+    public var appearance: NSAppearance? { get }          // for NSApplication.appearance
+}
+
+/// Section 7.6, each part's colour from `brand.*`.
+public struct KeelMark: View {
+    public init(back: GlyphDrawing, front: GlyphDrawing, size: Double)
+}
+public struct KeelWordmark: View {
+    public init(strong: String, rest: String, role: TypeRole = .heading,
+                tracking: Double? = nil,      // nil: type.tracking.wordmark
+                lineHeight: Double? = nil)    // nil: the face's own line
+}
+public struct KeelLockup: View {
+    public init(name: String, gap: Double? = nil,  // nil: space.8
+                mark: KeelMark, wordmark: KeelWordmark)
+}
+```
+
+- **Line heights and letter spacing** are tokens a view passes: `keelType(.title, weight: .semibold, lineHeight: tokens.type.lineHeight.tight)` followed by `.tracking(tokens.type.tracking.title)`.
+- **The appearance preference** is applied by the app where it draws: `NSApp.appearance = preference.appearance` for an AppKit app, or `preferredColorScheme(preference.colorScheme)` on a SwiftUI scene. `keelDesign()` follows the appearance the view is drawn in, so the change redraws every view, and Increase Contrast still picks the contrast appearance on top of it. Keel never stores the preference; the app keeps it where it keeps its other settings.
+- **The brand.** `KeelMark` draws the app's two drawings on one square, back first; its stroke widths are the drawings' own, on their grid. `KeelWordmark` is one run of text, so a screen reader hears one word. `KeelLockup` centres the two on one line and is one accessibility element: a header labelled `name`.
+
+### 10.3 Other languages
 
 A consumer in another language, such as a plugin written in JavaScript, reads `default.json` and the app's file and applies sections 3 to 6 itself: the same merge, aliases, appearances and canonical colours. It validates with `design.schema.json`, refuses a file only for the four refusal codes, and treats any other invalid value as absent. It runs the `fixtures/` cases as its conformance tests; a case it fails is a bug in the consumer, never a change to the fixture. It does not need to emit Keel's exact diagnostics, but the resolved values it draws must equal the fixtures'.
 
@@ -313,6 +408,7 @@ Paths are relative to the fixture. `diagnostics` is the exact set, in any order,
 | `alias-override.json` | Overriding an aliased key per appearance; re-pointing an alias; a tinted alias. |
 | `merge-rules.json` | Member-wise merging, contrast members, a plain default split by appearance, arrays replaced. |
 | `diagnostics.json` | Every per-value diagnostic, including a cycle, and that the rest of the file still applies. |
+| `type-and-brand.json` | Line heights, negative and aliased letter spacing, the paper roles, the tooltip shadow, and the brand colours following the ink and the muted role. |
 | `format-version-unsupported.json`, `format-version-missing.json` | Whole-file refusal. |
 
 ## 12. Where the default values come from
@@ -320,9 +416,109 @@ Paths are relative to the fixture. `diagnostics` is the exact set, in any order,
 - **Colour roles, data, type, space and radii** are the design canvas's tokens, light and dark, with aliases kept as aliases (`data/grid` is `edge`, and so on). The dark values are the cooler blue-grey palette.
 - **Glass** values are the values the owner decided for the menu bar panel (decision record 0001 fixes where glass appears): the panel's tint in each appearance, its dark border and top light, the switch's track, border, selected fill and selected border. The values that decision leaves to the canvas (the light panel's border and top light, the switch's top lights, both shadows, the panel's 16 point corner, the 40 point blur and 1.5 saturation) are read from the canvas's menu artboards. The panel's tint is written as `color.surface` at the decided opacities, which equals the decided colours in both appearances.
 - **Heat levels** are the canvas's violet ramp, whose alphas are 16, 36, 60, 84 and 100 percent; the derived ramp reproduces each `data/heat-n` token byte for byte.
-- **Not in the default:** Increase Contrast values (the canvas defines none, so contrast appearances read their base); border and fill roles for `ok` and `warn` (the canvas defines them for `danger` only); line heights and letter spacing (not canvas tokens).
+- **Increase Contrast** values exist only for the menu panel's `fill` and `border` (section 7.4), from the approved menu's behaviour: its tint at 0.85 opacity and its border at the control edge. Every other key's contrast appearances read their base.
+- **Motion** values are the motion system the owner approved for the menu bar menu: its five tokens' springs, fades, distances and the loader's period, unchanged.
+- **Line heights, letter spacing, the paper roles and the tooltip shadow** are the values the canvas's window pages set on their text, their quoted words and their tooltip card, which the canvas writes on each layer rather than as tokens.
+- **Brand** colours are the canvas's menu head: the mark's back parts at 40 percent of the ink, and the wordmark's rest in the muted role.
+- **Not in the default:** Increase Contrast values other than the menu panel's (the canvas defines none); border and fill roles for `ok` and `warn` (the canvas defines them for `danger` only).
 
-## 14. The menu bar icon
+## 13. Components
+
+How `KeelDesign`'s components are drawn from the tokens. Every measure is a line of the type scale plus space steps, the hairline, or the icon set's 16 point grid; no component holds a colour or a size of its own. A component takes its words, glyphs and actions from the app and decides nothing from them.
+
+### 13.1 Buttons
+
+`KeelButtonStyle` (`.keel(_:size:)`, and `.keel(_:size:glyph:glyphSize:)` with a leading glyph):
+
+| Role | Fill, edge and words | Off |
+|---|---|---|
+| `primary` | `action` inside an `action` edge, words in `action-text` | `raised`, words in `muted` |
+| `secondary` | `surface` inside `control-edge`, words in `body`; `raised` while pressed | the same frame, words in `muted` |
+| `secondaryDestructive` | as `secondary`, words in `danger`: a deletion offered beside other choices | the same frame, words in `muted` |
+| `destructive` | `danger-fill` inside a `danger-fill` edge, words in `on-danger` | `raised`, words in `muted` |
+| `quiet` | no frame, words in `body`; `raised` while pressed | words in `muted` |
+| `link` | as `quiet`, its words underlined, at `radius.sm`, `space.8` across at every size | words in `muted` |
+
+| Size | Words | Across | Down | Glyph gap |
+|---|---|---|---|---|
+| `regular` | `body`, medium | `space.12` | `space.10` | `space.8` |
+| `small` | `caption`, medium | `space.10` | `space.6` | `space.6` |
+| `compact` | `caption`, medium | `space.8` | `space.4` | `space.6` |
+
+Every role but `link` is at `radius.md`. A leading glyph is drawn in the words' colour, as tall as their line unless the app gives its side. `KeelIconButton` is one glyph in the `secondary` square: a 16 point glyph padded by `space.6` (`regular`), or a glyph as tall as a medium `section` line padded by `space.4` and the hairline (`compact`); its glyph is in `body` (`standard`), `ink` (`emphasized`, an action that turns something on) or `danger` (`destructive`), and in `muted` when off. Its label is what a screen reader says, followed by the app's hint; its tooltip shows the app's help, such as why it is off, or else its label.
+
+### 13.2 Split buttons and menus
+
+`KeelSplitButton` is one `primary` button at the regular size in two parts: the words after their glyph, `space.12` across, a hairline in `control-edge` the full height, and a 16 point chevron `space.8` across that shows the app's menu under the button. The main part runs the app's action; the chevron sets the binding the menu shows while, which the app reads to learn the menu opened. Off, both parts sit on `raised` in `muted`. A screen reader hears two buttons, both named by the words.
+
+A menu is `KeelMenuList` (its rows on `surface`, padded by `space.6`, as wide as the app sets) holding `KeelMenuGroupLabel` (a heading at medium `section` in `muted`, `space.10` across, `space.8` above and `space.4` below), `KeelMenuItem` (a whole-width button `space.10` across and at least a `body` line plus `space.8` above and below, on `raised` at `radius.md` while it is the selected one or under the pointer) and `KeelMenuDivider` (a hairline in `edge`, `space.4` in from the sides and `space.6` from the rows). `KeelCheckbox` draws a box as tall as a medium `section` line at `radius.sm`: off on `surface` inside `control-edge`, on on `action` with a check in `action-text`; the row it sits in takes the click and says the state.
+
+### 13.3 Badges and notices
+
+`KeelBadge` sets its word at medium `section` on `radius.sm`, led by a glyph as tall as the word's line or a dot `space.6` across in the tone's ink. Given a size, `regular` is `space.8` across and `space.4` down with `space.6` before the word, `compact` `space.6` and `space.2` with `space.4`; without one it keeps its first form, `space.8` and `space.2` with `space.4`. Its style is `filled` (the tone's ink on its fill), `outlined` (the tone's ink on `surface` inside `edge`, the hairline inside the padding) or `remark` (a neutral word in `body` on `raised`; a toned one is filled).
+
+`KeelNotice` given its words' line height is the notice at the top of what it speaks for: its words in the `caption` role in those lines, a 16 point glyph centred on them `space.12` before them, `space.16` across and `space.10` down; without a glyph its words sit at the top, `space.16` in on every side; the hairline sits inside the padding. Its colours are the first form's: a neutral notice on `inset` in `muted`, a toned one on its fill in `body`, a danger one inside `danger-border`.
+
+### 13.4 Panels, tables and questions in place
+
+- `KeelInsetPanel` holds code and output lines: on `inset` inside `edge` at `radius.lg`.
+- `KeelTable` is a `KeelPanel` with a hairline in `edge` under every row but the last, its rows keyed by the app's identity. `KeelTableHeader` is a bar on `raised` over a rule inside it, its words at medium `caption` in `body`, `space.20` across and `space.10` down.
+- `KeelCheckList` leads each line with a 16 point check in `ok` or a cross in `muted`, `space.10` before its words in `body`, the lines `space.12` apart; the app's words say which way each went.
+- `KeelQuestionInPlace` asks before a deletion or a stop, on `danger-bg`: its title at medium `body` in `ink` over its sentence in `caption` in `body`, then the app's small buttons at its end. `KeelQuestionPlace` sets its frame: `panel` (inside `danger-border` at `radius.lg`, `space.16` in, words `space.4` apart, buttons `space.12` under them), `menu` (inside `danger-border` at `radius.md`, `space.12` across and `space.10` down, `space.2`, `space.10`), `table` (over a `danger-border` rule, `space.20` across and `space.12` down, `space.4`, `space.12`) and `window` (under a `danger-border` rule, `space.24` across and `space.12` down, `space.4`, `space.12`). A framed one has the hairline inside its padding.
+
+### 13.5 Layout and lines of parts
+
+- `keelRule(_:color:shown:)` draws a hairline on one side of a view, outside it, in `edge` or the colour role the app names; none while `shown` is false.
+- `KeelFlowLayout` lays its subviews in rows, as many as fit, the app's space step apart across and down; one wider than the row is offered the row's width.
+- `KeelPartsText` sets a line of parts in one role: words in the line's colour role, toned words in the tone's ink, accented words in `accent`, quoted data in the face for quoted data; a screen reader hears the parts joined.
+
+### 13.6 Switches, fields, selects and chips
+
+- `KeelSwitchLook` is a capsule as tall as its knob and `space.2` on either side, as wide as two knobs and `space.2` on either side; the knob is as tall as a `section` line at medium weight (32 by 18, a 14 point knob, at the default tokens). On, the `action` track with the knob in `action-text` at its end; off, the `raised` track inside `edge` with a knob the hairline smaller on each side, on `surface` inside a `control-edge` ring, at its start.
+- `KeelSwitchButton` shows that look in a button, so the app's state says whether it is on: it runs the app's action, shows the app's help in its tooltip, and a screen reader hears its label, the toggle trait, whether it is on, and its hint.
+- `keelFieldChrome(ground:)` draws a field's chrome round a text field, a secure field, a time field or a menu's label: `space.12` and the hairline across, `space.8` down, on `surface` or the colour role the app names (`canvas` or `inset` on a dark page) inside `control-edge` at `radius.md`.
+- `KeelSelect` is a menu drawn as a field: its value in `ink` and a 16 point chevron in `muted`. `regular` sets the value in `body` `space.8` before the chevron, `space.12` across; `small` at medium `caption` `space.6` before it, `space.10` across. A screen reader hears its name and its value.
+- `KeelToggleChip` is chosen or not, such as a day of a week: its word at medium `caption` centred in a square of 16 points and `space.6` on each side at `radius.md`; chosen on `action` in `action-text`, otherwise on `surface` inside `control-edge` in `body`. A screen reader hears its name and whether it is chosen.
+
+### 13.7 Instants and byte counts
+
+`KeelFormatting` writes an instant in the system's words for the now, locale, time zone and calendar its app gives it, so an instant reads alike in a window, a snapshot and a test; it reads no clock, locale or time zone of its own. Every word around an instant is the app's. `date(fromTimestamp:)` reads an RFC 3339 timestamp with or without fractional seconds; `string(timestamp:_:startsSentence:)` writes one in a form, or returns it as it is when it cannot be read. The forms (`KeelFormatting.Form`):
+
+| Form | Today | Within one day | Within six days | Further |
+|---|---|---|---|---|
+| `clock` | "10:31" | as `dayAndClock` | as `dayAndClock` | as `dayAndClock` |
+| `time` | "10:31" | "10:31" | "10:31" | "10:31" |
+| `clockOrShortDay` | "9:00" | "Mon" | "Fri" | "Sep 8", "Sep 8, 2025" in another year |
+| `day` | "today" | "tomorrow", "yesterday" | "Sunday" | "Saturday, Oct 3" |
+| `dayAndClock` | "today at 7:00" | "tomorrow at 7:00" | "Sunday at 9:00" | "Saturday, Oct 3 at 10:00" |
+| `shortDate` | "Sep 15" | "Sep 16" | "Sep 18" | "Sep 18, 2025" in another year |
+
+A day is counted in the calendar's days in its time zone. Days within one of today take the system's names, capitalized when the instant starts a sentence; the time of day is the system's shortened time in every form, so a region that writes its own hour in a day and time ("09:30") still reads "9:30" beside a bare time. `bytes(_:locale:)` writes a byte count in the system's file style.
+
+## 14. The menu
+
+The menu opened from the menu bar icon is drawn by `KeelMenu` in `KeelDesign`, as the `menu-panel` glass surface (section 7.4). Its parts take words, glyphs, keys and actions from the app and decide nothing from them; every measure comes from the configuration, except the 20 point drawings of the icon set's tiles and the 1 point rules.
+
+**Layout.** Top to bottom: the head over a 1 point rule in `color.edge`; the sections, one region; the foot rows in `space.8` of padding, under a rule only when sections show, since the head's rule stands for the first one. The menu is the app's width, and no taller than its bound: the app's own height (the first consumer's is 720) and never more than the visible height of the lowest screen less the app's margin above and below, since the screen the panel opens on is known only once it shows (`KeelMenuBound.tallest(screens:bound:margin:)`). While the head, sections and foot fit under the bound the menu is as tall as they are; past it, the head and the foot keep their height and the sections alone give way and scroll as one. The menu reports the height it needs at any height it is offered, so a menu bar panel sized earlier grows to rows that arrive later and shrinks when they go.
+
+**Keyboard.** The app names, in order, every row the keyboard reaches. Down moves to the next row and Up to the previous, stopping at the first and the last; from no row, Down goes to the first and Up to the last. Return presses the row the keyboard is on and hands its key to the app. A row the keyboard reaches is scrolled into view. The keyboard's place ends each time the panel becomes key, as it opens, and resigns it, as it closes, so the menu opens with no row focused. A row answers a Command shortcut while the menu shows only when the app gives it one.
+
+**Rows.**
+
+| Part | What it draws |
+|---|---|
+| `KeelMenuRow` | The whole row is the button. While the keyboard is on it, and with `hovers` while the pointer is, it sits on `color.raised` at `radius.md`; the fill moves at once, never animated. |
+| `KeelMenuHead` | The app's brand, heard as the title and a heading, an accessory at its end, and notes under them in `type.size.caption` in `color.muted`, `space.16` across and `space.12` down. Its first line keeps the app's least height, so a badge that comes and goes leaves the head's height alone. |
+| `KeelMenuSection` | Rows `space.2` apart and `space.8` in from the edges, under a rule when the app asks for one. |
+| `KeelMenuSectionLabel` | The section's words at `type.size.section`, medium, in `color.muted`, figures of one width, `space.8` across, `space.4` above and `space.6` below, heard as a heading. |
+| `KeelMenuFootRow` | A glyph in `color.muted` as tall as the label's line, the label in `color.body`, and at the end a detail and a shortcut in `type.size.caption` in `color.muted`, the shortcut at the end of a `space.24` column; `space.8` all round. |
+| `KeelMenuControlRow` | A foot row's glyph and label with a control at its end, such as the segmented switch that sets the appearance, `space.4` above and below the control; never shorter than a foot row. |
+| `KeelMenuTile`, `KeelMenuTileRow` | A glyph's 20 point drawing on the app's fill at `radius.md`, `space.4` in; a row led by it, its title at medium weight in `color.ink`, its detail under it in the caption role, and a chevron, pointing down while what it leads to is open, heard as one element. |
+| `KeelMenuRowGroup` | A row with a button of its own at its end, `space.10` after it, and the question that button asks, when it asks one, `space.8` under both, in place in the menu. |
+
+**Motion.** The menu animates nothing itself: rows that join or leave, the question that opens under a row and the appearance switch's selection take the motion the app attaches to its own content.
+
+## 15. The menu bar icon
 
 The icon in the menu bar is an app's own drawing (a `GlyphDrawing`) drawn by `KeelDesign` as one template image, so macOS tints it with the menu bar. `KeelStatusIcon` holds its measures and its flow; an app passes its own or takes the first consumer's: a 16 point drawing, an 8 point badge reaching 1 point past the drawing's end and 2 above its top, a flow of 1.8 seconds at 30 frames a second.
 

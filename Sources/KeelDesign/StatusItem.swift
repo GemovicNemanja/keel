@@ -2,7 +2,7 @@ import AppKit
 import Combine
 import SwiftUI
 
-/// The menu bar icon's look (`spec/design/README.md` section 14): an app's drawing as one template
+/// The menu bar icon's look (`spec/design/README.md` section 15): an app's drawing as one template
 /// image, the same size in every state, with an attention badge at its upper right while anything
 /// waits, and while anything runs a flow: the drawing dimmed, a solid segment travelling along
 /// each of its stroked parts, one loop in `loop` seconds turned at `framesPerSecond`.
