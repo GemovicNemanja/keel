@@ -1,7 +1,7 @@
 import KeelDesignConfig
 import SwiftUI
 
-/// An app's mark in two tones of one ink (`spec/design/README.md` section 7.5): its back parts
+/// An app's mark in two tones of one ink (`spec/design/README.md` section 7.6): its back parts
 /// drawn first in `brand.mark-back`, and its front parts over them in `brand.mark`, at `size`
 /// points square with no tile, border or corner. The drawings are the app's, its mark's own
 /// geometry with the stroke widths on its grid. A screen reader skips it; the lockup or the
@@ -30,7 +30,7 @@ public struct KeelMark: View {
   }
 }
 
-/// An app's wordmark (section 7.5): `strong` in the bold weight directly before `rest` in the
+/// An app's wordmark (section 7.6): `strong` in the bold weight directly before `rest` in the
 /// regular one, with no space between them, in a role of the type scale, in `brand.wordmark` and
 /// `brand.wordmark-rest`. It is tracked `tracking` points, `type.tracking.wordmark` when nil, on a
 /// line `lineHeight` times its size, the face's own line when nil, and never wraps. A screen
@@ -79,7 +79,7 @@ public struct KeelWordmark: View {
   }
 }
 
-/// A lockup (section 7.5): an app's mark, then `gap` points, `space.8` when nil, then its
+/// A lockup (section 7.6): an app's mark, then `gap` points, `space.8` when nil, then its
 /// wordmark, centred on one line. A screen reader hears it as one header named `name`.
 public struct KeelLockup: View {
   let name: String

@@ -148,14 +148,21 @@ struct TooltipHost: ViewModifier {
 
   func body(content: Content) -> some View {
     content.overlayPreferenceValue(TooltipKey.self) { request in
-      if let request {
-        GeometryReader { proxy in
-          TooltipLayout(anchor: proxy[request.anchor], placement: TooltipPlacement(tokens)) {
-            TooltipCard(text: request.text)
+      // The card fades in and out, a little quicker out, and never moves: another control's help
+      // is a card of its own.
+      ZStack {
+        if let request {
+          GeometryReader { proxy in
+            TooltipLayout(anchor: proxy[request.anchor], placement: TooltipPlacement(tokens)) {
+              TooltipCard(text: request.text)
+            }
           }
+          .allowsHitTesting(false)
+          .id(request.text)
+          .transition(KeelMotion.tooltipTransition(tokens.motion))
         }
-        .allowsHitTesting(false)
       }
+      .animation(KeelMotion.tooltip(shown: request != nil, tokens.motion), value: request?.text)
     }
   }
 }

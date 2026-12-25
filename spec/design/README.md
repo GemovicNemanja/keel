@@ -28,7 +28,7 @@ A configuration file is one JSON object, UTF-8, with these top-level members:
 | `$schema` | no | A path or URL to the schema, for editors. Never merged. |
 | `description` | no | What the file is, for people. Never merged. |
 | `appearances` | no | The appearances the design supports: `["light", "dark"]`, `["light"]` or `["dark"]`. |
-| `color`, `data`, `type`, `space`, `radius`, `shadow`, `brand`, `glass` | no | Groups of tokens (section 7). |
+| `color`, `data`, `type`, `space`, `radius`, `shadow`, `brand`, `glass`, `motion` | no | Groups of tokens (section 7). |
 
 **Keys and key paths.** A group is an object of keys; a leaf is a key that holds a token. A key path joins keys with dots from the top: `color.edge`, `type.size.body`, `glass.menu-panel.solid.fill`. Keys are lowercase with hyphens, or digits (`space.12`). The set of key paths and the token type of each is fixed by the schema; a file cannot add keys.
 
@@ -39,6 +39,8 @@ A configuration file is one JSON object, UTF-8, with these top-level members:
 | colour | `"#rrggbb"`, `"#rrggbbaa"` (alpha as a byte), an alias, or a tint `{ "color": <hex or alias>, "opacity": 0-1 }` | sRGB. A tint multiplies the colour's alpha by `opacity`. |
 | dimension | a number of points, at least 0, or an alias | Sizes, spaces, radii, blur. |
 | factor | a number at least 0, or an alias | Unitless multipliers (`glass.backdrop-saturation`, `type.line-height.*`). |
+| fraction | a number from 0 to 1, or an alias | An opacity or a spring's bounce (`motion.pressed-opacity`). |
+| duration | a number of seconds, at least 0, or an alias | How long a motion takes (`motion.fade`). |
 | tracking | a number of points, negative to tighten, or an alias | Letter spacing (`type.tracking.*`). |
 | weight | an integer 1-1000, or an alias | 400 is regular, 700 bold. |
 | shadow | `{ "x", "y", "blur", "spread", "color" }` (numbers in points and a plain colour), or an alias | A drop shadow. |
@@ -73,7 +75,7 @@ An alias is a string `"{key.path}"` in place of a plain value: `"data": { "grid"
 - **Overriding an aliased key.** A plain value or an appearance member in O at an aliased key replaces the alias where it applies: `"grid": { "dark": "#222222" }` fixes dark (and dark with Increase Contrast) to that colour and leaves the light alias in place. A new alias at that key re-points it: `"goal": "{color.muted}"`. `fixtures/alias-override.json` checks both.
 - **Tints of aliases.** A tint's `color` may be an alias: `{ "color": "{color.accent}", "opacity": 0.16 }` follows the accent. Alpha multiplies along a chain: an alias to a tinted value, tinted again, takes both opacities.
 - **Chains** are allowed and resolve to the end. A chain that returns to a key on it is a cycle.
-- **Allowed types.** Aliases point at colour, dimension, factor, tracking, weight and shadow leaves, of the same type as the key that holds them. Arrays cannot be aliased and cannot hold aliases.
+- **Allowed types.** Aliases point at colour, dimension, factor, fraction, duration, tracking, weight and shadow leaves, of the same type as the key that holds them. Arrays cannot be aliased and cannot hold aliases.
 - **Failures.** An alias whose target is not a leaf (`alias_unknown_target`), whose target has another type (`alias_type_mismatch`), or that is part of a cycle (`alias_cycle`) is dropped if it came from O, and its key keeps D's value in that appearance; resolution then runs again. For a cycle, every value of O on the cycle is dropped. The default never fails to resolve on its own (section 5), so this always ends.
 
 ## 5. Resolution
@@ -168,7 +170,7 @@ Values live in `default.json` only; this section says what each key is for. Sect
 
 | Keys | Their job |
 |---|---|
-| `backdrop-blur`, `backdrop-saturation` | The blur radius and saturation of what shows through glass, where Keel draws the material itself (offscreen snapshots, consumers without a system material). |
+| `backdrop-blur`, `backdrop-saturation` | The blur radius and saturation of what shows through glass, where Keel draws the material itself (offscreen snapshots). |
 | `menu-panel.fill`, `border`, `highlight` | The panel's tint over the material, its 1 point border, and its 1 point light along the top edge inside the border. The default fill is `color.surface` at an opacity, so it follows the surface. |
 | `menu-panel.shadow`, `radius` | The panel's shadow and corner where Keel draws the panel's shape itself; the system's own panel keeps its own. |
 | `menu-panel.solid.fill`, `solid.border` | The panel where it is solid. No highlight is drawn. |
@@ -176,17 +178,40 @@ Values live in `default.json` only; this section says what each key is for. Sect
 | `menu-switch.selected`, `selected-border`, `selected-highlight`, `selected-shadow` | The selected segment's fill, border, top light and shadow. |
 | `menu-switch.solid.track`, `track-border`, `selected`, `selected-border` | The switch where it is solid. No highlight or shadow is drawn. |
 
-**When glass is solid.** A glass surface is drawn with its `solid` values when it is not in `glass.surfaces`, when Reduce Transparency is on, or when Increase Contrast is on. Otherwise:
+**Where the material comes from.** The menu panel sits in the system's own menu bar panel, as the system's menu bar menus do. That panel draws the material, the corner, the edge and the shadow; Keel lays only `menu-panel.fill` over it, and the panel's rows, tiles, badges and buttons keep their own fills over that. The app leaves the system's material in place: a panel whose material is taken away shows the tint over nothing, flat and opaque. Offscreen drawing has no desktop and no system panel, so there a fixed backdrop, blurred by `backdrop-blur` and saturated by `backdrop-saturation`, stands in for the material, and Keel draws the panel's corner (`radius`), `border`, `highlight` and `shadow` itself. The segmented switch lays its tints, borders and lights over the panel's ground in both cases. Nothing here needs an API newer than macOS 15.
 
-| Platform | Menu panel | Segmented switch |
+**When glass is solid.**
+
+| Setting | Menu panel | Segmented switch |
 |---|---|---|
-| macOS 26 and later | The system's Liquid Glass material under `fill`, with `border` and `highlight` over it. | Its tints, borders and lights over the panel's material. |
-| macOS 15 | The system's behind-window material (`NSVisualEffectView`) under the same `fill`, `border` and `highlight`. | The same. |
-| Offscreen snapshots | `backdrop-blur` and `backdrop-saturation` applied to a fixed backdrop, under the same tints. | The same. |
+| The surface is not in `glass.surfaces` | Its `solid` values. | Its `solid` values. |
+| Reduce Transparency | Its `solid` values: `solid.fill` over the system's material, which then draws opaque itself. | Its `solid` values. |
+| Increase Contrast | Glass, with the contrast appearance's values: the default thickens `fill` to 0.85 opacity and gives `border` the control edge (`color.control-edge`), so the tint reads as nearly solid. | Its `solid` values. |
 
-Only the macOS 26 row uses an API that needs macOS 26 (`glassEffect(_:in:)` with `Glass.tint(_:)`); everything else in this format works from macOS 15.
+### 7.5 Motion (`motion.*`)
 
-### 7.5 Brand (`brand.*`)
+Five tokens say what a motion is for; every animation a consumer draws with `KeelDesign` names one. Springs carry what is interrupted on to its new target with the velocity it had, so nothing waits for a motion to end before the person can act. Reduce Motion replaces every spring with a short fade; opacity is not motion, so a fade and a pressed button's dimming stay.
+
+| Token | What moves | Its motion | With Reduce Motion |
+|---|---|---|---|
+| select | An indicator travelling between options: a segmented switch's selected segment. | Two springs, one per edge: the edge in the direction of travel on `select-front`, the other on `select-back`, so the segment stretches toward where it goes and settles as its back edge catches up. The words under it hold still: each segment is as wide selected as not, and each word's ink and weight crossfade on `state`. | The segment fades out where it was and in where it lands, over `fade`. |
+| state | A control or mark changing in place: a knob, a check, a chip, a count. A count's changed digits roll. | `state`. | A crossfade over `fade`. |
+| reveal | Something appearing in place: a question, an editor, an in-panel sheet, a page. | In on `reveal-in`, coming `drop` down from its edge while it fades in; out on `reveal-out`, a fade. A page fades in where the last one was, which leaves at once. | In over `fade`, out over `fade-out`, fades only. |
+| list | Rows inserted or removed, and their siblings closing the gap. | `list`; an inserted row comes `rise` down from its edge while it fades in, a removed one fades out. | A fade over `fade`. |
+| press | A button's pressed look. | Pressing is instant; the button dims to `pressed-opacity` and eases back over `press-release` on release. | The same. |
+
+| Keys | Their job |
+|---|---|
+| `select-front`, `select-back`, `state`, `reveal-in`, `reveal-out`, `list` | The springs, each a `duration` and a `bounce`. Only `select-front` bounces; every exit is quicker than its entrance, and small things move faster than large ones. |
+| `pressed-opacity`, `press-release` | A pressed button's opacity, and how long it takes to come back. |
+| `fade`, `fade-out` | Reduce Motion's crossfade, and its exit for what appeared in place. |
+| `tooltip-in`, `tooltip-out` | The tooltip card's fade in and out; the card never moves. |
+| `rise`, `drop` | How far an inserted row and a revealed view come from, in points. |
+| `spin-period` | One turn of a running loader, linear; still under Reduce Motion. |
+
+**Never animated:** keyboard focus moving between rows, hover, a running time, the colours when the appearance flips, and a window or the menu panel opening. A view that would otherwise follow a change around it takes `keelStill()`. A whole state published at once is never wrapped in an animation, since that would animate every colour, size and word in it.
+
+### 7.6 Brand (`brand.*`)
 
 An app's mark is its own drawing, in two tones of one ink: its back parts are drawn first and its front parts cross over them. Its wordmark is two parts of one word set directly one after the other, the first in the bold weight and the rest in the regular one. The app supplies the drawings and the words; these keys give their colours.
 
@@ -215,7 +240,7 @@ Keel's keys are neutral. The canvas that the default values come from, and the a
 
 ### 10.1 Swift (KeelDesignConfig and KeelDesign)
 
-A sketch of the public API. Names are settled in those packages' pull requests, under Keel's public API gate. The model, merge and resolver are `KeelDesignConfig` and import only Foundation, so they build and run their fixture tests on Linux; the SwiftUI layer is `KeelDesign`, Darwin only. Everything builds for macOS 15 except the glass material's macOS 26 path, which sits behind `if #available(macOS 26, *)`.
+A sketch of the public API. Names are settled in those packages' pull requests, under Keel's public API gate. The model, merge and resolver are `KeelDesignConfig` and import only Foundation, so they build and run their fixture tests on Linux; the SwiftUI layer is `KeelDesign`, Darwin only. Everything builds for macOS 15.
 
 ```swift
 // KeelDesignConfig: Foundation only.
@@ -258,6 +283,7 @@ public struct DesignTokens: Sendable, Equatable {
     public let radius: Radii
     public let shadow: Shadows
     public let glass: GlassTokens     // surfaces, menuPanel, menuSwitch, backdrop
+    public let motion: MotionTokens   // the springs (DesignSpring), fades, distances, spin period
     public let brand: BrandColors     // mark, markBack, wordmark, wordmarkRest
 }
 
@@ -284,6 +310,17 @@ extension View {
     /// Draws `surface` as glass or solid per section 7.4, reading
     /// `accessibilityReduceTransparency` and `colorSchemeContrast`.
     public func keelGlass(_ surface: GlassSurface) -> some View
+    /// Motion per section 7.5, reading `accessibilityReduceMotion`: each names a
+    /// `KeelMotionToken` (select, state, reveal, list, press).
+    public func keelAnimates<V: Equatable>(_ token: KeelMotionToken, value: V) -> some View
+    public func keelTransition(_ token: KeelMotionToken, from edge: VerticalEdge = .top) -> some View
+    public func keelShown(_ shown: Bool, _ token: KeelMotionToken = .state) -> some View
+    public func keelCrossfade<V: Hashable>(_ value: V) -> some View
+    public func keelPage<K: Hashable>(_ key: K) -> some View
+    public func keelNumber<V: Equatable>(_ value: V) -> some View
+    public func keelPressed(_ pressed: Bool) -> some View
+    public func keelSpinning() -> some View
+    public func keelStill() -> some View
 }
 ```
 
@@ -308,7 +345,7 @@ public enum AppearancePreference: String, CaseIterable, Sendable {
     public var appearance: NSAppearance? { get }          // for NSApplication.appearance
 }
 
-/// Section 7.5, each part's colour from `brand.*`.
+/// Section 7.6, each part's colour from `brand.*`.
 public struct KeelMark: View {
     public init(back: GlyphDrawing, front: GlyphDrawing, size: Double)
 }
@@ -378,6 +415,8 @@ Paths are relative to the fixture. `diagnostics` is the exact set, in any order,
 - **Colour roles, data, type, space and radii** are the design canvas's tokens, light and dark, with aliases kept as aliases (`data/grid` is `edge`, and so on). The dark values are the cooler blue-grey palette.
 - **Glass** values are the values the owner decided for the menu bar panel (decision record 0001 fixes where glass appears): the panel's tint in each appearance, its dark border and top light, the switch's track, border, selected fill and selected border. The values that decision leaves to the canvas (the light panel's border and top light, the switch's top lights, both shadows, the panel's 16 point corner, the 40 point blur and 1.5 saturation) are read from the canvas's menu artboards. The panel's tint is written as `color.surface` at the decided opacities, which equals the decided colours in both appearances.
 - **Heat levels** are the canvas's violet ramp, whose alphas are 16, 36, 60, 84 and 100 percent; the derived ramp reproduces each `data/heat-n` token byte for byte.
+- **Increase Contrast** values exist only for the menu panel's `fill` and `border` (section 7.4), from the approved menu's behaviour: its tint at 0.85 opacity and its border at the control edge. Every other key's contrast appearances read their base.
+- **Motion** values are the motion system the owner approved for the menu bar menu: its five tokens' springs, fades, distances and the loader's period, unchanged.
 - **Line heights, letter spacing, the paper roles and the tooltip shadow** are the values the canvas's window pages set on their text, their quoted words and their tooltip card, which the canvas writes on each layer rather than as tokens.
 - **Brand** colours are the canvas's menu head: the mark's back parts at 40 percent of the ink, and the wordmark's rest in the muted role.
-- **Not in the default:** Increase Contrast values (the canvas defines none, so contrast appearances read their base); border and fill roles for `ok` and `warn` (the canvas defines them for `danger` only).
+- **Not in the default:** Increase Contrast values other than the menu panel's (the canvas defines none); border and fill roles for `ok` and `warn` (the canvas defines them for `danger` only).

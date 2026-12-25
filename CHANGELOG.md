@@ -9,6 +9,22 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
 
 ### Added
 
+- Motion as design data (`spec/design/README.md` section 7.5, decision record 0009). The configuration's new
+  `motion` group holds five tokens' springs (`select-front`, `select-back`, `state`, `reveal-in`, `reveal-out`,
+  `list`, each a `duration` and a `bounce`), a pressed button's look (`pressed-opacity`, `press-release`), the
+  Reduce Motion fades (`fade`, `fade-out`), the tooltip's fades (`tooltip-in`, `tooltip-out`), how far an arriving
+  view travels (`rise`, `drop`) and a loader's turn (`spin-period`), with two new token types, fraction and
+  duration. The format version stays 1: an older Keel reads a file with `motion` and warns `unknown_key`.
+  `DesignTokens.motion` (`MotionTokens`) and `DesignSpring` read them.
+- `KeelMotionToken` (select, state, reveal, list, press) and the view modifiers `keelAnimates(_:value:)`,
+  `keelTransition(_:from:)`, `keelShown(_:_:)`, `keelCrossfade(_:)`, `keelPage(_:)`, `keelNumber(_:)`,
+  `keelPressed(_:)`, `keelSpinning()` and `keelStill()`, each with its Reduce Motion fallback.
+- `KeelSegmentedSwitch`'s selected segment travels to a new choice on two springs, one for each edge, carrying
+  its velocity when a choice comes mid-flight, and fades instead under Reduce Motion; each segment is as wide
+  selected as not, and its word's ink and weight crossfade. `KeelButtonStyle` and `KeelIconButton` dim at once
+  on press and ease back on release. The tooltip card fades in and, quicker, out.
+- The default's Increase Contrast values for the menu panel: `glass.menu-panel.fill` at 0.85 opacity and
+  `glass.menu-panel.border` at `color.control-edge`, in `light-contrast` and `dark-contrast`.
 - Design configuration keys, all additive within format version 1 (`spec/design/README.md` sections 2 and 7):
   `type.line-height.*` (display 1.2, tight 1.25, heading 1.4, standard 1.45, normal 1.5, relaxed 1.6, notice 1.67,
   code 2), `type.tracking.*` (display -0.6, title -0.5, wordmark -0.3) with the new tracking token type, the one
@@ -26,6 +42,22 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
 ### Changed
 
 - The tooltip card draws over `shadow.tooltip`.
+
+### Breaking
+
+- `keelGlass(.menuPanel)` no longer draws a material of its own. In an app it lays `glass.menu-panel.fill` over the
+  material of the system's menu bar panel that holds it, which draws the panel's corner, edge and shadow; over a
+  backdrop set with `keelGlassBackdrop(_:size:)` it draws its corner, border, light and shadow as before. **What a
+  consumer changes:** leave the material of the window a menu bar extra opens in place, and remove any code that
+  clears that window or hides or masks its visual effect views; with it gone the panel shows its tint over nothing,
+  flat and opaque.
+- Increase Contrast no longer draws the menu panel solid: it stays glass with its contrast appearance's tint and
+  border. The segmented switch in it is still solid. Reduce Transparency still draws both solid. **What a consumer
+  changes:** nothing, unless its tests expected the solid panel under Increase Contrast; an app whose design file
+  sets `glass.menu-panel.fill` per appearance and wants its own contrast tint sets `light-contrast` and
+  `dark-contrast` members too.
+- Nothing in `KeelDesign` uses an API newer than macOS 15: the macOS 26 glass effect and its behind-window
+  fallback are gone with the material. No public symbol changes.
 
 ## 0.1.2 - 2026-12-22
 

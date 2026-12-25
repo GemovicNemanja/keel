@@ -106,6 +106,15 @@ public enum GlassSurface: String, CaseIterable, Sendable, Hashable {
   case menuSwitch = "menu-switch"
 }
 
+/// A resolved spring: how long it takes to settle, in seconds, and how much it overshoots, from 0
+/// for none.
+public struct DesignSpring: Sendable, Hashable {
+  /// The time to settle, in seconds.
+  public let duration: Double
+  /// The overshoot, 0 for none, up to 1.
+  public let bounce: Double
+}
+
 /// A resolved value, with no alias left.
 enum Resolved: Sendable, Hashable {
   case color(DesignColor)
@@ -164,6 +173,8 @@ public struct DesignTokens: Sendable, Equatable {
   public var shadow: Shadows { Shadows(values: values) }
   /// The glass rule and the glass surfaces' values (`glass.*`).
   public var glass: GlassTokens { GlassTokens(values: values) }
+  /// The motion tokens (`motion.*`).
+  public var motion: MotionTokens { MotionTokens(values: values) }
   /// The colours of an app's mark and wordmark (`brand.*`).
   public var brand: BrandColors { BrandColors(values: values) }
 }
@@ -382,7 +393,7 @@ public struct Shadows: Sendable, Equatable {
   public var tooltip: DesignShadow { values.shadow("shadow.tooltip") }
 }
 
-/// The colours of an app's mark and wordmark (section 7.5).
+/// The colours of an app's mark and wordmark (section 7.6).
 public struct BrandColors: Sendable, Equatable {
   let values: Values
   /// The mark's front parts.
@@ -474,4 +485,47 @@ public struct SolidMenuSwitch: Sendable, Equatable {
   public var selectedBorder: DesignColor {
     values.color("glass.menu-switch.solid.selected-border")
   }
+}
+
+/// The motion tokens (section 7.5): five springs, a pressed button's look, the Reduce Motion fades,
+/// the tooltip's fades, how far an arriving view travels, and a loader's turn.
+public struct MotionTokens: Sendable, Equatable {
+  let values: Values
+
+  private func spring(_ name: String) -> DesignSpring {
+    DesignSpring(
+      duration: values.number("motion.\(name).duration"),
+      bounce: values.number("motion.\(name).bounce"))
+  }
+
+  /// The edge of a selection that leads the way: the one spring with a bounce.
+  public var selectFront: DesignSpring { spring("select-front") }
+  /// The edge of a selection that catches up.
+  public var selectBack: DesignSpring { spring("select-back") }
+  /// A control or mark changing in place: a knob, a check, a count.
+  public var state: DesignSpring { spring("state") }
+  /// Something appearing in place: a question, an editor, a page.
+  public var revealIn: DesignSpring { spring("reveal-in") }
+  /// What appeared in place leaving: quicker than its arrival.
+  public var revealOut: DesignSpring { spring("reveal-out") }
+  /// Rows inserted or removed, and their siblings closing the gap.
+  public var list: DesignSpring { spring("list") }
+  /// A pressed button's opacity.
+  public var pressedOpacity: Double { values.number("motion.pressed-opacity") }
+  /// How long a released button takes to come back, in seconds; pressing is instant.
+  public var pressRelease: Double { values.number("motion.press-release") }
+  /// Reduce Motion's crossfade, in seconds, which stands in for every spring.
+  public var fade: Double { values.number("motion.fade") }
+  /// Reduce Motion's exit for what appeared in place, in seconds.
+  public var fadeOut: Double { values.number("motion.fade-out") }
+  /// The tooltip card's fade in, in seconds.
+  public var tooltipIn: Double { values.number("motion.tooltip-in") }
+  /// The tooltip card's fade out, in seconds.
+  public var tooltipOut: Double { values.number("motion.tooltip-out") }
+  /// How far an inserted row comes from, in points.
+  public var rise: Double { values.number("motion.rise") }
+  /// How far something revealed in place comes from, in points.
+  public var drop: Double { values.number("motion.drop") }
+  /// One turn of a running loader, in seconds.
+  public var spinPeriod: Double { values.number("motion.spin-period") }
 }

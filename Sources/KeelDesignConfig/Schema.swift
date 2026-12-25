@@ -2,12 +2,12 @@ import Foundation
 
 /// The token type of a leaf (`spec/design/README.md` section 2, token types).
 enum Kind: Sendable {
-  case color, dimension, factor, tracking, weight, shadow, heatLevels, family, hueOrder,
-    appearances, surfaces
+  case color, dimension, factor, fraction, duration, tracking, weight, shadow, heatLevels, family
+  case hueOrder, appearances, surfaces
 
   /// Whether an alias may stand for a value of this type.
   var aliasable: Bool {
-    [.color, .dimension, .factor, .tracking, .weight, .shadow].contains(self)
+    [.color, .dimension, .factor, .fraction, .duration, .tracking, .weight, .shadow].contains(self)
   }
   /// Whether the type takes plain values only, never an appearance object.
   var appearanceIndependent: Bool { [.family, .hueOrder, .appearances, .surfaces].contains(self) }
@@ -49,6 +49,7 @@ enum Schema {
       "glass.backdrop-blur": .dimension, "glass.backdrop-saturation": .factor,
       "glass.menu-panel.shadow": .shadow, "glass.menu-panel.radius": .dimension,
       "glass.menu-switch.selected-shadow": .shadow,
+      "motion.pressed-opacity": .fraction, "motion.rise": .dimension, "motion.drop": .dimension,
     ]
     let groups: [(String, Kind, String)] = [
       (
@@ -80,6 +81,15 @@ enum Schema {
     for (group, kind, keys) in groups {
       for key in keys.split(separator: " ") { table["\(group).\(key)"] = kind }
     }
+    for spring in springs {
+      table["motion.\(spring).duration"] = .duration
+      table["motion.\(spring).bounce"] = .fraction
+    }
+    for key in "press-release fade fade-out tooltip-in tooltip-out spin-period".split(
+      separator: " ")
+    {
+      table["motion.\(key)"] = .duration
+    }
     return table
   }()
 
@@ -89,6 +99,9 @@ enum Schema {
       let keys = path.split(separator: ".")
       return (1..<keys.count).map { keys[..<$0].joined(separator: ".") }
     })
+
+  /// The motion tokens that are springs, each a duration and a bounce (section 7.5).
+  static let springs = ["select-front", "select-back", "state", "reveal-in", "reveal-out", "list"]
 
   static let hueNames = ["violet", "sky", "amber", "pink", "teal", "orange", "lime", "slate"]
   static let names: [Kind: [String]] = [
@@ -176,8 +189,12 @@ enum Schema {
       let color = try plain(inner, .color)
       guard (0...1).contains(opacity) else { throw .outOfRange }
       return .tint(color, opacity: opacity)
-    case (.dimension, .number(let value)), (.factor, .number(let value)):
+    case (.dimension, .number(let value)), (.factor, .number(let value)),
+      (.duration, .number(let value)):
       guard value >= 0 else { throw .outOfRange }
+      return .number(value)
+    case (.fraction, .number(let value)):
+      guard (0...1).contains(value) else { throw .outOfRange }
       return .number(value)
     case (.tracking, .number(let value)):
       return .number(value)

@@ -222,6 +222,69 @@
           }
         }
       }
+    },
+    "motion": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "select-front": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "duration": { "$ref": "#/$defs/duration" },
+            "bounce": { "$ref": "#/$defs/fraction" }
+          }
+        },
+        "select-back": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "duration": { "$ref": "#/$defs/duration" },
+            "bounce": { "$ref": "#/$defs/fraction" }
+          }
+        },
+        "state": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "duration": { "$ref": "#/$defs/duration" },
+            "bounce": { "$ref": "#/$defs/fraction" }
+          }
+        },
+        "reveal-in": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "duration": { "$ref": "#/$defs/duration" },
+            "bounce": { "$ref": "#/$defs/fraction" }
+          }
+        },
+        "reveal-out": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "duration": { "$ref": "#/$defs/duration" },
+            "bounce": { "$ref": "#/$defs/fraction" }
+          }
+        },
+        "list": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "duration": { "$ref": "#/$defs/duration" },
+            "bounce": { "$ref": "#/$defs/fraction" }
+          }
+        },
+        "pressed-opacity": { "$ref": "#/$defs/fraction" },
+        "press-release": { "$ref": "#/$defs/duration" },
+        "fade": { "$ref": "#/$defs/duration" },
+        "fade-out": { "$ref": "#/$defs/duration" },
+        "tooltip-in": { "$ref": "#/$defs/duration" },
+        "tooltip-out": { "$ref": "#/$defs/duration" },
+        "rise": { "$ref": "#/$defs/dimension" },
+        "drop": { "$ref": "#/$defs/dimension" },
+        "spin-period": { "$ref": "#/$defs/duration" }
+      }
     }
   },
   "$defs": {
@@ -290,6 +353,36 @@
           "minProperties": 1,
           "propertyNames": { "$ref": "#/$defs/appearance-name" },
           "additionalProperties": { "$ref": "#/$defs/factor-plain" }
+        }
+      ]
+    },
+    "fraction-plain": {
+      "description": "A number from 0 to 1: an opacity or a spring's bounce.",
+      "oneOf": [{ "type": "number", "minimum": 0, "maximum": 1 }, { "$ref": "#/$defs/alias" }]
+    },
+    "fraction": {
+      "oneOf": [
+        { "$ref": "#/$defs/fraction-plain" },
+        {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "$ref": "#/$defs/appearance-name" },
+          "additionalProperties": { "$ref": "#/$defs/fraction-plain" }
+        }
+      ]
+    },
+    "duration-plain": {
+      "description": "A length of time in seconds.",
+      "oneOf": [{ "type": "number", "minimum": 0 }, { "$ref": "#/$defs/alias" }]
+    },
+    "duration": {
+      "oneOf": [
+        { "$ref": "#/$defs/duration-plain" },
+        {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "$ref": "#/$defs/appearance-name" },
+          "additionalProperties": { "$ref": "#/$defs/duration-plain" }
         }
       ]
     },

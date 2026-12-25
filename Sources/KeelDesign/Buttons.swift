@@ -127,6 +127,7 @@ private struct KeelButtonBody: View {
       .background(shape.fill(fill))
       .overlay(shape.strokeBorder(edge, lineWidth: 1))
       .contentShape(shape)
+      .keelPressed(configuration.isPressed)
   }
 }
 
@@ -191,6 +192,7 @@ private struct IconSquare: View {
       .background(shape.fill(fill))
       .overlay(shape.strokeBorder(edge, lineWidth: 1))
       .contentShape(shape)
+      .keelPressed(configuration.isPressed)
   }
 }
 

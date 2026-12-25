@@ -6,14 +6,15 @@ import Testing
 
 @testable import KeelDesign
 
-/// The menu panel over the backdrop stage in light and dark: as glass over the backdrop, with the
-/// macOS 15 path forced, with Reduce Transparency, with Increase Contrast, and with glass off.
-/// The macOS 26 material draws nothing offscreen, so the decision tests prove that path.
+/// The menu panel over the backdrop stage in light and dark: as glass over the backdrop, as the
+/// app lays it with no backdrop (its tint alone, the system's panel drawing the material, the
+/// corner and the shadow, which offscreen drawing has not), with Reduce Transparency, with
+/// Increase Contrast, and with glass off.
 extension DesignInForce.Snapshots {
   func menuPanelSnapshots() throws -> [(String, SnapshotAppearance, Snapshot)] {
     let variants: [(String, GlassOverrides, Bool)] = [
       ("menu-panel-glass", GlassOverrides(), true),
-      ("menu-panel-macos15", GlassOverrides(material: .behindWindow), false),
+      ("menu-panel-host", GlassOverrides(), false),
       ("menu-panel-reduce-transparency", GlassOverrides(reduceTransparency: true), true),
       ("menu-panel-increase-contrast", GlassOverrides(increaseContrast: true), true),
     ]
