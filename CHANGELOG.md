@@ -8,6 +8,19 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
 
 ## Unreleased
 
+### Added
+
+- `KeelGlyph` gains glyphs for everyday subjects, each named for its shape: `droplet`, `crescent` and `smile`,
+  Wonder's `drop`, `theme-dark` and `emoji` icons, filled on the 16 point grid; and `heart`, `chartLine`, `timer`,
+  `checkSquare` and `flame`, drawn by Keel on the same grid, stroked 1 point wide with round caps and joins, with no
+  20 point drawing. `THIRD_PARTY_NOTICES.md` names the ones Keel draws, which Wonder's notice doesn't cover.
+
+### Breaking
+
+- `KeelGlyph` gains `droplet`, `crescent`, `smile`, `heart`, `chartLine`, `timer`, `checkSquare` and `flame`.
+  **What a consumer changes:** exhaustive switches over `KeelGlyph` need the new cases, or a `default`; a consumer
+  that only names cases, reads a glyph from its raw value or iterates `allCases` changes nothing.
+
 ## 0.2.0 - 2026-12-25
 
 ### Added

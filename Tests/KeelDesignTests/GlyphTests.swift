@@ -13,7 +13,12 @@ import Testing
     .contrast,
   ]
 
-  @Test func everyOutlineIsFilledOnTheIconGridsAndOnlyTheCheckIsStroked() {
+  /// Keel's own drawings: every part stroked 1 point wide on the 16 point grid, none filled.
+  static let keelDrawn: Set<KeelGlyph> = [
+    .heart, .chartLine, .timer, .checkSquare, .flame,
+  ]
+
+  @Test func wondersOutlinesAreFilledAndOnlyTheChecksAndKeelsOwnAreStroked() {
     for glyph in KeelGlyph.allCases where glyph != .fingerprint {
       for drawing in [glyph.drawing, glyph.large].compactMap({ $0 }) {
         #expect([16, 20].contains(drawing.grid), "\(glyph)")
@@ -22,15 +27,46 @@ import Testing
           #expect(drawing.grid == 16)
           #expect(drawing.parts.map(\.filled) == [true, false])
           #expect(drawing.parts.map(\.lineWidth) == [0, 1])
+        } else if Self.keelDrawn.contains(glyph) {
+          #expect(drawing.grid == 16, "\(glyph)")
+          #expect(drawing.parts.allSatisfy { !$0.filled && $0.lineWidth == 1 }, "\(glyph)")
         } else {
           #expect(drawing.parts.allSatisfy { $0.filled && $0.lineWidth == 0 }, "\(glyph)")
         }
       }
     }
+    // Keel's own have no 20 point drawing: the 16 point one is scaled up.
+    #expect(Self.keelDrawn.allSatisfy { $0.large == nil })
     // The eye struck through is the eye with a slash over it.
     let eye = KeelGlyph.eye.drawing.parts
     #expect(Array(KeelGlyph.eyeOff.drawing.parts.prefix(eye.count)) == eye)
     #expect(KeelGlyph.eyeOff.drawing.parts.count == eye.count + 1)
+    // The check in a square is the check in the circle.
+    #expect(
+      KeelGlyph.checkSquare.drawing.parts.last?.data
+        == KeelGlyph.circleCheck.drawing.parts.last?.data)
+  }
+
+  /// Every part, its stroke included, lies on its grid, and its path data keeps a space after
+  /// each command letter.
+  @Test func everyPartLiesOnItsGridWithASpaceAfterEachCommand() {
+    for glyph in KeelGlyph.allCases {
+      for drawing in [glyph.drawing, glyph.large].compactMap({ $0 }) {
+        for part in drawing.parts {
+          let box = GlyphPath.parse(part.data).boundingRect
+            .insetBy(dx: -part.lineWidth / 2, dy: -part.lineWidth / 2)
+          #expect(box.width > 0 && box.height > 0, "\(glyph)")
+          #expect(
+            box.minX >= 0 && box.minY >= 0 && box.maxX <= drawing.grid
+              && box.maxY <= drawing.grid, "\(glyph)")
+          if glyph != .fingerprint {
+            #expect(
+              part.data.range(of: "[MLHVCSQTAmlhvcsqta][^ ]", options: .regularExpression) == nil,
+              "\(glyph)")
+          }
+        }
+      }
+    }
   }
 
   /// The fingerprint is Lucide's, not Wonder's: the one drawing on the 24 point grid, every part
@@ -94,6 +130,22 @@ import Testing
     #expect(Self.alpha(warning, x: 8 * scale, y: 6.5 * scale) > 200, "the bar is filled")
     #expect(Self.alpha(warning, x: 8 * scale, y: 10.25 * scale) > 200, "the dot is filled")
     #expect(Self.alpha(warning, x: 8 * scale, y: 9 * scale) == 0, "the bar stands apart")
+    let droplet = try #require(Self.image(.droplet, size: 16, scale: scale))
+    #expect(Self.alpha(droplet, x: 8 * scale, y: 9 * scale) == 0, "the drop stays open")
+    #expect(Self.alpha(droplet, x: 8 * scale, y: 14 * scale) > 200, "its foot is filled")
+    let crescent = try #require(Self.image(.crescent, size: 16, scale: scale))
+    #expect(Self.alpha(crescent, x: 11 * scale, y: 5 * scale) == 0, "the bite stays empty")
+    #expect(Self.alpha(crescent, x: 2.5 * scale, y: 8 * scale) > 200, "the outer edge is filled")
+    // Keel's own are stroked 1 point wide: the line is inked, either side of it is not.
+    let box = try #require(Self.image(.checkSquare, size: 16, scale: scale))
+    #expect(Self.alpha(box, x: 2.5 * scale, y: 8 * scale) > 200, "the square's side is stroked")
+    #expect(Self.alpha(box, x: 4 * scale, y: 4 * scale) == 0, "the square stays open")
+    #expect(Self.alpha(box, x: 1.5 * scale, y: 8 * scale) == 0, "the stroke is 1 point wide")
+    #expect(Self.alpha(box, x: 7.25 * scale, y: 10.05 * scale) > 100, "the check is stroked")
+    let timer = try #require(Self.image(.timer, size: 16, scale: scale))
+    #expect(Self.alpha(timer, x: 3.5 * scale, y: 9 * scale) > 200, "the dial is stroked")
+    #expect(Self.alpha(timer, x: 5.5 * scale, y: 11 * scale) == 0, "the dial stays open")
+    #expect(Self.alpha(timer, x: 8 * scale, y: 7.5 * scale) > 200, "the hand is stroked")
   }
 
   @Test @MainActor func anAppDrawsItsOwnDrawingStrokedOnItsGrid() throws {
@@ -116,6 +168,13 @@ import Testing
     #expect(
       icons.contains("The above copyright notice and this permission notice shall be included"))
     #expect(icons.contains("but the fingerprint, which is Lucide's (below)"))
+    // Keel's own drawings are Keel's, under its licence, and the notice says which they are.
+    let own = try #require(icons.components(separatedBy: "Keel draws itself:").dropFirst().first)
+    let listed = try #require(own.components(separatedBy: "which are Keel's own").first)
+    #expect(listed.components(separatedBy: "`").count == Self.keelDrawn.count * 2 + 1)
+    for glyph in Self.keelDrawn {
+      #expect(listed.contains("`\(glyph.rawValue)`"), "\(glyph)")
+    }
     // The fingerprint, the one Lucide glyph, has Lucide's ISC notice, scoped to it alone.
     let lucide = try #require(
       notices.components(separatedBy: "## Lucide (lucide-icons/lucide)").dropFirst().first)

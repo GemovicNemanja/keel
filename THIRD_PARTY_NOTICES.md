@@ -107,7 +107,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 Applies to every glyph of `KeelDesign`'s glyph set but the fingerprint, which is Lucide's (below): the icon
 path data in `Sources/KeelDesign/Glyphs.swift`
-(https://wonder.design/icons).
+(https://wonder.design/icons). It does not apply to the glyphs Keel draws itself: `heart`, `chartLine`, `timer`,
+`checkSquare` and `flame`, which are Keel's own, under its licence.
 
 ```text
 MIT License
