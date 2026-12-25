@@ -49,6 +49,12 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
   `KeelMenuGroupLabel`, `KeelMenuItem`, `KeelMenuDivider` and `KeelCheckbox` (`spec/design/README.md` section 13).
 - `KeelGlyph.fingerprint`, Lucide's fingerprint (ISC, its notice in `THIRD_PARTY_NOTICES.md`), stroked 2 on a 24 point
   grid.
+- `KeelDesign` badges and notices: `KeelBadge(_:tone:glyph:dot:size:style:)` with `KeelBadge.Size` (regular,
+  compact) and `KeelBadge.Style` (filled, outlined, remark), a dot in place of a glyph; `KeelNotice(_:tone:glyph:lineHeight:)`
+  sets its words in the app's line height, its 16 point glyph centred on them. The first forms are unchanged.
+- `KeelInsetPanel`, `KeelTable` and `KeelTableHeader`, `KeelCheckList`, `KeelQuestionInPlace` with `KeelQuestionPlace`
+  (panel, menu, table, window), the `KeelFlowLayout` layout, `KeelPartsText` (a line of words, toned and accented words
+  and quoted data) and the public `keelRule(_:color:)` (`spec/design/README.md` section 13).
 
 ### Changed
 

@@ -451,3 +451,22 @@ Every role but `link` is at `radius.md`. A leading glyph is drawn in the words' 
 `KeelSplitButton` is one `primary` button at the regular size in two parts: the words after their glyph, `space.12` across, a hairline in `control-edge` the full height, and a 16 point chevron `space.8` across that shows the app's menu under the button. The main part runs the app's action; the chevron sets the binding the menu shows while, which the app reads to learn the menu opened. Off, both parts sit on `raised` in `muted`. A screen reader hears two buttons, both named by the words.
 
 A menu is `KeelMenuList` (its rows on `surface`, padded by `space.6`, as wide as the app sets) holding `KeelMenuGroupLabel` (a heading at medium `section` in `muted`, `space.10` across, `space.8` above and `space.4` below), `KeelMenuItem` (a whole-width button `space.10` across and at least a `body` line plus `space.8` above and below, on `raised` at `radius.md` while it is the selected one or under the pointer) and `KeelMenuDivider` (a hairline in `edge`, `space.4` in from the sides and `space.6` from the rows). `KeelCheckbox` draws a box as tall as a medium `section` line at `radius.sm`: off on `surface` inside `control-edge`, on on `action` with a check in `action-text`; the row it sits in takes the click and says the state.
+
+### 13.3 Badges and notices
+
+`KeelBadge` sets its word at medium `section` on `radius.sm`, led by a glyph as tall as the word's line or a dot `space.6` across in the tone's ink. Given a size, `regular` is `space.8` across and `space.4` down with `space.6` before the word, `compact` `space.6` and `space.2` with `space.4`; without one it keeps its first form, `space.8` and `space.2` with `space.4`. Its style is `filled` (the tone's ink on its fill), `outlined` (the tone's ink on `surface` inside `edge`, the hairline inside the padding) or `remark` (a neutral word in `body` on `raised`; a toned one is filled).
+
+`KeelNotice` given its words' line height is the notice at the top of what it speaks for: its words in the `caption` role in those lines, a 16 point glyph centred on them `space.12` before them, `space.16` across and `space.10` down; without a glyph its words sit at the top, `space.16` in on every side; the hairline sits inside the padding. Its colours are the first form's: a neutral notice on `inset` in `muted`, a toned one on its fill in `body`, a danger one inside `danger-border`.
+
+### 13.4 Panels, tables and questions in place
+
+- `KeelInsetPanel` holds code and output lines: on `inset` inside `edge` at `radius.lg`.
+- `KeelTable` is a `KeelPanel` with a hairline in `edge` under every row but the last, its rows keyed by the app's identity. `KeelTableHeader` is a bar on `raised` over a rule inside it, its words at medium `caption` in `body`, `space.20` across and `space.10` down.
+- `KeelCheckList` leads each line with a 16 point check in `ok` or a cross in `muted`, `space.10` before its words in `body`, the lines `space.12` apart; the app's words say which way each went.
+- `KeelQuestionInPlace` asks before a deletion or a stop, on `danger-bg`: its title at medium `body` in `ink` over its sentence in `caption` in `body`, then the app's small buttons at its end. `KeelQuestionPlace` sets its frame: `panel` (inside `danger-border` at `radius.lg`, `space.16` in, words `space.4` apart, buttons `space.12` under them), `menu` (inside `danger-border` at `radius.md`, `space.12` across and `space.10` down, `space.2`, `space.10`), `table` (over a `danger-border` rule, `space.20` across and `space.12` down, `space.4`, `space.12`) and `window` (under a `danger-border` rule, `space.24` across and `space.12` down, `space.4`, `space.12`). A framed one has the hairline inside its padding.
+
+### 13.5 Layout and lines of parts
+
+- `keelRule(_:color:)` draws a hairline on one side of a view, outside it, in `edge` or the colour role the app names.
+- `KeelFlowLayout` lays its subviews in rows, as many as fit, the app's space step apart across and down; one wider than the row is offered the row's width.
+- `KeelPartsText` sets a line of parts in one role: words in the line's colour role, toned words in the tone's ink, accented words in `accent`, quoted data in the face for quoted data; a screen reader hears the parts joined.

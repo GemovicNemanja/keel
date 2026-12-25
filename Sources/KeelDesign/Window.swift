@@ -1,13 +1,14 @@
 import KeelDesignConfig
 import SwiftUI
 
-/// A hairline in the edge role on one side of a view, outside it, so the view grows by the line.
-private struct Rule: ViewModifier {
+/// A hairline in a colour role on one side of a view, outside it, so the view grows by the line.
+struct Rule: ViewModifier {
   let edge: Edge
+  let color: KeyPath<ColorRoles, DesignColor>
   @Environment(\.keelTokens) private var tokens
 
   func body(content: Content) -> some View {
-    let line = Rectangle().fill(Color(tokens.color.edge))
+    let line = Rectangle().fill(Color(tokens.color[keyPath: color]))
     let alignment: Alignment
     switch edge {
     case .top: alignment = .top
@@ -20,10 +21,6 @@ private struct Rule: ViewModifier {
       line.frame(width: across ? nil : 1, height: across ? 1 : nil)
     }
   }
-}
-
-extension View {
-  func keelRule(_ edge: Edge) -> some View { modifier(Rule(edge: edge)) }
 }
 
 /// A window's title bar: the title at medium weight in the ink, centred between a leading and a
