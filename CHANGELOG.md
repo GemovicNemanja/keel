@@ -89,6 +89,17 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
   An open is retried a tenth of a second apart until the panel shows, 20 steps by default, and reports whether it
   showed. `close(afterBringingForward:)` closes the panel only after the window a menu row opened came forward. A
   `HotKeyFollower` whose press calls `MenuBarPanel.toggle()` is the menu's global shortcut.
+- `KeelMacEdge` window management for a menu bar app (`spec/windows/README.md`, record 0010). `WindowFollower`
+  opens one window per `WindowSurface` and draws each `WindowSnapshot`'s `WindowView` in it through one root view,
+  so content arrives on its own motion; a window shows while a snapshot holds its view and closes only when one
+  names it closed, and its close button sends the view's close. Every frame is as tall as its content, no taller
+  than the app's `WindowBounds` or the screen less its margin, centred a quarter above the middle when new,
+  cascaded from an open window it would cover, on the screen of the window the press was in
+  (`ActionOrigin.window(of:now:)`), refitted at the next turn when the content's size changes, and resized on the
+  system's animation only for an open window on the screen without Reduce Motion. A raised window activates the
+  app ahead of the one in front and is made key again once the activation completes; the window a system dialog
+  is for floats above other apps until `WindowFront.answered()`; a window that closes with the keyboard hands it
+  to the next.
 
 ### Changed
 

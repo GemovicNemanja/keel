@@ -30,7 +30,7 @@ in [`PLAN.md`](PLAN.md) and in no release. What each release added is in
 | `KeelFiles` | Atomic writes with fsync and verification, and a cross-process lock | macOS 15, Linux | 0.1.0 |
 | `KeelWatch` | File watching over FSEvents with debounce, periodic checks and rescans | macOS 15 | 0.1.1 |
 | `KeelUpdater` | The signed-tag updater: check schedule, staging, verification, outcome codes | macOS 15 | planned |
-| `KeelMacEdge` | A global hotkey, the login item kept in step with a setting, the move to Applications | macOS 15 | 0.1.1 |
+| `KeelMacEdge` | A global hotkey, the login item kept in step with a setting, the move to Applications, and a menu bar app's windows: placement, activation and the keyboard | macOS 15 | 0.1.1 |
 | `KeelDesignConfig` | The design configuration: its schema, the default file and per-app overrides | macOS 15, Linux | 0.1.1 |
 | `KeelDesign` | The SwiftUI design system drawn from the resolved configuration: tokens per appearance, type with a bundled face, text layout, tooltips, a glyph set, and the components: window chrome, rows, buttons, badges, a segmented switch and the menu panel with its glass rule (since 0.1.2) | macOS 15 | 0.1.1 |
 | `KeelSnapshots` | Offscreen rendering of views for snapshot tests | macOS 15 | 0.1.1 |
