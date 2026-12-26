@@ -51,12 +51,20 @@ public struct GlyphDrawing: Sendable, Hashable {
   static func grid20(_ data: String...) -> GlyphDrawing {
     GlyphDrawing(grid: 20, parts: data.map(GlyphPart.fill))
   }
+
+  /// A drawing on the icon set's 16 point grid, each path stroked 1 point wide, as the set's
+  /// outlines are drawn.
+  static func lines16(_ data: String...) -> GlyphDrawing {
+    GlyphDrawing(grid: 16, parts: data.map { GlyphPart.stroke($0, lineWidth: 1) })
+  }
 }
 
 /// Keel's generic glyph set: Wonder's icons (MIT, notice in `THIRD_PARTY_NOTICES.md`), filled
 /// outlines on a 16 point grid with 1 point lines, and for some a 20 point drawing for sizes above
-/// 16; and the fingerprint, Lucide's (ISC, notice beside Wonder's), stroked 2 on a 24 point grid.
-/// Each glyph is named for the icon it is, never for what an app uses it for.
+/// 16; Keel's own drawings on the same grid, stroked 1 point wide with round caps and joins, which
+/// look as Wonder's outlines do; and the fingerprint, Lucide's (ISC, notice beside Wonder's),
+/// stroked 2 on a 24 point grid. Each glyph is named for the icon it is, never for what an app
+/// uses it for.
 public enum KeelGlyph: String, CaseIterable, Sendable {
   /// A circle with a check: the minus circle's ring with a check stroked 1 point wide in place of its bar.
   case circleCheck
@@ -135,6 +143,28 @@ public enum KeelGlyph: String, CaseIterable, Sendable {
   /// A fingerprint: a step that asks for Touch ID. Lucide's, stroked 2 on a 24 point grid, at
   /// every size.
   case fingerprint
+  /// A drop of liquid.
+  case droplet
+  /// A crescent.
+  case crescent
+  /// A smiling face.
+  case smile
+  /// A heart. Keel's own, stroked.
+  case heart
+  /// A rounded square with a check. Keel's own, stroked.
+  case checkSquare
+  /// A flame. Keel's own, stroked.
+  case flame
+  /// A bathroom scale: a rounded square with a dial. Keel's own, stroked.
+  case scale
+  /// A capsule lying corner to corner, split across its middle. Keel's own, stroked.
+  case pill
+  /// An adhesive bandage lying on its side, its pad in the middle. Keel's own, stroked.
+  case bandage
+  /// A calendar page with one day marked by a filled dot. Keel's own, stroked, the dot filled.
+  case calendarDot
+  /// A cup with a handle and two lines of steam. Keel's own, stroked.
+  case cup
 
   /// The drawing for a glyph `size` points square: the 20 point drawing above 16 where the glyph
   /// has one, otherwise the 16 point one.
@@ -307,6 +337,57 @@ public enum KeelGlyph: String, CaseIterable, Sendable {
       return .grid16(
         "M 7.5 8 V 5.5 C 7.5 5.224 7.724 5 8 5 C 8.276 5 8.5 5.224 8.5 5.5 V 8 C 8.5 8.276 8.276 8.5 8 8.5 C 7.724 8.5 7.5 8.276 7.5 8ZM 8.75 10.25 C 8.75 10.664 8.414 11 8 11 C 7.585 11 7.25 10.664 7.25 10.25 C 7.25 9.836 7.585 9.5 8 9.5 C 8.414 9.5 8.75 9.836 8.75 10.25ZM 7.186 2.423 C 7.704 2.192 8.296 2.192 8.813 2.423 C 9.162 2.578 9.423 2.867 9.664 3.208 C 9.906 3.551 10.176 4.018 10.512 4.6 L 12.85 8.65 C 13.185 9.232 13.456 9.698 13.632 10.08 C 13.807 10.459 13.925 10.83 13.886 11.209 C 13.826 11.773 13.531 12.285 13.072 12.618 C 12.764 12.842 12.383 12.924 11.968 12.962 C 11.549 13 11.01 13 10.338 13 H 5.662 C 4.99 13 4.451 13 4.032 12.962 C 3.616 12.924 3.236 12.842 2.928 12.618 C 2.469 12.285 2.173 11.773 2.114 11.209 C 2.074 10.83 2.193 10.459 2.368 10.08 C 2.544 9.698 2.814 9.232 3.15 8.65 L 5.488 4.6 C 5.824 4.018 6.093 3.551 6.336 3.208 C 6.577 2.867 6.838 2.578 7.186 2.423ZM 8.406 3.337 C 8.147 3.222 7.852 3.222 7.594 3.337 C 7.497 3.38 7.365 3.486 7.153 3.785 C 6.943 4.082 6.7 4.501 6.354 5.1 L 4.017 9.15 C 3.671 9.75 3.429 10.169 3.276 10.499 C 3.123 10.832 3.097 10.999 3.108 11.104 C 3.138 11.386 3.286 11.642 3.515 11.809 C 3.6 11.871 3.759 11.932 4.123 11.966 C 4.485 11.999 4.97 12 5.662 12 H 10.338 C 11.03 12 11.515 11.999 11.877 11.966 C 12.241 11.932 12.4 11.871 12.485 11.809 C 12.714 11.642 12.862 11.386 12.892 11.104 C 12.903 10.999 12.877 10.832 12.723 10.499 C 12.571 10.169 12.329 9.75 11.983 9.15 L 9.645 5.1 C 9.3 4.501 9.056 4.082 8.847 3.785 C 8.635 3.486 8.503 3.38 8.406 3.337Z"
       )
+    case .droplet:
+      return .grid16(
+        "M 7.02 1.707 C 7.572 1.19 8.428 1.19 8.981 1.707 C 12.171 4.693 13.333 7.828 12.967 10.297 C 12.597 12.798 10.665 14.5 8 14.5 C 5.335 14.5 3.405 12.798 3.034 10.297 C 2.669 7.828 3.831 4.693 7.02 1.707ZM 8.297 2.437 C 8.129 2.28 7.871 2.28 7.703 2.437 C 4.662 5.284 3.722 8.113 4.024 10.15 C 4.32 12.155 5.825 13.5 8 13.5 C 10.176 13.5 11.681 12.155 11.978 10.15 C 12.279 8.113 11.339 5.284 8.297 2.437Z"
+      )
+    case .crescent:
+      return .grid16(
+        "M 6 5.5 C 6 4.655 6.233 3.863 6.639 3.188 C 4.539 3.78 3 5.711 3 8 C 3 10.761 5.239 13 8 13 C 10.29 13 12.219 11.46 12.812 9.36 C 12.136 9.766 11.345 10 10.5 10 C 8.015 10 6 7.985 6 5.5ZM 7 5.5 C 7 7.433 8.567 9 10.5 9 C 11.544 9 12.481 8.543 13.123 7.816 C 13.262 7.659 13.486 7.606 13.682 7.683 C 13.877 7.76 14.004 7.951 13.998 8.161 C 13.912 11.4 11.26 14 8 14 C 4.686 14 2 11.314 2 8 C 2 4.74 4.6 2.088 7.839 2.002 C 8.049 1.997 8.24 2.123 8.317 2.318 C 8.394 2.514 8.34 2.738 8.183 2.877 C 7.457 3.519 7 4.456 7 5.5Z"
+      )
+    case .smile:
+      return .grid16(
+        "M 13 8 C 13 5.239 10.761 3 8 3 C 5.239 3 3 5.239 3 8 C 3 10.761 5.239 13 8 13 C 10.761 13 13 10.761 13 8ZM 14 8 C 14 11.314 11.314 14 8 14 C 4.686 14 2 11.314 2 8 C 2 4.686 4.686 2 8 2 C 11.314 2 14 4.686 14 8ZM 9.93 9.023 C 10.057 9.007 10.186 9.041 10.288 9.117 C 10.389 9.193 10.457 9.307 10.477 9.435 C 10.498 9.562 10.467 9.692 10.4 9.8 C 10.35 9.878 10.295 9.954 10.237 10.027 C 9.718 10.69 8.863 11.107 8 11.1 C 7.137 11.107 6.282 10.69 5.763 10.027 C 5.704 9.954 5.651 9.878 5.6 9.8 C 5.533 9.692 5.503 9.562 5.523 9.435 C 5.543 9.307 5.61 9.193 5.712 9.117 C 5.813 9.041 5.942 9.007 6.07 9.023 C 6.198 9.04 6.314 9.105 6.399 9.2 C 6.442 9.246 6.486 9.289 6.532 9.33 C 6.944 9.704 7.469 9.902 8 9.9 C 8.53 9.902 9.057 9.704 9.469 9.33 C 9.514 9.289 9.558 9.246 9.6 9.2 C 9.685 9.105 9.802 9.04 9.93 9.023ZM 7.25 6.75 C 7.25 7.44 6.914 8 6.5 8 C 6.086 8 5.75 7.44 5.75 6.75 C 5.75 6.06 6.086 5.5 6.5 5.5 C 6.914 5.5 7.25 6.06 7.25 6.75ZM 10.25 6.75 C 10.25 7.44 9.914 8 9.5 8 C 9.086 8 8.75 7.44 8.75 6.75 C 8.75 6.06 9.086 5.5 9.5 5.5 C 9.914 5.5 10.25 6.06 10.25 6.75Z"
+      )
+    case .heart:
+      return .lines16(
+        "M 8 13 S 2.5 10 2.5 6.1 C 2.5 4.4 3.8 3 5.4 3 C 6.5 3 7.4 3.6 8 4.5 C 8.6 3.6 9.5 3 10.6 3 C 12.2 3 13.5 4.4 13.5 6.1 C 13.5 10 8 13 8 13"
+      )
+    case .checkSquare:
+      return .lines16(
+        "M 5 2.5 H 11 A 2.5 2.5 0 0 1 13.5 5 V 11 A 2.5 2.5 0 0 1 11 13.5 H 5 A 2.5 2.5 0 0 1 2.5 11 V 5 A 2.5 2.5 0 0 1 5 2.5 Z",
+        "M 5.4 8.2 L 7.25 10.05 L 10.6 5.8")
+    case .flame:
+      return .lines16(
+        "M 8 13.5 C 10.5 13.5 12.5 11.7 12.5 9.1 C 12.5 6.4 10.6 4.7 9.4 2.5 C 9.1 4.2 8.3 5.3 7.3 5.8 C 7.4 4.2 6.7 2.6 5.5 1.5 C 5.3 4.1 3.5 5.7 3.5 8.9 C 3.5 11.7 5.5 13.5 8 13.5",
+        "M 8 13.5 C 6.9 13.5 6 12.6 6 11.4 C 6 10.1 7 9.4 8 8 C 9 9.4 10 10.1 10 11.4 C 10 12.6 9.1 13.5 8 13.5"
+      )
+    case .scale:
+      return .lines16(
+        "M 5 2.5 H 11 A 2.5 2.5 0 0 1 13.5 5 V 11 A 2.5 2.5 0 0 1 11 13.5 H 5 A 2.5 2.5 0 0 1 2.5 11 V 5 A 2.5 2.5 0 0 1 5 2.5 Z",
+        "M 5.5 6.5 A 3 3 0 0 1 10.5 6.5 M 8 6.5 L 8.9 5.1")
+    case .pill:
+      return .lines16(
+        "M 12.243 7.646 L 7.646 12.243 A 2.75 2.75 0 0 1 3.757 8.354 L 8.354 3.757 A 2.75 2.75 0 0 1 12.243 7.646 Z",
+        "M 6.06 6.06 L 9.94 9.94")
+    case .bandage:
+      return .lines16(
+        "M 12.596 7.646 L 7.646 12.596 A 3 3 0 0 1 3.404 8.354 L 8.354 3.404 A 3 3 0 0 1 12.596 7.646 Z",
+        "M 8.354 5.879 L 10.121 7.646 A 0.5 0.5 0 0 1 10.121 8.354 L 8.354 10.121 A 0.5 0.5 0 0 1 7.646 10.121 L 5.879 8.354 A 0.5 0.5 0 0 1 5.879 7.646 L 7.646 5.879 A 0.5 0.5 0 0 1 8.354 5.879 Z"
+      )
+    case .calendarDot:
+      return GlyphDrawing(
+        grid: 16,
+        parts: GlyphDrawing.lines16(
+          "M 4.5 3.5 H 11.5 A 2 2 0 0 1 13.5 5.5 V 11.5 A 2 2 0 0 1 11.5 13.5 H 4.5 A 2 2 0 0 1 2.5 11.5 V 5.5 A 2 2 0 0 1 4.5 3.5 Z",
+          "M 2.5 6.5 H 13.5 M 5.5 2.5 V 4.5 M 10.5 2.5 V 4.5"
+        ).parts + [
+          .fill("M 9.5 10 A 1.5 1.5 0 1 1 6.5 10 A 1.5 1.5 0 1 1 9.5 10 Z")
+        ])
+    case .cup:
+      return .lines16(
+        "M 3 6 H 11 V 10 A 3 3 0 0 1 8 13 H 6 A 3 3 0 0 1 3 10 Z",
+        "M 11 7 H 12 A 1.5 1.5 0 0 1 12 10 H 11 M 5.5 2.5 V 4 M 8 2.5 V 4")
     case .retry:
       return .grid16(
         "M 3.5 14.275 V 11.775 C 3.5 11.499 3.724 11.275 4 11.275 H 6.5 C 6.776 11.275 7 11.499 7 11.775 C 7 12.051 6.776 12.275 6.5 12.275 H 5.407 C 6.163 12.735 7.05 13.001 8 13.001 C 10.761 13.001 13 10.762 13 8 C 13 7.527 12.934 7.069 12.812 6.636 C 12.736 6.371 12.892 6.094 13.157 6.019 C 13.423 5.944 13.699 6.098 13.774 6.364 C 13.922 6.884 14 7.434 14 8 C 14 11.314 11.314 14.001 8 14.001 C 6.693 14.001 5.485 13.581 4.5 12.872 V 14.275 C 4.5 14.551 4.276 14.775 4 14.775 C 3.724 14.775 3.5 14.551 3.5 14.275ZM 2 8 C 2 4.687 4.686 2 8 2 C 9.306 2 10.515 2.419 11.5 3.127 V 1.725 C 11.5 1.449 11.724 1.225 12 1.225 C 12.276 1.225 12.5 1.449 12.5 1.725 V 4.225 C 12.5 4.358 12.447 4.485 12.354 4.579 C 12.26 4.672 12.133 4.725 12 4.725 H 9.5 C 9.224 4.725 9 4.501 9 4.225 C 9 3.949 9.224 3.725 9.5 3.725 H 10.592 C 9.836 3.266 8.949 3 8 3 C 5.239 3 3 5.239 3 8 C 3 8.474 3.066 8.931 3.188 9.364 C 3.264 9.629 3.108 9.906 2.843 9.981 C 2.577 10.056 2.301 9.902 2.226 9.636 C 2.078 9.116 2 8.567 2 8Z"

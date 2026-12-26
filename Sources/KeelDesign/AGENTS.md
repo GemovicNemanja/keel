@@ -11,7 +11,8 @@ It implements `spec/design/README.md` sections 1 (registration, live reload in d
 - Type: the bundled default text face, `TypeRole`, `TypeWeight`, `DesignTokens.font(_:weight:)` and its AppKit face `nsFont(_:weight:)`, `keelType(_:weight:lineHeight:)` with the design's line boxes, which an app gives a `type.line-height` token; `GreedyText`; `SharedLine`, `WholePoints`; `keelTooltip(_:)` and `keelTooltipHost()`, the card over `shadow.tooltip`.
 - Appearance: `AppearancePreference` (system, light, dark) names the colour scheme and the AppKit appearance an app sets; `keelDesign()` follows whatever appearance it is drawn in. Keel never stores the preference.
 - Brand (section 7.6): `KeelMark` (an app's back and front drawings in `brand.mark-back` and `brand.mark`), `KeelWordmark` (two parts, bold then regular, one run of text), `KeelLockup` (mark, gap, wordmark, one header).
-- Glyphs: `GlyphPart`, `GlyphDrawing`, `KeelGlyph` (the generic set), `GlyphView`. An app draws its own mark with a `GlyphDrawing`.
+- Glyphs: `GlyphPart`, `GlyphDrawing`, `KeelGlyph` (the generic set: Wonder's icons, Keel's own where Wonder's set has none, and Lucide's fingerprint), `GlyphView`. An app draws its own mark with a `GlyphDrawing`.
+  A glyph Wonder's set lacks is drawn on its 16 point grid in 1 point strokes with round caps and joins, its notice line in `THIRD_PARTY_NOTICES.md` names it, and `Glyphs.keelDrawn` lists it.
 - Components take words, glyphs and actions from the app and decide nothing from them.
   Window chrome (always solid): `KeelTitleBar`, `KeelSidebar`, `KeelFooter`, `KeelPanel`, `KeelSheet`, `KeelScrollingBody`, `KeelCanvasWidth`; `KeelPresenceFooter` says where a decision confirmed with Touch ID stands (`PresenceStage`) and holds its choices still while the dialog is up or the decision is sent.
   Windows and long content (section 16): `keelCanvas(width:)` bound by `keelTallest`, `KeelWindowPage` (bar, the one scroll, a question in place, footer, Escape), `KeelWindowControls` (`keelDrawsWindowControls` for snapshots),
@@ -56,7 +57,7 @@ It implements `spec/design/README.md` sections 1 (registration, live reload in d
 - `KeelPresenceFooter` (`sentence`, `announcement`), `PresenceStage` (`choicesEnabled`, `saysRefusal`).
 - `View.keelCanvas(width:)`, `EnvironmentValues.keelTallest`, `EnvironmentValues.keelDrawsWindowControls`, `KeelWindowPage`, `KeelWindowControls`, `KeelPager`, `KeelFooterNote`, `KeelWindowFrame`, `KeelQuestion`, `KeelPageHeading`, `KeelStepBar`, `KeelProgressBar`, `KeelNumberedStep`, `KeelCardGrid`.
 - `KeelCodeLines`, `KeelCodeLine`, `KeelDiffLines`, `KeelDiffWords`, `KeelOutputLines`, `KeelOutputEntry`, `KeelWideLines`.
-- `GlyphPart` (`fill`, `stroke`), `GlyphDrawing`, `KeelGlyph` (`drawing`, `drawing(size:)`, `large`; `fingerprint`, Lucide's, the one drawing on a 24 point grid), `GlyphView`.
+- `GlyphPart` (`fill`, `stroke`), `GlyphDrawing`, `KeelGlyph` (`drawing`, `drawing(size:)`, `large`; `fingerprint`, Lucide's, the one drawing on a 24 point grid; `heart`, `checkSquare`, `flame`, `scale`, `pill`, `bandage`, `calendarDot` and `cup`, Keel's own, stroked 1 point wide on the 16 point grid (the calendar's dot filled) with no 20 point drawing), `GlyphView`.
 
 ## Availability
 
