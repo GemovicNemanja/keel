@@ -14,7 +14,7 @@ public enum StatusTone: String, CaseIterable, Sendable {
   case danger
 
   /// The tone's ink and its fill.
-  func colors(_ roles: ColorRoles) -> (ink: DesignColor, fill: DesignColor) {
+  package func colors(_ roles: ColorRoles) -> (ink: DesignColor, fill: DesignColor) {
     switch self {
     case .neutral: return (roles.muted, roles.raised)
     case .ok: return (roles.ok, roles.okBg)
@@ -26,7 +26,7 @@ public enum StatusTone: String, CaseIterable, Sendable {
 
 extension DesignTokens {
   /// The height of a role's own line at a weight, the size a glyph beside its words takes.
-  func line(_ role: TypeRole, weight: TypeWeight = .regular) -> Double {
+  package func line(_ role: TypeRole, weight: TypeWeight = .regular) -> Double {
     LineBox.faceLine(Faces.font(face(role, weight: weight)))
   }
 }

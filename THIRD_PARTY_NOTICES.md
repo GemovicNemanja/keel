@@ -108,7 +108,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 Applies to every glyph of `KeelDesign`'s glyph set but the fingerprint, which is Lucide's (below): the icon
 path data in `Sources/KeelDesign/Glyphs.swift`
 (https://wonder.design/icons). It does not apply to the glyphs Keel draws itself: `heart`, `checkSquare`, `flame`,
-`scale`, `pill`, `bandage`, `calendarDot` and `cup`, which are Keel's own, under its licence.
+`scale`, `pill`, `bandage`, `calendarDot`, `cup`, `trendUp` and `trendDown`, which are Keel's own, under its licence.
 
 ```text
 MIT License

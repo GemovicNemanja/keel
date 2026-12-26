@@ -165,6 +165,10 @@ public enum KeelGlyph: String, CaseIterable, Sendable {
   case calendarDot
   /// A cup with a handle and two lines of steam. Keel's own, stroked.
   case cup
+  /// A line rising to the right, ending in an arrowhead: a value went up. Keel's own, stroked.
+  case trendUp
+  /// A line falling to the right, ending in an arrowhead: a value went down. Keel's own, stroked.
+  case trendDown
 
   /// The drawing for a glyph `size` points square: the 20 point drawing above 16 where the glyph
   /// has one, otherwise the 16 point one.
@@ -388,6 +392,10 @@ public enum KeelGlyph: String, CaseIterable, Sendable {
       return .lines16(
         "M 3 6 H 11 V 10 A 3 3 0 0 1 8 13 H 6 A 3 3 0 0 1 3 10 Z",
         "M 11 7 H 12 A 1.5 1.5 0 0 1 12 10 H 11 M 5.5 2.5 V 4 M 8 2.5 V 4")
+    case .trendUp:
+      return .lines16("M 2.5 11 L 6 7.5 L 8.5 10 L 13 5.5", "M 10 5.5 H 13 V 8.5")
+    case .trendDown:
+      return .lines16("M 2.5 5 L 6 8.5 L 8.5 6 L 13 10.5", "M 10 10.5 H 13 V 7.5")
     case .retry:
       return .grid16(
         "M 3.5 14.275 V 11.775 C 3.5 11.499 3.724 11.275 4 11.275 H 6.5 C 6.776 11.275 7 11.499 7 11.775 C 7 12.051 6.776 12.275 6.5 12.275 H 5.407 C 6.163 12.735 7.05 13.001 8 13.001 C 10.761 13.001 13 10.762 13 8 C 13 7.527 12.934 7.069 12.812 6.636 C 12.736 6.371 12.892 6.094 13.157 6.019 C 13.423 5.944 13.699 6.098 13.774 6.364 C 13.922 6.884 14 7.434 14 8 C 14 11.314 11.314 14.001 8 14.001 C 6.693 14.001 5.485 13.581 4.5 12.872 V 14.275 C 4.5 14.551 4.276 14.775 4 14.775 C 3.724 14.775 3.5 14.551 3.5 14.275ZM 2 8 C 2 4.687 4.686 2 8 2 C 9.306 2 10.515 2.419 11.5 3.127 V 1.725 C 11.5 1.449 11.724 1.225 12 1.225 C 12.276 1.225 12.5 1.449 12.5 1.725 V 4.225 C 12.5 4.358 12.447 4.485 12.354 4.579 C 12.26 4.672 12.133 4.725 12 4.725 H 9.5 C 9.224 4.725 9 4.501 9 4.225 C 9 3.949 9.224 3.725 9.5 3.725 H 10.592 C 9.836 3.266 8.949 3 8 3 C 5.239 3 3 5.239 3 8 C 3 8.474 3.066 8.931 3.188 9.364 C 3.264 9.629 3.108 9.906 2.843 9.981 C 2.577 10.056 2.301 9.902 2.226 9.636 C 2.078 9.116 2 8.567 2 8Z"

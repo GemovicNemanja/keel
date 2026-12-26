@@ -16,7 +16,8 @@ import Testing
   /// Keel's own drawings: every part stroked 1 point wide on the 16 point grid, and none filled
   /// but the calendar's dot.
   static let keelDrawn: Set<KeelGlyph> = [
-    .heart, .checkSquare, .flame, .scale, .pill, .bandage, .calendarDot, .cup,
+    .heart, .checkSquare, .flame, .scale, .pill, .bandage, .calendarDot, .cup, .trendUp,
+    .trendDown,
   ]
 
   @Test func wondersOutlinesAreFilledAndOnlyTheChecksAndKeelsOwnAreStroked() {

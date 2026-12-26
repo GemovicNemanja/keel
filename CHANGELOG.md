@@ -15,11 +15,26 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
   `scale`, `pill`, `bandage`, `calendarDot` and `cup`, drawn by Keel on the same grid, stroked 1 point wide with round
   caps and joins (the calendar's dot filled), with no 20 point drawing. `THIRD_PARTY_NOTICES.md` names the ones Keel
   draws, which Wonder's notice doesn't cover.
+- `KeelGlyph.trendUp` and `KeelGlyph.trendDown`: a line rising or falling to the right into an arrowhead, Keel's own,
+  stroked like the glyphs above.
+- `KeelCharts`, a new Darwin product (decision record 0011, `spec/design/README.md` section 18): a tracked value's
+  charts on Swift Charts, every colour, type and measure from the resolved design and every word from the app.
+  `KeelChartBucket` (a value or nil, open, marked), `KeelChartGoal` (`atLeast`, `atMost`, `band`), `KeelChartTick` and
+  `KeelChartWords` (title, the one summary sentence, axis names, the words for no entry and so far) are its values.
+  `KeelGoalBar` and `KeelGoalRing` (`KeelGoalKind`) fill toward a goal with an optional pace tick, an "at most" fill
+  turning `warn` only past its limit; `KeelBarChart` draws bars from zero with gap slots, zero stubs, open and marked
+  buckets, goal lines and bands; `KeelLineChart` (`KeelLineGaps`, `KeelLineStyle`) joins values or draws the app's trend
+  over raw values, broken, marked or dotted at gaps, and spark lines; `KeelCalendarGrid` (`KeelCalendarCell`,
+  `KeelCalendarColumnLabel`) tells done, skipped, paused, not done, no entry, not due and an open day apart by shape;
+  `KeelMetricTile` (`KeelMetricState`, `KeelMetricDelta`, `KeelMetricSize`) and `KeelChartLegend`
+  (`KeelChartLegendItem`, `KeelChartSwatch`). A gap is never drawn or said as a zero. Each chart is one VoiceOver element
+  read by the app's title and summary, with an accessibility chart descriptor for Audio Graphs, and animates through
+  `keelAnimates(_:value:)`, so Reduce Motion takes its fade.
 
 ### Breaking
 
 - `KeelGlyph` gains `droplet`, `crescent`, `smile`, `heart`, `checkSquare`, `flame`, `scale`, `pill`, `bandage`,
-  `calendarDot` and `cup`.
+  `calendarDot`, `cup`, `trendUp` and `trendDown`.
   **What a consumer changes:** exhaustive switches over `KeelGlyph` need the new cases, or a `default`; a consumer
   that only names cases, reads a glyph from its raw value or iterates `allCases` changes nothing.
 
