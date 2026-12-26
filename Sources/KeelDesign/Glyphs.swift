@@ -157,7 +157,7 @@ public enum KeelGlyph: String, CaseIterable, Sendable {
   case flame
   /// A bathroom scale: a rounded square with a dial. Keel's own, stroked.
   case scale
-  /// A capsule lying corner to corner, a line along its length. Keel's own, stroked.
+  /// A capsule lying corner to corner, split across its middle. Keel's own, stroked.
   case pill
   /// An adhesive bandage lying on its side, its pad in the middle. Keel's own, stroked.
   case bandage
@@ -369,7 +369,7 @@ public enum KeelGlyph: String, CaseIterable, Sendable {
     case .pill:
       return .lines16(
         "M 12.243 7.646 L 7.646 12.243 A 2.75 2.75 0 0 1 3.757 8.354 L 8.354 3.757 A 2.75 2.75 0 0 1 12.243 7.646 Z",
-        "M 10.1 5.9 L 5.9 10.1")
+        "M 6.06 6.06 L 9.94 9.94")
     case .bandage:
       return .lines16(
         "M 12.596 7.646 L 7.646 12.596 A 3 3 0 0 1 3.404 8.354 L 8.354 3.404 A 3 3 0 0 1 12.596 7.646 Z",

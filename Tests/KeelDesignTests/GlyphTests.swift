@@ -153,8 +153,10 @@ import Testing
     #expect(Self.alpha(calendar, x: 5 * scale, y: 10 * scale) == 0, "the page stays open")
     #expect(Self.alpha(calendar, x: 8 * scale, y: 6.5 * scale) > 200, "the header line is stroked")
     let pill = try #require(Self.image(.pill, size: 16, scale: scale))
-    #expect(Self.alpha(pill, x: 8 * scale, y: 8 * scale) > 200, "the line along it is stroked")
-    #expect(Self.alpha(pill, x: 7 * scale, y: 7 * scale) == 0, "each half stays open")
+    #expect(Self.alpha(pill, x: 8 * scale, y: 8 * scale) > 200, "the split is stroked")
+    #expect(Self.alpha(pill, x: 9.5 * scale, y: 9.5 * scale) > 200, "it runs across the capsule")
+    #expect(Self.alpha(pill, x: 9.5 * scale, y: 6.5 * scale) == 0, "one half stays open")
+    #expect(Self.alpha(pill, x: 6.5 * scale, y: 9.5 * scale) == 0, "the other half stays open")
     #expect(Self.alpha(pill, x: 3 * scale, y: 3 * scale) == 0, "the capsule lies corner to corner")
   }
 
