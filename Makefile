@@ -67,8 +67,8 @@ size: ## Measure each product against scripts/budgets.tsv (DIFF=<ref> adds the g
 
 # The design snapshots are evidence for review, never committed: each run draws them into a new
 # folder under the temporary directory and prints where. They need macOS, which draws them.
-snapshots: ## Draw every design primitive, component and glyph, light and dark, into a temporary folder (macOS)
+snapshots: ## Draw every design primitive, component, glyph and chart, light and dark, into a temporary folder (macOS)
 	@if [ "$$(uname)" != Darwin ]; then echo "snapshots: skipped, drawing needs macOS"; exit 0; fi; \
 	tmp="$${TMPDIR:-/tmp}"; dir="$$(mktemp -d "$${tmp%/}/keel-snapshots.XXXXXX")"; \
-	KEEL_SNAPSHOTS="$$dir" swift test --filter 'KeelDesignTests\.DesignInForce/Snapshots' && \
-	echo "snapshots: drew the images into $$dir (index.json lists them)"
+	KEEL_SNAPSHOTS="$$dir" swift test --filter 'KeelDesignTests\.DesignInForce/Snapshots|KeelChartsTests\.ChartSnapshots' && \
+	echo "snapshots: drew the images into $$dir (index.json and charts-index.json list them)"

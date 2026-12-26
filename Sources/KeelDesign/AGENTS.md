@@ -35,7 +35,8 @@ It implements `spec/design/README.md` sections 1 (registration, live reload in d
 ## Boundaries
 
 - **Platforms:** Darwin only, behind `#if canImport(Darwin)` in `Package.swift`. SwiftUI, AppKit (`NSFont` weights, `NSHostingView` in tests), CoreText, Observation, `os`.
-- **Depends on:** `KeelDesignConfig`, and `KeelText` for the diff model and inert text. **Must not depend on:** `KeelSnapshots` (test support; its tests use it) or a third-party package.
+- **Depends on:** `KeelDesignConfig`, and `KeelText` for the diff model and inert text. **Must not depend on:** `KeelSnapshots` (test support; its tests use it), `KeelCharts` (which depends on this package) or a third-party package.
+- **Package access:** `DesignTokens.line(_:weight:)` and `StatusTone.colors(_:)` are `package`, for `KeelCharts`; neither is public API.
 - **Sign-off gates:** Public API for every public symbol; Design for any change to how a primitive looks. A new icon, font file or other third-party file also updates `THIRD_PARTY_NOTICES.md`.
 - No colour, size, radius or space value is written here: each comes from `keelTokens`. The exceptions are the format's own constants: 1 point hairlines, the icon set's 16 and 20 point grids (and the fingerprint's 24) and its stroke widths. Line heights are the app's argument, a `type.line-height` token.
   A component's height is its line plus its space steps, never a written height; a glyph beside words is as tall as their line.
@@ -57,7 +58,7 @@ It implements `spec/design/README.md` sections 1 (registration, live reload in d
 - `KeelPresenceFooter` (`sentence`, `announcement`), `PresenceStage` (`choicesEnabled`, `saysRefusal`).
 - `View.keelCanvas(width:)`, `EnvironmentValues.keelTallest`, `EnvironmentValues.keelDrawsWindowControls`, `KeelWindowPage`, `KeelWindowControls`, `KeelPager`, `KeelFooterNote`, `KeelWindowFrame`, `KeelQuestion`, `KeelPageHeading`, `KeelStepBar`, `KeelProgressBar`, `KeelNumberedStep`, `KeelCardGrid`.
 - `KeelCodeLines`, `KeelCodeLine`, `KeelDiffLines`, `KeelDiffWords`, `KeelOutputLines`, `KeelOutputEntry`, `KeelWideLines`.
-- `GlyphPart` (`fill`, `stroke`), `GlyphDrawing`, `KeelGlyph` (`drawing`, `drawing(size:)`, `large`; `fingerprint`, Lucide's, the one drawing on a 24 point grid; `heart`, `checkSquare`, `flame`, `scale`, `pill`, `bandage`, `calendarDot` and `cup`, Keel's own, stroked 1 point wide on the 16 point grid (the calendar's dot filled) with no 20 point drawing), `GlyphView`.
+- `GlyphPart` (`fill`, `stroke`), `GlyphDrawing`, `KeelGlyph` (`drawing`, `drawing(size:)`, `large`; `fingerprint`, Lucide's, the one drawing on a 24 point grid; `heart`, `checkSquare`, `flame`, `scale`, `pill`, `bandage`, `calendarDot`, `cup`, `trendUp` and `trendDown`, Keel's own, stroked 1 point wide on the 16 point grid (the calendar's dot filled) with no 20 point drawing), `GlyphView`.
 
 ## Availability
 

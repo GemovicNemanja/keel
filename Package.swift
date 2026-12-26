@@ -44,10 +44,15 @@ var targets: [Target] = [
 
 #if canImport(Darwin)
   products += [
+    .library(name: "KeelCharts", targets: ["KeelCharts"]),
     .library(name: "KeelDesign", targets: ["KeelDesign"]),
     .library(name: "KeelSnapshots", targets: ["KeelSnapshots"]),
   ]
   targets += [
+    .target(name: "KeelCharts", dependencies: ["KeelDesign", "KeelDesignConfig"], exclude: rules),
+    .testTarget(
+      name: "KeelChartsTests",
+      dependencies: ["KeelCharts", "KeelDesign", "KeelDesignConfig", "KeelSnapshots"]),
     // The default text face's files, registered for the process at the first face lookup.
     .target(
       name: "KeelDesign", dependencies: ["KeelDesignConfig", "KeelText"], exclude: rules,
