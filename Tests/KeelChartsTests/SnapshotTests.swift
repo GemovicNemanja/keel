@@ -24,6 +24,10 @@ import Testing
     ("charts-week-strips", AnyView(WeekSheet())),
     ("charts-streaks", AnyView(StreakSheet())),
     ("charts-bar-rows", AnyView(RowsSheet())),
+    ("charts-grouped-bars", AnyView(GroupedSheet())),
+    ("charts-counts-and-meter", AnyView(CountSheet())),
+    ("charts-dot-rows", AnyView(DotRowsSheet())),
+    ("charts-bars-with-line", AnyView(BarLineSheet())),
   ]
 
   @Test func everySheetIsDrawnInLightAndDarkWithNoWindow() throws {

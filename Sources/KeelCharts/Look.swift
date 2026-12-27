@@ -26,7 +26,7 @@ enum ChartStroke {
 enum RampStep {
   /// A band's fill.
   static let band = 0
-  /// A paused cell.
+  /// A paused cell, and bars behind a line.
   static let paused = 1
   /// A bucket under its goal, an open bucket, a raw value behind a trend.
   static let under = 2

@@ -1,6 +1,7 @@
 # Agent rules — KeelCharts
 
-`KeelCharts` draws a tracked value's charts with Swift Charts and SwiftUI from plain values the app computes, every colour, type and measure from the resolved design and every word from the app: goal tracks and rings, bars and stacked bars, lines with a trend, range bars and dot strips, calendar grids and week strips, streaks, bar rows, metric and consistency tiles, and legends.
+`KeelCharts` draws a tracked value's charts with Swift Charts and SwiftUI from plain values the app computes, every colour, type and measure from the resolved design and every word from the app.
+It draws goal tracks and rings, bars and stacked bars, lines with a trend, grouped bars, bars under a line, range bars, dot strips and dot rows, calendar grids and week strips, count circles and segment meters, streaks, bar rows, metric and consistency tiles, and legends.
 It implements `spec/design/README.md` section 18, the `KeelCharts` row of `PLAN.md` §2.1 and §3.4, and decision record 0011.
 
 ## Purpose
@@ -16,6 +17,10 @@ It implements `spec/design/README.md` section 18, the `KeelCharts` row of `PLAN.
 - `KeelWeekStrip` (`KeelWeekRow`) and `KeelDayRow`: a week of several trackers in squares, one tracker's week in circles.
 - `KeelStreakBadge`, `KeelStreakTile`, `KeelStreakRuns` (`KeelStreakRun`): a streak, its current and best run, every run kept after a miss.
 - `KeelBarRows` (`KeelBarRow`, `KeelBarRowLayout`) and `KeelConsistencyTile`.
+- `KeelGroupedBarChart` (`KeelGroupedBucket`): a bar a series side by side, the app's words under each label.
+- `KeelCountCircles`: a count a bucket in a circle, a zero a ring; `KeelSegmentMeter`: segments filled to a value on a short scale.
+- `KeelDotRows` (`KeelDotRow`): a value a row as a dot on a shared axis, the app's words after it.
+- `KeelBarLineChart` (`KeelChartOverlay`, `KeelLineDots`): pale bars under a line on the bars' axis or its own.
 - Every chart is one accessibility element read by the app's title and summary, with `ChartDescriptor`, an `AXChartDescriptorRepresentable`, for Audio Graphs.
 
 ## Boundaries
@@ -36,6 +41,8 @@ It implements `spec/design/README.md` section 18, the `KeelCharts` row of `PLAN.
 - `KeelStackedBarChart`, `KeelChartCategory`, `KeelStackedBucket`, `KeelRangeChart`, `KeelRangeBucket`, `KeelDotStrip`.
 - `KeelWeekStrip`, `KeelWeekRow`, `KeelDayRow`, `KeelStreakBadge`, `KeelStreakTile`, `KeelStreakRuns`, `KeelStreakRun` (`Kind`).
 - `KeelBarRows`, `KeelBarRow`, `KeelBarRowLayout`, `KeelConsistencyTile`.
+- `KeelGroupedBarChart`, `KeelGroupedBucket`, `KeelCountCircles`, `KeelSegmentMeter`, `KeelDotRows`, `KeelDotRow`.
+- `KeelBarLineChart`, `KeelChartOverlay`, `KeelLineDots`.
 
 ## Availability
 
@@ -46,6 +53,7 @@ It implements `spec/design/README.md` section 18, the `KeelCharts` row of `PLAN.
 - `Tests/KeelChartsTests/`. `GapsAndOpenPeriods` proves a gap is a gap and a zero a stub, an open bucket is lighter, an "at most" goal judges nothing, the bar axis starts at zero and holds the goal, a line breaks at every gap, and a goal's fill and pace fractions.
 - `SummarySentence` proves each chart's descriptor carries the app's title and summary, a gap as no value with the word for no entry, an open bucket with the word for so far, the goal's grid lines, and a calendar's state words with days outside left out.
 - `MoreGapsAndOpenPeriods`, `MoreSummarySentences` and `MoreChartsDrawn` hold the same for stacked bars, ranges, dot strips, week strips, day rows and bar rows: a gap is drawn and said as no value, an open bucket is lighter and said as so far, and the app's summary reaches the descriptor.
+- `LastGapsAndOpenPeriods`, `LastSummarySentences` and `LastChartsDrawn` hold them for grouped bars, count circles, the segment meter, dot rows and bars under a line, and prove a line on its own axis spans the bars' height and is said in its own words.
 - `ChartSources` refuses a spring, curve or animation that names no token, and a written colour, in any source.
 - `ChartSnapshots` draws every chart in every state in light and dark with no window; `make snapshots` writes them beside the design's sheets.
 
@@ -53,7 +61,8 @@ It implements `spec/design/README.md` section 18, the `KeelCharts` row of `PLAN.
 
 - Swift Charts' type checker gives up on long mark expressions: build each mark in its own function or property. A mark with both axes as ranges is a `RectangleMark`; `BarMark` has no such initialiser. An `if`-`else` in a chart builder needs macOS 27, so choose with a `switch` or a filtered `ForEach`.
 - Every `LineMark` series name is a `String`: mixing series value types joins runs that should break.
-- A chart of several series (stacked bars, week strips, ranges) reads through `SeriesDescriptor`; a range's end is the point's additional value.
+- A chart of several series (stacked bars, grouped bars, bars under a line, week strips, ranges) reads through `SeriesDescriptor`; a range's end is the point's additional value, and a series on an axis of its own gives each point its own words.
+- Swift Charts has one value axis a chart: a line on its own axis is placed by its share of that axis across the bars' span (`KeelBarLineChart.place`).
 - A range chart plots each value negated, so its axis runs down; its ticks are negated with it.
 - Outlines and the goal's words are drawn in `chartOverlay`, placed by the chart's own `ChartProxy`, since a mark draws no stroke.
 - A `View`'s members are main-actor isolated: a test that reads a chart's `descriptor` runs on the main actor.

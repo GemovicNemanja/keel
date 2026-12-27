@@ -210,11 +210,13 @@ public struct KeelBarChart: View {
   }
 }
 
-/// A label under a chart's axis at a fraction of its width.
+/// A label under a chart's axis at a fraction of its width, with the app's words under it when
+/// given.
 struct AxisLabel: Equatable {
   let at: Double
   let text: String
   let marked: Bool
+  var detail: String? = nil
 }
 
 /// Labels under a chart, each centred under its place and kept inside the chart's width: the
@@ -230,23 +232,40 @@ struct AxisLabels: View {
         // Holds the stack's leading edge at the chart's, so each label's place is its own.
         Color.clear.frame(width: width, height: 1)
         ForEach(Array(labels.enumerated()), id: \.offset) { _, label in
-          if !label.text.isEmpty {
-            Text(verbatim: label.text)
-              .keelType(
-                .section, weight: label.marked ? .semibold : .regular,
-                lineHeight: tokens.type.lineHeight.standard
-              )
-              .foregroundStyle(Color(label.marked ? tokens.color.ink : tokens.color.muted))
-              .fixedSize()
-              .alignmentGuide(.leading) { size in
-                -min(max(width * label.at - size.width / 2, 0), max(width - size.width, 0))
+          if !label.text.isEmpty || label.detail != nil {
+            VStack(spacing: tokens.space.s2) {
+              Text(verbatim: label.text)
+                .keelType(
+                  .section, weight: label.marked ? .semibold : .regular,
+                  lineHeight: tokens.type.lineHeight.standard
+                )
+                .foregroundStyle(
+                  Color(
+                    label.marked
+                      ? tokens.color.ink
+                      : label.detail == nil ? tokens.color.muted : tokens.color.body))
+              if let detail = label.detail {
+                Text(verbatim: detail)
+                  .keelType(.section, lineHeight: tokens.type.lineHeight.standard)
+                  .monospacedDigit()
+                  .foregroundStyle(Color(tokens.color.muted))
               }
+            }
+            .fixedSize()
+            .alignmentGuide(.leading) { size in
+              -min(max(width * label.at - size.width / 2, 0), max(width - size.width, 0))
+            }
           }
         }
       }
       .frame(width: width, alignment: .topLeading)
     }
-    .frame(height: lineHeight)
+    .frame(height: height)
+  }
+
+  /// One line, or two with the gap between them when any label has the app's words under it.
+  var height: CGFloat {
+    labels.contains { $0.detail != nil } ? lineHeight * 2 + tokens.space.s2 : lineHeight
   }
 
   var lineHeight: CGFloat {
