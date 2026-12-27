@@ -8,6 +8,8 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
 
 ## Unreleased
 
+## 0.3.0 - 2026-12-28
+
 ### Added
 
 - `KeelGlyph` gains glyphs for everyday subjects, each named for its shape: `droplet`, `crescent` and `smile`,
@@ -48,7 +50,11 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
 - `KeelGlyph` gains `droplet`, `crescent`, `smile`, `heart`, `checkSquare`, `flame`, `scale`, `pill`, `bandage`,
   `calendarDot`, `cup`, `trendUp` and `trendDown`.
   **What a consumer changes:** exhaustive switches over `KeelGlyph` need the new cases, or a `default`; a consumer
-  that only names cases, reads a glyph from its raw value or iterates `allCases` changes nothing.
+  that only names cases, reads a glyph from its raw value or iterates `allCases` changes no code. Its results change:
+  `KeelGlyph(rawValue:)` now returns a glyph for each of these thirteen names where it returned nil, so a file that
+  names one draws it in place of the consumer's fallback, and `allCases` holds thirteen more glyphs, so a picker
+  built from it offers them. A consumer that wants its fallback for one of these names checks the name before
+  `KeelGlyph(rawValue:)`.
 
 ## 0.2.0 - 2026-12-25
 
