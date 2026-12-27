@@ -34,7 +34,12 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
   week as circles, with `KeelCalendarCell.State.ahead` for a day still to come; `KeelStreakBadge`, `KeelStreakTile`
   and `KeelStreakRuns` (`KeelStreakRun`) show a streak, its current and best run and every run kept after a miss;
   `KeelBarRows` (`KeelBarRow`, `KeelBarRowLayout`) sets values side by side on one scale; `KeelConsistencyTile` shows
-  a score with its change and spark line. A gap is never drawn or said as a zero. Each chart is one VoiceOver element
+  a score with its change and spark line. `KeelGroupedBarChart` (`KeelGroupedBucket`) sets a bar a series side by
+  side in each bucket with the app's words under each label; `KeelCountCircles` writes a count a bucket in a circle, a
+  zero as a ring; `KeelSegmentMeter` fills a row of segments to a value on a short scale; `KeelDotRows` (`KeelDotRow`)
+  sets one value a row as a dot on a shared axis, such as a time of day, with the app's words after it;
+  `KeelBarLineChart` (`KeelChartOverlay`, `KeelLineDots`) draws pale bars under a line, an average on the bars' axis or
+  another series on its own. A gap is never drawn or said as a zero. Each chart is one VoiceOver element
   read by the app's title and summary, with an accessibility chart descriptor for Audio Graphs, and animates through
   `keelAnimates(_:value:)`, so Reduce Motion takes its fade.
 

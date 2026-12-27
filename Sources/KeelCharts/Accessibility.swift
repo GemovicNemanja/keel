@@ -67,11 +67,13 @@ extension View {
 /// What VoiceOver and Audio Graphs read for a chart of several series over the same buckets: the
 /// app's title and summary, one series each, a bucket with no entry as points with no value.
 struct SeriesDescriptor: AXChartDescriptorRepresentable {
-  /// One series: its name and a value or nil a bucket, with a second value a bucket for a range.
+  /// One series: its name and a value or nil a bucket, with a second value a bucket for a range,
+  /// and its own words a bucket in place of the chart's, such as for a value on an axis of its own.
   struct Series {
     let name: String
     let values: [Double?]
     var ends: [Double?]? = nil
+    var labels: [String?]? = nil
   }
 
   let words: KeelChartWords
@@ -94,7 +96,8 @@ struct SeriesDescriptor: AXChartDescriptorRepresentable {
         let end = one.ends.flatMap { index < $0.count ? $0[index] : nil }
         return AXDataPoint(
           x: name, y: y, additionalValues: end.map { [.number($0)] } ?? [],
-          label: index < labels.count ? labels[index] : nil)
+          label: one.labels.flatMap { index < $0.count ? $0[index] : nil }
+            ?? (index < labels.count ? labels[index] : nil))
       }
       return AXDataSeriesDescriptor(name: one.name, isContinuous: false, dataPoints: points)
     }
