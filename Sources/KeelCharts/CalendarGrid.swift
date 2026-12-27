@@ -20,6 +20,8 @@ public struct KeelCalendarCell: Sendable, Hashable {
     case noEntry
     /// Not due that day: a small dot.
     case notDue
+    /// A day still to come: the inset fill.
+    case ahead
     /// Outside the span the grid covers: nothing is drawn.
     case outside
   }
@@ -48,7 +50,7 @@ public struct KeelCalendarCell: Sendable, Hashable {
     case .level(let step): Double(step)
     case .done: 1
     case .notDone: 0
-    case .skipped, .paused, .noEntry, .notDue, .outside: nil
+    case .skipped, .paused, .noEntry, .notDue, .ahead, .outside: nil
     }
   }
 }
@@ -187,6 +189,7 @@ struct CalendarCellView: View {
             shape.strokeBorder(Color(tokens.data.missingRing), lineWidth: ChartStroke.hairline))
       case .notDue:
         Circle().fill(Color(tokens.data.grid)).frame(width: size / 3, height: size / 3)
+      case .ahead: shape.fill(Color(tokens.color.inset))
       case .outside: Color.clear
       }
       if cell.isOpen {

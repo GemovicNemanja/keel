@@ -19,6 +19,11 @@ import Testing
     ("charts-calendar-grids", AnyView(CalendarSheet())),
     ("charts-metric-tiles", AnyView(TileSheet())),
     ("charts-legend", AnyView(LegendSheet())),
+    ("charts-stacked-bars", AnyView(StackedSheet())),
+    ("charts-ranges", AnyView(RangeSheet())),
+    ("charts-week-strips", AnyView(WeekSheet())),
+    ("charts-streaks", AnyView(StreakSheet())),
+    ("charts-bar-rows", AnyView(RowsSheet())),
   ]
 
   @Test func everySheetIsDrawnInLightAndDarkWithNoWindow() throws {
