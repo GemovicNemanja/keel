@@ -8,6 +8,8 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
 
 ## Unreleased
 
+## 0.3.1 - 2026-12-28
+
 ### Fixed
 
 - `KeelGroupedBarChart`: an open bucket keeps each series' own colour under a hatch of the surface colour or the ink,

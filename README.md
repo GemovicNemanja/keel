@@ -48,11 +48,11 @@ runner's `rule-text` and `state-register` verbs that check both
 ## How an app adopts Keel
 
 1. Depend on the packages it uses at an exact version, and commit `Package.resolved`, so every
-   bump is a reviewed change in the app. To pin the release tagged `v0.3.0`:
+   bump is a reviewed change in the app. To pin the release tagged `v0.3.1`:
 
    ```swift
    dependencies: [
-     .package(url: "https://github.com/GemovicNemanja/keel.git", exact: "0.3.0")
+     .package(url: "https://github.com/GemovicNemanja/keel.git", exact: "0.3.1")
    ],
    ```
 
