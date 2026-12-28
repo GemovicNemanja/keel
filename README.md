@@ -3,8 +3,9 @@
 Keel is a set of Swift packages, contracts and repository tooling for building Mac apps. It holds
 the parts every such app needs and none of any one app's logic: an MCP server, a strict YAML
 reader, atomic file writes, file watching, settings, agent-host configuration, a signed-tag
-updater, a data-driven design system and test support. Each package is a generic building block:
-what one app needs differently is a parameter, a hook or a configuration value.
+updater, a data-driven design system with charts drawn from it, and test support. Each package is
+a generic building block: what one app needs differently is a parameter, a hook or a configuration
+value.
 
 Packages support macOS 15 and later. A piece that needs a newer macOS says so and falls back to a
 macOS 15 path. Packages marked Linux also build and test on Linux.
@@ -32,8 +33,8 @@ in [`PLAN.md`](PLAN.md) and in no release. What each release added is in
 | `KeelUpdater` | The signed-tag updater: check schedule, staging, verification, outcome codes | macOS 15 | planned |
 | `KeelMacEdge` | A global hotkey, the login item kept in step with a setting, the move to Applications, a menu bar app's windows (placement, activation and the keyboard), the launch, the interface's clock, the presence step and the drag-in helper panel | macOS 15 | 0.1.1 |
 | `KeelDesignConfig` | The design configuration: its schema, the default file and per-app overrides | macOS 15, Linux | 0.1.1 |
-| `KeelDesign` | The SwiftUI design system drawn from the resolved configuration: tokens per appearance, type with a bundled face, text layout, tooltips, a glyph set, and the components: window chrome, rows, buttons, badges, a segmented switch and the menu panel with its glass rule (since 0.1.2); motion, the brand, the menu and the menu bar icon, window pages, menus, panels, tables, form controls, formatting, and code, diff and output views (since 0.2.0) | macOS 15 | 0.1.1 |
-| `KeelCharts` | A tracked value's charts on Swift Charts, drawn from the resolved design: goal tracks and rings, bars and stacked bars, lines with a trend, grouped bars, bars under a line, range bars, dot strips and dot rows, calendar grids, week strips, count circles, segment meters, streaks, bar rows, metric and consistency tiles and legends, each read by VoiceOver through the app's summary sentence | macOS 15 | unreleased |
+| `KeelDesign` | The SwiftUI design system drawn from the resolved configuration: tokens per appearance, type with a bundled face, text layout, tooltips, a glyph set, and the components: window chrome, rows, buttons, badges, a segmented switch and the menu panel with its glass rule (since 0.1.2); motion, the brand, the menu and the menu bar icon, window pages, menus, panels, tables, form controls, formatting, and code, diff and output views (since 0.2.0); glyphs for everyday subjects and trend arrows (since 0.3.0) | macOS 15 | 0.1.1 |
+| `KeelCharts` | A tracked value's charts on Swift Charts, drawn from the resolved design: goal tracks and rings, bars and stacked bars, lines with a trend, grouped bars, bars under a line, range bars, dot strips and dot rows, calendar grids, week strips, count circles, segment meters, streaks, bar rows, metric and consistency tiles and legends, each read by VoiceOver through the app's summary sentence | macOS 15 | 0.3.0 |
 | `KeelSnapshots` | Offscreen rendering of views for snapshot tests, a glass stage, motion frames and the images' index | macOS 15 | 0.1.1 |
 
 Besides the packages, `spec/` holds the contracts and conformance corpora that apps in any
@@ -47,11 +48,11 @@ runner's `rule-text` and `state-register` verbs that check both
 ## How an app adopts Keel
 
 1. Depend on the packages it uses at an exact version, and commit `Package.resolved`, so every
-   bump is a reviewed change in the app. To pin the release tagged `v0.2.0`:
+   bump is a reviewed change in the app. To pin the release tagged `v0.3.0`:
 
    ```swift
    dependencies: [
-     .package(url: "https://github.com/GemovicNemanja/keel.git", exact: "0.2.0")
+     .package(url: "https://github.com/GemovicNemanja/keel.git", exact: "0.3.0")
    ],
    ```
 
