@@ -6,8 +6,8 @@ import SwiftUI
 public enum KeelGoalKind: Sendable, Hashable {
   /// A value to reach: the fill grows toward the goal.
   case atLeast
-  /// A limit to stay at or under: the fill is what is used of it, and past the limit the track
-  /// fills in the warning tone.
+  /// A limit to stay at or under: the fill is what is used of it. Past the limit the track
+  /// spans what is used, breaks at the limit's tick, and fills on past it in the warning tone.
   case atMost
 }
 
@@ -19,19 +19,31 @@ struct GoalProgress: Equatable {
   let pace: Double?
   /// Whether a limit is passed.
   let over: Bool
+  /// Where the limit falls along a track that spans the value, 0 to 1, once a limit is passed.
+  let limit: Double?
 
   init(value: Double, goal: Double, pace: Double?, kind: KeelGoalKind) {
     let fraction = { (amount: Double) in goal > 0 ? min(max(amount / goal, 0), 1) : 0 }
     over = kind == .atMost && value > goal
     fill = over ? 1 : fraction(value)
-    self.pace = pace.map(fraction)
+    let limit = over ? (goal > 0 ? min(goal / value, 1) : 0) : nil
+    self.limit = limit
+    // Past a limit the track spans the value, so the pace shrinks with the limit.
+    self.pace = pace.map { fraction($0) * (limit ?? 1) }
+  }
+
+  /// The limit's place along a track `length` long, kept far enough from the end that the part
+  /// past it stays `least` long, and the cut either side of it `cut` wide.
+  func limitAt(length: CGFloat, least: CGFloat, cut: CGFloat) -> CGFloat? {
+    limit.map { min(max(length * $0, 0), max(length - least - cut / 2, 0)) }
   }
 }
 
 /// A goal as a track: the value filled in the hue toward the goal's tick at the end, and, when the
 /// app gives one, an ink tick where the value should be by now. An "at most" goal fills with what
-/// is used and turns the warning tone once over the limit; the app's words say what is left.
-/// VoiceOver reads the app's title and summary sentence.
+/// is used; once over the limit the track spans what is used, the hue up to the limit's tick, a
+/// cut there, and the warning tone past it, so going over shows by shape whatever the two colours
+/// are. The app's words say what is left. VoiceOver reads the app's title and summary sentence.
 public struct KeelGoalBar: View {
   let progress: GoalProgress
   let hue: DataHue
@@ -54,16 +66,26 @@ public struct KeelGoalBar: View {
   public var body: some View {
     let track = tokens.space.s6
     let tick = CGSize(width: tokens.space.s2, height: tokens.space.s12)
-    let fill = progress.over ? Color(tokens.color.warn) : tokens.hue(hue)
+    let cut = tokens.space.s6
     GeometryReader { geometry in
       let width = geometry.size.width
+      let limit = progress.limitAt(length: width, least: track * 2, cut: cut)
+      // The hue runs to the cut before a passed limit, or to the value; the goal's tick stands at
+      // the limit or at the end.
+      let under =
+        limit.map { $0 - cut / 2 } ?? max(width * progress.fill, progress.fill > 0 ? track : 0)
+      let goal =
+        limit.map { min(max($0 - tick.width / 2, 0), width - tick.width) } ?? width - tick.width
       ZStack(alignment: .leading) {
         Capsule().fill(Color(tokens.data.empty)).frame(height: track)
-        Capsule().fill(fill)
-          .frame(width: max(width * progress.fill, progress.fill > 0 ? track : 0), height: track)
+        Capsule().fill(tokens.hue(hue)).frame(width: under >= track ? under : 0, height: track)
+        if let limit {
+          Capsule().fill(Color(tokens.color.warn))
+            .frame(width: max(width - limit - cut / 2, track), height: track)
+            .offset(x: min(limit + cut / 2, width - track))
+        }
         Capsule().fill(Color(tokens.data.goal))
-          .frame(width: tick.width, height: tick.height)
-          .offset(x: width - tick.width)
+          .frame(width: tick.width, height: tick.height).offset(x: goal)
         if let pace = progress.pace {
           Capsule().fill(Color(tokens.color.ink))
             .frame(width: tick.width, height: tick.height)
@@ -80,7 +102,9 @@ public struct KeelGoalBar: View {
 
 /// A goal as a ring: the value's arc in the hue from the top, clockwise, over an empty track, an
 /// ink tick across the ring where the value should be by now, and the app's value and caption in
-/// its middle. The ring is `diameter` points across. VoiceOver reads the app's title and summary.
+/// its middle. Once over an "at most" limit the ring spans what is used: the hue up to a tick at
+/// the limit, a cut there, and the warning tone past it, cut again before the top. The ring is
+/// `diameter` points across. VoiceOver reads the app's title and summary.
 public struct KeelGoalRing: View {
   let progress: GoalProgress
   let hue: DataHue
@@ -111,14 +135,26 @@ public struct KeelGoalRing: View {
   public var body: some View {
     let stroke = tokens.space.s6
     let inset = tokens.space.s2 + stroke / 2
-    let fill = progress.over ? Color(tokens.color.warn) : tokens.hue(hue)
+    let radius = diameter / 2 - inset
+    let round = max(2 * .pi * radius, 1)
+    // A cut in points, as a fraction of the way round, with room for both round caps.
+    let cut = (tokens.space.s6 + stroke) / round
+    let limit = progress.limitAt(length: 1, least: cut + 2 * stroke / round, cut: cut)
     ZStack {
       Circle().inset(by: inset)
         .stroke(Color(tokens.data.empty), lineWidth: stroke)
-      Circle().inset(by: inset)
-        .trim(from: 0, to: progress.fill)
-        .stroke(fill, style: StrokeStyle(lineWidth: stroke, lineCap: .round))
-        .rotationEffect(.degrees(-90))
+      arc(
+        to: limit.map { $0 - cut / 2 } ?? progress.fill, stroke: stroke, inset: inset,
+        in: tokens.hue(hue))
+      if let limit {
+        arc(
+          from: limit + cut / 2, to: 1 - cut, stroke: stroke, inset: inset,
+          in: Color(tokens.color.warn))
+        PaceTick(fraction: limit, radius: radius, reach: inset)
+          .stroke(
+            Color(tokens.data.goal),
+            style: StrokeStyle(lineWidth: ChartStroke.mark, lineCap: .round))
+      }
       if let pace = progress.pace {
         PaceTick(fraction: pace, radius: diameter / 2 - inset, reach: inset)
           .stroke(
@@ -140,6 +176,16 @@ public struct KeelGoalRing: View {
     .frame(width: diameter, height: diameter)
     .keelAnimates(.state, value: progress)
     .figureAccessibility(title: title, summary: summary)
+  }
+
+  /// The ring's arc from `start` to `end` of the way round from the top, clockwise.
+  func arc(
+    from start: Double = 0, to end: Double, stroke: CGFloat, inset: CGFloat, in color: Color
+  ) -> some View {
+    Circle().inset(by: inset)
+      .trim(from: start, to: max(end, start))
+      .stroke(color, style: StrokeStyle(lineWidth: stroke, lineCap: .round))
+      .rotationEffect(.degrees(-90))
   }
 }
 

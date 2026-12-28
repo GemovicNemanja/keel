@@ -8,6 +8,14 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
 
 ## Unreleased
 
+### Fixed
+
+- `KeelGroupedBarChart`: an open bucket keeps each series' own colour under a hatch of the surface colour or the ink,
+  in place of each series two ramp steps lighter, which is another series' colour when the series are steps of one
+  hue. `KeelGoalBar` and `KeelGoalRing`: past an "at most" limit the track or ring spans what is used, filling in the
+  hue up to a cut at the limit's tick and in `warn` past it, so going over shows by shape in every hue, also where
+  `warn` is close to the hue (orange in dark). No public symbol changed.
+
 ## 0.3.0 - 2026-12-28
 
 ### Added

@@ -28,6 +28,7 @@ import Testing
     ("charts-counts-and-meter", AnyView(CountSheet())),
     ("charts-dot-rows", AnyView(DotRowsSheet())),
     ("charts-bars-with-line", AnyView(BarLineSheet())),
+    ("charts-states-in-every-hue", AnyView(ColourSheet())),
   ]
 
   @Test func everySheetIsDrawnInLightAndDarkWithNoWindow() throws {

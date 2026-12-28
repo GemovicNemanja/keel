@@ -20,6 +20,9 @@ enum ChartStroke {
   static let dash: [CGFloat] = [3, 3]
   /// The dots of a trend carried across a stretch with no entries.
   static let dots: [CGFloat] = [1.5, 3]
+  /// How far apart an open bucket's hatch stripes stand, along the bucket's width; each stripe
+  /// is `mark` wide.
+  static let hatch: CGFloat = 5
 }
 
 /// The heat ramp step a part takes (`data.heat-levels`, lightest first).
@@ -42,6 +45,52 @@ extension DesignTokens {
 
   /// The full hue.
   func hue(_ hue: DataHue) -> Color { Color(data.hue(hue)) }
+
+  /// The colour of the hatch over `fill`: the surface or the ink, whichever stands further from
+  /// `fill` laid on the surface, so the stripes read on a full hue and on a pale step alike.
+  func hatchInk(over fill: DesignColor) -> DesignColor {
+    let back = fill.over(color.surface.over(nil))
+    let stands = { (ink: DesignColor) in contrastRatio(ink.over(back), back) }
+    return stands(color.surface) >= stands(color.ink) ? color.surface : color.ink
+  }
+}
+
+extension DesignColor {
+  /// The colour's red, green and blue, 0 to 1, laid over `ground` by its opacity; over nothing it
+  /// is taken as opaque.
+  func over(_ ground: [Double]?) -> [Double] {
+    let own = [red, green, blue].map { Double($0) / 255 }
+    guard let ground else { return own }
+    return zip(own, ground).map { $0 * alpha + $1 * (1 - alpha) }
+  }
+}
+
+/// The WCAG contrast ratio between two sRGB colours, each red, green and blue from 0 to 1.
+func contrastRatio(_ first: [Double], _ second: [Double]) -> Double {
+  func luminance(_ rgb: [Double]) -> Double {
+    let linear = rgb.map { $0 <= 0.04045 ? $0 / 12.92 : pow(($0 + 0.055) / 1.055, 2.4) }
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+  }
+  let (a, b) = (luminance(first), luminance(second))
+  return (max(a, b) + 0.05) / (min(a, b) + 0.05)
+}
+
+/// Stripes rising to the right `spacing` points apart across the whole rectangle, for an open
+/// bucket's hatch; the caller clips them to the bar.
+struct Hatch: Shape {
+  let spacing: CGFloat
+
+  func path(in rect: CGRect) -> Path {
+    var path = Path()
+    guard spacing > 0 else { return path }
+    var x = rect.minX - rect.height
+    while x < rect.maxX {
+      path.move(to: CGPoint(x: x, y: rect.maxY))
+      path.addLine(to: CGPoint(x: x + rect.height, y: rect.minY))
+      x += spacing
+    }
+    return path
+  }
 }
 
 /// The value axis's span for bars: from zero, never cropped, to a little above the highest of

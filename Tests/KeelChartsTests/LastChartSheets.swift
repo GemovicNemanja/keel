@@ -199,3 +199,60 @@ struct BarLineSheet: View {
     }
   }
 }
+
+/// The colours that carry a state, in every hue: a limit passed on a track and a ring, and grouped
+/// bars of one hue's steps with this month so far, marked and not.
+struct ColourSheet: View {
+  @Environment(\.keelTokens) private var tokens
+
+  var body: some View {
+    ChartSheet(title: "States in every hue") {
+      Panel(
+        label: "At most: at the limit, then over it, in every hue",
+        summary: "4 of 4, then 5 of 4: the track breaks at the limit's tick."
+      ) {
+        ForEach(DataHue.allCases, id: \.self) { hue in
+          HStack(spacing: tokens.space.s8) {
+            Text(verbatim: hue.rawValue).keelType(.section)
+              .foregroundStyle(Color(tokens.color.muted))
+              .frame(width: 44, alignment: .leading)
+            KeelGoalBar(value: 4, goal: 4, kind: .atMost, hue: hue, title: "", summary: "")
+            KeelGoalBar(value: 5, goal: 4, kind: .atMost, hue: hue, title: "", summary: "")
+          }
+        }
+      }
+      Panel(label: "Rings over a limit, in every hue", summary: "5 of 4 in each.") {
+        ForEach([0, 4], id: \.self) { first in
+          HStack(spacing: tokens.space.s16) {
+            ForEach(Array(DataHue.allCases[first..<first + 4]), id: \.self) { hue in
+              KeelGoalRing(
+                value: 5, goal: 4, kind: .atMost, hue: hue, diameter: 64, valueText: "5",
+                caption: "of 4", title: "", summary: "")
+            }
+          }
+        }
+      }
+      Panel(
+        label: "One hue's two steps, this month so far; in violet also marked",
+        summary: "December is hatched over each kind's own colour."
+      ) {
+        ForEach([0, 4], id: \.self) { first in
+          HStack(spacing: tokens.space.s12) {
+            ForEach(Array(DataHue.allCases[first..<first + 4]), id: \.self) { hue in
+              KeelGroupedBarChart(
+                buckets: [
+                  .init(label: "Nov", values: [4, 8]),
+                  .init(label: "Dec", values: [3, 5], isOpen: true, isMarked: hue == .violet),
+                ],
+                series: [
+                  .init(name: "First", hue: hue), .init(name: "Second", hue: hue, step: 2),
+                ], words: words()
+              )
+              .frame(height: 72)
+            }
+          }
+        }
+      }
+    }
+  }
+}
