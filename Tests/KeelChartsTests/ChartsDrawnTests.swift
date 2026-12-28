@@ -40,16 +40,18 @@ import Testing
     #expect(pixel(snapshot, 1.0 / 6, 0.1)?.last == 0)
   }
 
-  @Test func aLimitPassedFillsTheTrackInTheWarningTone() throws {
+  @Test func aLimitPassedFillsOnPastItInTheWarningTone() throws {
     let tokens = KeelDesign.resolved.tokens(.light)
-    func middle(_ value: Double) throws -> [UInt8]? {
+    func at(_ x: Double, _ value: Double) throws -> [UInt8]? {
       let bar = KeelGoalBar(
         value: value, goal: 10, kind: .atMost, hue: .orange, title: "Today", summary: ""
       )
       .frame(width: 100).keelDesign()
-      return pixel(try OffscreenRenderer.render(bar, appearance: .light), 0.5, 0.5)
+      return pixel(try OffscreenRenderer.render(bar, appearance: .light), x, 0.5)
     }
-    #expect(near(try middle(6), tokens.data.hue(.orange)))
-    #expect(near(try middle(12), tokens.color.warn))
+    #expect(near(try at(0.5, 6), tokens.data.hue(.orange)))
+    // Twelve of ten: the hue up to the limit at five sixths of the track, the warning tone past it.
+    #expect(near(try at(0.5, 12), tokens.data.hue(.orange)))
+    #expect(near(try at(0.95, 12), tokens.color.warn))
   }
 }

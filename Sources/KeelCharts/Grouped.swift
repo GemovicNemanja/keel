@@ -14,7 +14,7 @@ public struct KeelGroupedBucket: Sendable, Hashable {
   /// One value a series, in the series' order; nil where a series has no entry, drawn as a gap,
   /// never as a zero.
   public var values: [Double?]
-  /// Whether the bucket's period is still running: drawn lighter.
+  /// Whether the bucket's period is still running: hatched over its series' colours.
   public var isOpen: Bool
   /// Whether the chart points at this bucket: outlined, its label in ink.
   public var isMarked: Bool
@@ -55,8 +55,9 @@ struct GroupedBar: Equatable {
 
 /// Bars grouped by bucket, a bar a series side by side, from zero on an axis never cropped: days
 /// with each kind of entry a month. Each series is a hue or a step of one, its bars `space.4` apart
-/// within a bucket. A series with no entry in a bucket is the gap's empty slot; an open bucket takes
-/// every series two ramp steps lighter, and the marked one is outlined in ink. The app's words sit
+/// within a bucket. A series with no entry in a bucket is the gap's empty slot; an open bucket keeps
+/// every series' own colour under a hatch, so it never reads as another series, and the marked one
+/// is outlined in ink. The app's words sit
 /// under each bucket's label, such as the days it holds entries for. A goal is a dashed line.
 /// VoiceOver reads the app's title and summary, and Audio Graphs one series a series.
 public struct KeelGroupedBarChart: View {
@@ -149,12 +150,14 @@ public struct KeelGroupedBarChart: View {
     .chartOverlay { proxy in outlines(proxy: proxy, bars: bars) }
   }
 
-  func color(_ bar: GroupedBar) -> Color {
-    guard bar.series < series.count else { return Color(tokens.data.missing) }
+  /// A bar's series colour, its own step whether or not its bucket is open: a lighter step would
+  /// be another series' colour when the series are steps of one hue.
+  func fill(_ bar: GroupedBar) -> DesignColor {
+    guard bar.series < series.count else { return tokens.data.missing }
     let one = series[bar.series]
-    let open = bar.bucket < buckets.count && buckets[bar.bucket].isOpen
-    return tokens.ramp(
-      one.hue, segmentStep(one, open: open, steps: tokens.data.heat(one.hue).count))
+    let steps = tokens.data.heat(one.hue)
+    let step = segmentStep(one, open: false, steps: steps.count)
+    return step < steps.count ? steps[step] : tokens.data.hue(one.hue)
   }
 
   /// A bar to its value rounded at its upper corners, a stub for a logged zero, the gap's fill
@@ -165,7 +168,7 @@ public struct KeelGroupedBarChart: View {
       switch bar.value {
       case .none: Color(tokens.data.missing)
       case .some(let value) where value <= 0: Color(tokens.color.muted)
-      case .some: color(bar)
+      case .some: Color(fill(bar))
       }
     let high = bar.value.map { $0 > 0 ? $0 : stub } ?? top
     return RectangleMark(
@@ -176,15 +179,19 @@ public struct KeelGroupedBarChart: View {
     .clipShape(UnevenRoundedRectangle(topLeadingRadius: radius, topTrailingRadius: radius))
   }
 
-  /// Each gap's dashed outline and the marked bucket's bars outlined in ink.
+  /// Each gap's dashed outline, each open bar's hatch and the marked bucket's bars outlined in
+  /// ink, over the hatch.
   func outlines(proxy: ChartProxy, bars: [GroupedBar]) -> some View {
     GeometryReader { geometry in
       let frame = proxy.plotFrame.map { geometry[$0] } ?? .zero
       let radius = tokens.space.s2
       ForEach(Array(bars.enumerated()), id: \.offset) { _, bar in
         let marked = bar.bucket < buckets.count && buckets[bar.bucket].isMarked
+        // A value over zero in an open bucket is hatched.
+        let hatched =
+          bar.bucket < buckets.count && buckets[bar.bucket].isOpen && (bar.value ?? 0) > 0
         if let left = proxy.position(forX: bar.start), let right = proxy.position(forX: bar.end),
-          bar.value == nil || (marked && (bar.value ?? 0) > 0)
+          bar.value == nil || hatched || (marked && (bar.value ?? 0) > 0)
         {
           let y = bar.value.flatMap { proxy.position(forY: $0) } ?? 0
           let rect = CGRect(
@@ -199,9 +206,18 @@ public struct KeelGroupedBarChart: View {
             .frame(width: rect.width, height: rect.height)
             .position(x: rect.midX, y: rect.midY)
           } else {
-            shape.strokeBorder(Color(tokens.color.ink), lineWidth: ChartStroke.mark)
-              .frame(width: rect.width, height: rect.height)
-              .position(x: rect.midX, y: rect.midY)
+            ZStack {
+              if hatched {
+                Hatch(spacing: ChartStroke.hatch)
+                  .stroke(Color(tokens.hatchInk(over: fill(bar))), lineWidth: ChartStroke.mark)
+                  .clipShape(shape)
+              }
+              if marked {
+                shape.strokeBorder(Color(tokens.color.ink), lineWidth: ChartStroke.mark)
+              }
+            }
+            .frame(width: rect.width, height: rect.height)
+            .position(x: rect.midX, y: rect.midY)
           }
         }
       }

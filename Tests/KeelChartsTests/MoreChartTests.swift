@@ -18,7 +18,7 @@ import Testing
     #expect(segmentStep(pale, open: true, steps: 5) == 0)
   }
 
-  @Test func aStackLeavesOutEmptyPartsAndSetsEachAHairlineAboveTheLast() {
+  @MainActor @Test func aStackLeavesOutEmptyPartsAndSetsEachAHairlineAboveTheLast() {
     let segments = KeelStackedBarChart.segments([30, 0, 20, -5, 10], hairline: 1)
     #expect(segments.map(\.index) == [0, 2, 4])
     #expect(segments.map(\.low) == [0, 31, 51])

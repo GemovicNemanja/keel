@@ -1,5 +1,6 @@
 import AppKit
 import Combine
+import KeelDesignConfig
 import KeelSnapshots
 import SwiftUI
 import Testing

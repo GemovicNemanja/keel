@@ -52,7 +52,16 @@ import Testing
     let under = GoalProgress(value: 158, goal: 400, pace: nil, kind: .atMost)
     #expect(under.fill == 158.0 / 400 && !under.over)
     let over = GoalProgress(value: 2_450, goal: 2_300, pace: nil, kind: .atMost)
-    #expect(over.fill == 1 && over.over)
+    #expect(over.fill == 1 && over.over && over.limit == 2_300.0 / 2_450)
+    #expect(under.limit == nil && past.limit == nil)
+    // Past a limit the track spans the value: the pace shrinks with the limit.
+    let paced = GoalProgress(value: 5, goal: 4, pace: 2, kind: .atMost)
+    #expect(paced.limit == 0.8 && paced.pace == 0.5 * 0.8)
+    #expect(GoalProgress(value: 5, goal: 0, pace: nil, kind: .atMost).limit == 0)
+    // The part past the limit keeps its least length and the cut its width, however far over.
+    #expect(paced.limitAt(length: 200, least: 12, cut: 6) == 160)
+    #expect(over.limitAt(length: 200, least: 12, cut: 6) == 185)
+    #expect(under.limitAt(length: 200, least: 12, cut: 6) == nil)
     #expect(GoalProgress(value: 5, goal: 0, pace: 1, kind: .atLeast).fill == 0)
     #expect(GoalProgress(value: -5, goal: 10, pace: nil, kind: .atLeast).fill == 0)
   }
