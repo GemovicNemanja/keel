@@ -44,14 +44,14 @@ import Testing
     let tokens = KeelDesign.resolved.tokens(.light)
     func at(_ x: Double, _ value: Double) throws -> [UInt8]? {
       let bar = KeelGoalBar(
-        value: value, goal: 10, kind: .atMost, hue: .orange, title: "Today", summary: ""
+        value: value, goal: 10, kind: .atMost, hue: .fuchsia, title: "Today", summary: ""
       )
       .frame(width: 100).keelDesign()
       return pixel(try OffscreenRenderer.render(bar, appearance: .light), x, 0.5)
     }
-    #expect(near(try at(0.5, 6), tokens.data.hue(.orange)))
+    #expect(near(try at(0.5, 6), tokens.data.hue(.fuchsia)))
     // Twelve of ten: the hue up to the limit at five sixths of the track, the warning tone past it.
-    #expect(near(try at(0.5, 12), tokens.data.hue(.orange)))
+    #expect(near(try at(0.5, 12), tokens.data.hue(.fuchsia)))
     #expect(near(try at(0.95, 12), tokens.color.warn))
   }
 }

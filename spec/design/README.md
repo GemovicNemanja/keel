@@ -46,6 +46,7 @@ A configuration file is one JSON object, UTF-8, with these top-level members:
 | weight | an integer 1-1000, or an alias | 400 is regular, 700 bold. |
 | shadow | `{ "x", "y", "blur", "spread", "color" }` (numbers in points and a plain colour), or an alias | A drop shadow. |
 | heat levels | an array of five opacities, each above 0 and at most 1, strictly ascending | Section 7.2. |
+| step levels | an array of six levels, each above 0 and below 1, strictly ascending | Section 7.2. |
 | family | an array of font family names, at least one | First available wins. `system-ui` and `ui-monospace` name the platform's own faces. |
 | list | an array of names from a fixed set, no repeats | `appearances`, `data.hue-order`, `glass.surfaces`. |
 
@@ -62,7 +63,7 @@ Merging the app's file (O) over the default (D) gives one merged configuration M
 1. **Groups merge by key.** For a group in O, each of its keys is merged into the same group of D, recursively. A key O does not name keeps D's value.
 2. **Plain values replace.** A plain leaf in O replaces D's leaf whole, in every appearance, contrast members included.
 3. **Appearance objects merge by member.** For an appearance object in O, D's leaf is first written as an appearance object (a plain value P becomes `{ "light": P, "dark": P }`), then each member O names replaces or adds that member. Members O leaves out keep D's members. So `{ "dark": "#3a4252" }` changes dark only, and dark with Increase Contrast too, unless D has a `dark-contrast` member, which then stays.
-4. **Arrays replace.** An array is a leaf: O's array replaces D's whole, never element by element (`data.heat-levels`, `data.hue-order`, `type.family.*`, `glass.surfaces`, `appearances`).
+4. **Arrays replace.** An array is a leaf: O's array replaces D's whole, never element by element (`data.heat-levels`, `data.step-levels`, `data.hue-order`, `type.family.*`, `glass.surfaces`, `appearances`).
 5. **Tints and shadows replace.** A tint or a shadow is one plain value: O's replaces D's whole, never member by member.
 6. **Invalid means absent.** A value of O that fails validation (section 6) takes no part in the merge: its key keeps D's value. Validation is per value, so one bad value never discards the rest of the file.
 
@@ -85,6 +86,7 @@ Resolving M in one appearance gives one plain value per key path, with no aliase
 
 - **Colours** resolve to red, green and blue bytes and an alpha between 0 and 1. The alpha of `#rrggbbaa` is `aa / 255`; each tint along the way multiplies it by its opacity. The canonical text form, which fixtures compare, is lowercase `#rrggbbaa` with `aa = floor(alpha * 255 + 0.5 + 1e-9)`. Drawing code uses the alpha itself, unrounded.
 - **Heat ramps** are derived, never written: `data.heat.<hue>` is that hue five times, its alpha multiplied by each of `data.heat-levels` in turn. Writing a `data.heat` key in a file is an unknown key.
+- **Solid steps** are derived, never written: `data.step.<hue>` is six colours, that hue laid over `color.surface` of the same appearance at each of `data.step-levels` in turn, never a tint. With the hue's alpha times the level as *a* and the surface's alpha as *s*, a step's alpha is *a* + *s*(1 − *a*), unrounded, and each of its channels is (hue × *a* + surface × *s*(1 − *a*)) divided by that alpha, rounded half up to a byte (`floor(x + 0.5 + 1e-9)`); a step whose alpha is 0 is transparent black. Over an opaque surface every step is opaque. Steps are derived after merging and alias resolution, so they follow an overridden hue, surface or level list. The full step is `data.hue.<hue>` itself. Writing a `data.step` key in a file is an unknown key.
 - **Every other type** resolves to its plain value; a shadow's colour resolves as a colour.
 - **The default is complete.** `default.json` names every key path the schema defines, and resolves in all four appearances with no diagnostics. Keel's tests check both; the merged configuration therefore always has a value at every key in every appearance.
 - **Supported appearances.** When the resolved `appearances` holds one appearance, the app always draws it (KeelDesign sets the window and view colour scheme), and Increase Contrast still selects its contrast appearance. Values for an appearance a design does not support are kept but never drawn.
@@ -102,14 +104,14 @@ Keel validates the app's file when it is registered, and the default in its own 
 | `unknown_key` | warning | A key the schema does not define, at any depth. | Ignored. |
 | `unknown_appearance` | warning | An appearance object member that is not one of the four appearances. | That member is ignored. |
 | `type_mismatch` | error | A value of the wrong JSON shape for its key: a string where a number belongs, an appearance object at an appearance-independent key, a non-object where a group belongs. | That value is dropped. |
-| `value_out_of_range` | error | The right shape but an invalid value: an opacity outside 0-1, a negative dimension, a weight outside 1-1000, heat levels not five or not strictly ascending, an unknown or repeated name in a list, an empty `appearances` or family. | That value is dropped. |
+| `value_out_of_range` | error | The right shape but an invalid value: an opacity outside 0-1, a negative dimension, a weight outside 1-1000, heat levels not five or not strictly ascending, step levels not six, not strictly ascending or not between 0 and 1 exclusive, an unknown or repeated name in a list, an empty `appearances` or family. | That value is dropped. |
 | `alias_unknown_target` | error | An alias names no leaf. | Dropped (section 4). |
 | `alias_type_mismatch` | error | An alias names a leaf of another type. | Dropped. |
 | `alias_cycle` | error | An alias is on a cycle. | Every value of the app's file on the cycle is dropped. |
 
 A diagnostic carries its `severity`, `code`, the key `path` (`formatVersion` for the two format-version codes, empty for `file_unreadable` and `json_invalid`) and, for one appearance member, its `appearance`. Registration returns them. Debug builds also print each one to the console through `os.Logger` (subsystem the app's bundle identifier, category `design`); release builds log errors only. No diagnostic is ever shown to the person using the app, and none stops the app: the worst case is the default.
 
-The schema checks every shape, range and name rule above that JSON Schema can express. Strictly ascending heat levels, alias targets, alias types and cycles are checked by Keel's resolver only. A consumer that validates with the schema alone treats each schema failure inside a value as that value being absent, exactly as section 3 rule 6 says, and must refuse a whole file only for the four refusal codes.
+The schema checks every shape, range and name rule above that JSON Schema can express. Strictly ascending heat and step levels, alias targets, alias types and cycles are checked by Keel's resolver only. A consumer that validates with the schema alone treats each schema failure inside a value as that value being absent, exactly as section 3 rule 6 says, and must refuse a whole file only for the four refusal codes.
 
 ## 7. The tokens
 
@@ -141,14 +143,17 @@ Values live in `default.json` only; this section says what each key is for. Sect
 
 | Key | Its job |
 |---|---|
-| `hue.violet`, `hue.sky`, `hue.amber`, `hue.pink`, `hue.teal`, `hue.orange`, `hue.lime`, `hue.slate` | The eight data hues that tell series apart. A hue never carries a judgement and is never used for text. |
-| `hue-order` | The order in which a writer picks a hue for a new series. |
+| `hue.sky`, `hue.blue`, `hue.indigo`, `hue.violet`, `hue.pink`, `hue.fuchsia`, `hue.teal`, `hue.cyan`, `hue.green`, `hue.lime` | The ten hue families that tell series apart, in hue order: the same family in light and dark, each at least 3 to 1 against `color.surface` and against `data.empty` at full strength, and 2 to 1 against `color.surface` at its 60 percent step, in the default. A hue never carries a judgement and is never used for text. The accent, the status tones and the interface greys are never a hue. |
+| `hue.amber`, `hue.orange`, `hue.slate` | The three earlier hues, deprecated: they still read and resolve, with their steps and heat ramps, but are no family and stand outside the default `hue-order`. Orange is close to `over`, slate to the interface greys. |
+| `hue-order` | The order in which a writer picks a hue for a new series. The default lists the ten families in hue order. |
 | `heat-levels` | The five opacities of a heat ramp; each hue's ramp is derived from it (section 5). |
+| `step-levels` | The six levels of the solid steps, named by their default percent (16, 28, 48, 60, 68 and 84); each hue's steps are derived from it over `color.surface` (section 5). |
 | `grid` | Chart grid lines and axes. Default: an alias of `color.edge`. |
 | `goal` | A goal or reference line. Default: an alias of `color.control-edge`. |
 | `missing` | The fill of a missing value. Default: an alias of `color.inset`. |
 | `missing-ring` | The outline of a missing value. Default: an alias of `color.edge`. |
 | `empty` | An empty track or cell. Default: an alias of `color.raised`. |
+| `over` | The fill of the part of a value past its limit. It is never a hue and never used for text, which takes `color.warn`. Default: its own colour in light; in dark an alias of `color.warn`. |
 
 ### 7.3 Type, space, radius and shadow
 
@@ -278,7 +283,7 @@ public enum DesignResolver {
 
 public struct DesignTokens: Sendable, Equatable {
     public let color: ColorRoles      // canvas, surface, ..., controlEdge, onDanger
-    public let data: DataTokens       // hue(_:), hueOrder, heat(_:) (five colours), grid, goal, ...
+    public let data: DataTokens       // hue(_:), hueOrder, heat(_:) (five colours), step(_:_:) (DataStep), over, grid, goal, ...
     public let type: TypeTokens       // family.*, size.*, weight.*, lineHeight.*, tracking.*
     public let space: SpaceScale
     public let radius: Radii
@@ -375,7 +380,7 @@ A consumer in another language, such as a plugin written in JavaScript, reads `d
 
 - `one-colour.json`: one colour in one appearance (the dark edge), showing that aliases of it follow.
 - `accent-and-radius.json`: a new accent with an accent background that aliases it, and two radii.
-- `dark-only-language.json`: a complete alternative language that supports dark only, with its own Increase Contrast values, heat levels, hue order, system face, radii and shadows, and no glass. It sets every value except the five data roles, which follow its colours through the default's aliases, the space scale, which it keeps, and the glass tints and backdrop, which no surface draws while glass is off.
+- `dark-only-language.json`: a complete alternative language that supports dark only, with its own Increase Contrast values, heat levels, hue order, system face, radii and shadows, and no glass. It was written before the hue families, so it sets the eight earlier hues and leaves the five later families, the step levels and the over-limit fill to the default. It sets every other value except the five data roles, which follow its colours through the default's aliases, the space scale, which it keeps, and the glass tints and backdrop, which no surface draws while glass is off.
 
 Each file in `fixtures/` is one case:
 
@@ -397,14 +402,16 @@ Each file in `fixtures/` is one case:
 }
 ```
 
-Paths are relative to the fixture. `diagnostics` is the exact set, in any order, and an empty array means none. `appearances` is checked when present. `resolved` lists some key paths per appearance, with colours in canonical form, shadows with a canonical colour, and derived heat ramps under `data.heat.<hue>`; every listed value must match, and keys not listed are not checked. Keel's tests load every file in the folder through its fixture loader and fail on an empty folder.
+Paths are relative to the fixture. `diagnostics` is the exact set, in any order, and an empty array means none. `appearances` is checked when present. `resolved` lists some key paths per appearance, with colours in canonical form, shadows with a canonical colour, derived heat ramps under `data.heat.<hue>` and derived solid steps under `data.step.<hue>`; every listed value must match, and keys not listed are not checked. Keel's tests load every file in the folder through its fixture loader and fail on an empty folder.
 
 | Fixture | Proves |
 |---|---|
 | `default-only.json` | Defaults, alias resolution per appearance, tints, heat ramps, contrast fallback. |
+| `default-steps.json` | The ten families in hue order and every solid step in light and dark, each equal to the canvas's solid token; the over-limit fill. |
+| `steps.json` | Steps derived after merging: they follow an overridden hue, surface and step levels, and a contrast appearance's base; the over-limit fill re-pointed in one appearance. |
 | `one-colour.json` | A one-colour override and the aliases that follow it. |
 | `accent-and-radius.json` | A tinted alias of an overridden colour; keys left out keep the default. |
-| `dark-only-language.json` | One supported appearance, contrast members, replaced arrays, glass off. |
+| `dark-only-language.json` | One supported appearance, contrast members, replaced arrays, glass off; a file written before the hue families reads with no diagnostic, its earlier hues and order standing. |
 | `alias-override.json` | Overriding an aliased key per appearance; re-pointing an alias; a tinted alias. |
 | `merge-rules.json` | Member-wise merging, contrast members, a plain default split by appearance, arrays replaced. |
 | `diagnostics.json` | Every per-value diagnostic, including a cycle, and that the rest of the file still applies. |
@@ -415,7 +422,8 @@ Paths are relative to the fixture. `diagnostics` is the exact set, in any order,
 
 - **Colour roles, data, type, space and radii** are the design canvas's tokens, light and dark, with aliases kept as aliases (`data/grid` is `edge`, and so on). The dark values are the cooler blue-grey palette.
 - **Glass** values are the values the owner decided for the menu bar panel (decision record 0001 fixes where glass appears): the panel's tint in each appearance, its dark border and top light, the switch's track, border, selected fill and selected border. The values that decision leaves to the canvas (the light panel's border and top light, the switch's top lights, both shadows, the panel's 16 point corner, the 40 point blur and 1.5 saturation) are read from the canvas's menu artboards. The panel's tint is written as `color.surface` at the decided opacities, which equals the decided colours in both appearances.
-- **Heat levels** are the canvas's violet ramp, whose alphas are 16, 36, 60, 84 and 100 percent; the derived ramp reproduces each `data/heat-n` token byte for byte.
+- **Hue families, step levels and the over-limit fill** are the canvas's chart palette: each family's full colour in light and dark, its solid step tokens, which are the full colour laid over the card surface at 16, 28, 48, 60, 68 and 84 percent and which the derived steps reproduce byte for byte, and the warn fill the canvas gives the part of a value past its limit, whose dark value is the dark warn tone. Violet is the canvas's violet family, apart from the accent. The three earlier hues keep the values they had before the families.
+- **Heat levels** are the alphas of the canvas's violet heat ramp from before its charts moved to solid steps: 16, 36, 60, 84 and 100 percent.
 - **Increase Contrast** values exist only for the menu panel's `fill` and `border` (section 7.4), from the approved menu's behaviour: its tint at 0.85 opacity and its border at the control edge. Every other key's contrast appearances read their base.
 - **Motion** values are the motion system the owner approved for the menu bar menu: its five tokens' springs, fades, distances and the loader's period, unchanged.
 - **Line heights, letter spacing, the paper roles and the tooltip shadow** are the values the canvas's window pages set on their text, their quoted words and their tooltip card, which the canvas writes on each layer rather than as tokens.
@@ -554,7 +562,7 @@ Code, diffs and captured output are drawn in the face for quoted data (`type.fam
 - **Missing is not zero.** A bucket with no value is a gap: in bars an empty slot the chart's full height on `data.missing` with a dashed `data.missing-ring` outline; in a line a break, which the app may mark with a dashed rule at each missing bucket or bridge with thin dots in the hue's lighter step, with no dots of its own; in a calendar an empty square outlined in `data.missing-ring`. A logged zero is a stub `space.2` tall in the muted ink, so the two never look alike.
 - **So far.** An open bucket, a period still running, is drawn in the hue's lighter step (heat ramp step 2), except where a lighter step is another series' colour (grouped bars), and VoiceOver says the app's word for it. The bucket the chart points at, such as today, is outlined in ink and its label is in ink at semibold.
 - **Goals.** An "at least" goal is a dashed line in `data.goal`, with the buckets under it in the lighter step and those at or over it in the full hue. An "at most" goal is the same dashed line, and every bar keeps the full hue: the chart never judges a limit with colour. A band is the hue's lightest step behind the marks. The app's words for a goal may sit at the line's end. A goal's track (`KeelGoalBar`) and ring (`KeelGoalRing`) fill in the hue toward the goal, with a tick in `data.goal` at the goal and, when the app gives a pace, an ink tick where the value should be by now; an "at most" track fills with what is used and only past the limit takes the `warn` tone, while the app's words say what is left. Past the limit a track or ring spans what is used: the hue up to the limit, a cut `space.6` wide at it with the `data.goal` tick standing in it (across a ring, `1.5` points), and the `warn` tone on past it, at least twice the track's thickness long; a ring is cut again before the top. Going over so shows by shape, never only by the `warn` tone, which may be close to the hue.
-- **No judgement by colour.** Hues come from `data.hue.*` and their heat ramps; a hue never means good or bad, and no chart runs from red to green. A delta's direction picks a glyph (`trendUp`, `trendDown`), never a colour.
+- **No judgement by colour.** Hues come from `data.hue.*`, their heat ramps and their solid steps (`data.step.<hue>`, read through `DataTokens.step(_:_:)`); a hue never means good or bad, and no chart runs from red to green. An app picks a chart's hue from the ten families of `data.hue-order`; the three earlier hues still draw but are deprecated. The fill of the part of a value past its limit is `data.over`, which is never a hue. A delta's direction picks a glyph (`trendUp`, `trendDown`), never a colour.
 - **Shapes, not only colour.** A calendar day is done (a square in the full hue), skipped (a ring in the hue, `1.5` points), paused (the pale step, heat ramp step 1), not done (`data.empty`), no entry (outlined), not due (a dot a third of the cell across in `data.grid`), still to come (the inset fill), outside the span (nothing) or a value on the heat ramp; an open day is ringed in ink. A legend (`KeelChartLegend`) draws each entry with the same shape the chart draws.
 - **Axes.** A bar's value axis starts at zero and is never cropped; it reaches 1.15 times the highest of the values and the goal. A line's axis is the app's, or the values', the trend's, the goal's and the ticks' with a tenth of their span above and below. The app's ticks are hairline grid lines in `data.grid` with its words beside them; bucket labels sit under the chart in the `section` role in the muted ink, the first and last kept inside its width.
 - **Measures.** Charts are as wide and tall as the app lays them. Bars stand `space.6` apart, `space.2` for more than 14; corners take `space.2`; a goal's track is `space.6` tall and its ticks `space.2` by `space.12`; a ring's stroke is `space.6` inside a `space.2` margin; raw dots are `space.4` across and joined values' dots `space.6`; a legend's mark is `space.10`. Like the icon set's stroke widths, the chart format's own constants are written in `KeelCharts`: a line 2 points, a spark line 1.5, a goal line, grid line and outline 1, an outline of a marked bucket or a skipped day and a pace tick 1.5, and dashes of 3 on 3.

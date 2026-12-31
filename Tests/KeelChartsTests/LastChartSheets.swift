@@ -106,13 +106,13 @@ struct CountSheet: View {
         label: "Counts a day: zeros ringed, a day with no entry, today open at zero",
         summary: "None on 3 of the 5 full days logged, and so far today; Monday has no entry."
       ) {
-        KeelCountCircles(buckets: counts, hue: .amber, count: { "\(Int($0))" }, words: words())
+        KeelCountCircles(buckets: counts, hue: .lime, count: { "\(Int($0))" }, words: words())
       }
       Panel(label: "Today open with a count so far", summary: "2 so far today.") {
         KeelCountCircles(
           buckets: Array(counts.dropLast())
             + [.init(label: "Today", value: 2, isOpen: true, isMarked: true)],
-          hue: .amber, count: { "\(Int($0))" }, words: words())
+          hue: .lime, count: { "\(Int($0))" }, words: words())
       }
       HStack(alignment: .top, spacing: tokens.space.s8) {
         KeelMetricTile(label: "First kind", hue: .violet, value: "4", caption: "of 10") {
@@ -149,7 +149,7 @@ struct DotRowsSheet: View {
         summary: "Usually around 15:20 (the middle of 5 logged days); the latest 17:30 on Saturday."
       ) {
         KeelDotRows(
-          rows: lastTimes, domain: 360...1_440, ticks: dayTicks, hue: .amber, words: words())
+          rows: lastTimes, domain: 360...1_440, ticks: dayTicks, hue: .lime, words: words())
       }
     }
   }
@@ -222,9 +222,9 @@ struct ColourSheet: View {
         }
       }
       Panel(label: "Rings over a limit, in every hue", summary: "5 of 4 in each.") {
-        ForEach([0, 4], id: \.self) { first in
+        ForEach([0, 4, 8], id: \.self) { first in
           HStack(spacing: tokens.space.s16) {
-            ForEach(Array(DataHue.allCases[first..<first + 4]), id: \.self) { hue in
+            ForEach(Array(tokens.data.hueOrder.dropFirst(first).prefix(4)), id: \.self) { hue in
               KeelGoalRing(
                 value: 5, goal: 4, kind: .atMost, hue: hue, diameter: 64, valueText: "5",
                 caption: "of 4", title: "", summary: "")
@@ -236,9 +236,9 @@ struct ColourSheet: View {
         label: "One hue's two steps, this month so far; in violet also marked",
         summary: "December is hatched over each kind's own colour."
       ) {
-        ForEach([0, 4], id: \.self) { first in
+        ForEach([0, 4, 8], id: \.self) { first in
           HStack(spacing: tokens.space.s12) {
-            ForEach(Array(DataHue.allCases[first..<first + 4]), id: \.self) { hue in
+            ForEach(Array(tokens.data.hueOrder.dropFirst(first).prefix(4)), id: \.self) { hue in
               KeelGroupedBarChart(
                 buckets: [
                   .init(label: "Nov", values: [4, 8]),

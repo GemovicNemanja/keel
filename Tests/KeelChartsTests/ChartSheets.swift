@@ -69,9 +69,9 @@ struct ProgressSheet: View {
       }
       Panel(label: "At most: used so far, then over", summary: "158 of 400 so far; then over.") {
         KeelGoalBar(
-          value: 158, goal: 400, kind: .atMost, hue: .orange, title: "Today", summary: "")
+          value: 158, goal: 400, kind: .atMost, hue: .fuchsia, title: "Today", summary: "")
         KeelGoalBar(
-          value: 2_450, goal: 2_300, kind: .atMost, hue: .orange, title: "Today", summary: "")
+          value: 2_450, goal: 2_300, kind: .atMost, hue: .fuchsia, title: "Today", summary: "")
       }
       Panel(label: "Rings: ahead of pace, behind it, over a limit", summary: "23 of 40.") {
         HStack(spacing: tokens.space.s16) {
@@ -82,7 +82,7 @@ struct ProgressSheet: View {
             value: 12, goal: 40, pace: 21, hue: .teal, diameter: 76, valueText: "12",
             caption: "of 40", title: "This year", summary: "12 of 40, 9 behind.")
           KeelGoalRing(
-            value: 5, goal: 4, kind: .atMost, hue: .orange, diameter: 76, valueText: "5",
+            value: 5, goal: 4, kind: .atMost, hue: .fuchsia, diameter: 76, valueText: "5",
             caption: "of 4", title: "This week", summary: "5 of 4.")
         }
       }
@@ -123,7 +123,7 @@ struct BarSheet: View {
             .init(label: "Sat", value: 430), .init(label: "Sun", value: 190),
             .init(label: "Mon", value: nil), .init(label: "Tue", value: 255),
             .init(label: "Today", value: 158, isOpen: true, isMarked: true),
-          ], goal: .atMost(400), goalLabel: "400 mg", hue: .orange, words: words()
+          ], goal: .atMost(400), goalLabel: "400 mg", hue: .fuchsia, words: words()
         )
         .frame(height: 96)
       }
@@ -161,12 +161,12 @@ struct LineSheet: View {
       ) {
         KeelLineChart(
           points: readings, trend: trend, goal: .atLeast(78), ticks: levels, domain: 77.5...84.5,
-          gaps: .dotted, hue: .slate, words: words()
+          gaps: .dotted, hue: .blue, words: words()
         )
         .frame(height: 120)
         KeelChartLegend([
-          .init(.dot(.slate), "Each reading"), .init(.line(.slate), "10-day trend"),
-          .init(.dotted(.slate), "No readings"), .init(.goal, "Goal 78"),
+          .init(.dot(.blue), "Each reading"), .init(.line(.blue), "10-day trend"),
+          .init(.dotted(.blue), "No readings"), .init(.goal, "Goal 78"),
         ])
       }
       Panel(
@@ -276,18 +276,18 @@ struct CalendarSheet: View {
             .init(column: 0, text: "Jul"), .init(column: 4, text: "Aug"),
             .init(column: 9, text: "Sep"), .init(column: 13, text: "Oct"),
             .init(column: 17, text: "Nov"), .init(column: 22, text: "Dec"),
-          ], cell: 9, gap: 3, hue: .amber, words: words())
+          ], cell: 9, gap: 3, hue: .lime, words: words())
         KeelChartLegend([
-          .init(.full(.amber), "Done"), .init(.ring(.amber), "Skipped"),
-          .init(.paused(.amber), "Paused"), .init(.empty, "Not done"),
+          .init(.full(.lime), "Done"), .init(.ring(.lime), "Skipped"),
+          .init(.paused(.lime), "Paused"), .init(.empty, "Not done"),
           .init(.notDue, "Not due"), .init(.open, "Today"),
         ])
       }
       Panel(label: "Twelve weeks on a heat ramp", summary: "On 37 of the last 80 days.") {
         KeelCalendarGrid(
           columns: ramp, rowLabels: ["M", "T", "W", "T", "F", "S", "S"], cell: 20, gap: 6,
-          hue: .orange, words: words())
-        KeelChartLegend([.init(.ramp(.orange), "Stronger colour, more"), .init(.empty, "None")])
+          hue: .fuchsia, words: words())
+        KeelChartLegend([.init(.ramp(.fuchsia), "Stronger colour, more"), .init(.empty, "None")])
       }
       Panel(label: "A year in squares, days with no entry outlined", summary: "308 of 350 days.") {
         KeelCalendarGrid(columns: squares, cell: 9, gap: 3, hue: .lime, words: words())
@@ -334,16 +334,16 @@ struct TileSheet: View {
         }
       }
       KeelMetricTile(
-        label: "Active · Mon to Sun", glyph: .heart, hue: .orange, value: "95",
+        label: "Active · Mon to Sun", glyph: .heart, hue: .fuchsia, value: "95",
         caption: "of 150 min so far", size: .large, state: KeelMetricState(words: "55 min to go")
       ) {
         EmptyView()
       } footer: {
         KeelGoalBar(
-          value: 95, goal: 150, pace: 64, hue: .orange, title: "This week",
+          value: 95, goal: 150, pace: 64, hue: .fuchsia, title: "This week",
           summary: "95 of 150 so far.")
       }
-      KeelMetricTile(label: "Nothing yet", hue: .slate, value: "–", unit: "kg")
+      KeelMetricTile(label: "Nothing yet", hue: .blue, value: "–", unit: "kg")
     }
   }
 }
@@ -353,11 +353,11 @@ struct LegendSheet: View {
     ChartSheet(title: "Legend marks") {
       KeelChartLegend([
         .init(.full(.sky), "Full"), .init(.light(.sky), "Light"), .init(.step(.sky, 0), "Step 0"),
-        .init(.paused(.amber), "Paused"), .init(.ring(.amber), "Ring"), .init(.empty, "Empty"),
+        .init(.paused(.lime), "Paused"), .init(.ring(.lime), "Ring"), .init(.empty, "Empty"),
         .init(.gap, "Gap"), .init(.noEntry, "No entry"), .init(.notDue, "Not due"),
         .init(.open, "Open"), .init(.ramp(.lime), "Ramp"),
-        .init(.goal, "Goal"), .init(.line(.teal), "Line"), .init(.dot(.slate), "Dot"),
-        .init(.dotted(.slate), "Dotted"),
+        .init(.goal, "Goal"), .init(.line(.teal), "Line"), .init(.dot(.blue), "Dot"),
+        .init(.dotted(.blue), "Dotted"),
       ])
     }
   }

@@ -1,0 +1,65 @@
+{
+  "description": "No override: the ten hue families in hue order and each one's six solid steps in light and dark, every value the design canvas's own solid token, and the fill of a part over a limit, which in dark is the warn tone.",
+  "input": {
+    "default": "../default.json",
+    "override": null
+  },
+  "expected": {
+    "refused": false,
+    "diagnostics": [],
+    "resolved": {
+      "light": {
+        "data.hue-order": ["sky", "blue", "indigo", "violet", "pink", "fuchsia", "teal", "cyan", "green", "lime"],
+        "data.step-levels": [0.16, 0.28, 0.48, 0.6, 0.68, 0.84],
+        "color.surface": "#ffffffff",
+        "data.over": "#da760cff",
+        "data.hue.sky": "#0369a1ff",
+        "data.step.sky": ["#d7e7f0ff", "#b8d5e5ff", "#86b7d2ff", "#68a5c7ff", "#5499bfff", "#2b81b0ff"],
+        "data.hue.blue": "#4474e5ff",
+        "data.step.blue": ["#e1e9fbff", "#cbd8f8ff", "#a5bcf3ff", "#8facefff", "#80a0edff", "#628ae9ff"],
+        "data.hue.indigo": "#413097ff",
+        "data.step.indigo": ["#e1deeeff", "#cac5e2ff", "#a49ccdff", "#8d83c1ff", "#7e72b8ff", "#5f51a8ff"],
+        "data.hue.violet": "#9671cfff",
+        "data.step.violet": ["#eee8f7ff", "#e2d7f2ff", "#cdbbe8ff", "#c0aae2ff", "#b89edeff", "#a788d7ff"],
+        "data.hue.pink": "#db2777ff",
+        "data.step.pink": ["#f9dce9ff", "#f5c3d9ff", "#ee97beff", "#e97dadff", "#e76ca3ff", "#e14a8dff"],
+        "data.hue.fuchsia": "#a21cafff",
+        "data.step.fuchsia": ["#f0dbf2ff", "#e5bfe9ff", "#d292d9ff", "#c777cfff", "#c065c9ff", "#b140bcff"],
+        "data.hue.teal": "#0d9488ff",
+        "data.step.teal": ["#d8eeecff", "#bbe1deff", "#8bccc6ff", "#6ebfb8ff", "#5ab6aeff", "#34a59bff"],
+        "data.hue.cyan": "#018fb0ff",
+        "data.step.cyan": ["#d6edf2ff", "#b8e0e9ff", "#85c9d9ff", "#67bcd0ff", "#52b3c9ff", "#2aa1bdff"],
+        "data.hue.green": "#0e9754ff",
+        "data.step.green": ["#d8eee4ff", "#bce2cfff", "#8bcdadff", "#6ec198ff", "#5bb88bff", "#35a86fff"],
+        "data.hue.lime": "#4d7c0fff",
+        "data.step.lime": ["#e3ead9ff", "#cddabcff", "#aac08cff", "#94b06fff", "#86a65cff", "#699135ff"]
+      },
+      "dark": {
+        "data.hue-order": ["sky", "blue", "indigo", "violet", "pink", "fuchsia", "teal", "cyan", "green", "lime"],
+        "data.step-levels": [0.16, 0.28, 0.48, 0.6, 0.68, 0.84],
+        "color.surface": "#1a1e26ff",
+        "data.over": "#f59e42ff",
+        "data.hue.sky": "#29addbff",
+        "data.step.sky": ["#1c3543ff", "#1e4659ff", "#21637dff", "#237493ff", "#247fa1ff", "#2796beff"],
+        "data.hue.blue": "#207fe2ff",
+        "data.step.blue": ["#1b2e44ff", "#1c395bff", "#1d4d80ff", "#1e5897ff", "#1e60a6ff", "#1f6fc4ff"],
+        "data.hue.indigo": "#6564e5ff",
+        "data.step.indigo": ["#262945ff", "#2f325bff", "#3e4082ff", "#474899ff", "#4d4ea8ff", "#5959c6ff"],
+        "data.hue.violet": "#936bb8ff",
+        "data.step.violet": ["#2d2a3dff", "#3c344fff", "#54436cff", "#634c7eff", "#6c5289ff", "#805fa1ff"],
+        "data.hue.pink": "#db2777ff",
+        "data.step.pink": ["#391f33ff", "#50213dff", "#77224dff", "#8e2357ff", "#9d245dff", "#bc266aff"],
+        "data.hue.fuchsia": "#e07fe6ff",
+        "data.step.fuchsia": ["#3a2e45ff", "#51395cff", "#794d82ff", "#915899ff", "#a160a9ff", "#c06fc7ff"],
+        "data.hue.teal": "#14b8a6ff",
+        "data.step.teal": ["#19373aff", "#18494aff", "#176863ff", "#167a73ff", "#16877dff", "#159f92ff"],
+        "data.hue.cyan": "#25eafbff",
+        "data.step.cyan": ["#1c3f48ff", "#1d5762ff", "#1f808cff", "#2198a6ff", "#21a9b7ff", "#23c9d9ff"],
+        "data.hue.green": "#378448ff",
+        "data.step.green": ["#1f2e2bff", "#223b30ff", "#284f36ff", "#2b5b3aff", "#2e633dff", "#327443ff"],
+        "data.hue.lime": "#a3e635ff",
+        "data.step.lime": ["#303e28ff", "#40562aff", "#5c7e2dff", "#6c962fff", "#77a630ff", "#8dc633ff"]
+      }
+    }
+  }
+}

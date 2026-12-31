@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Keel design configuration, format version 1",
-  "description": "One design configuration file: Keel's default or an app's override. Every key but formatVersion is optional here; the default must also be complete, which Keel's tests check (README.md, the default). Rules the schema cannot express (ascending heat levels, alias targets and their types, cycles) are in README.md.",
+  "description": "One design configuration file: Keel's default or an app's override. Every key but formatVersion is optional here; the default must also be complete, which Keel's tests check (README.md, the default). Rules the schema cannot express (ascending heat and step levels, alias targets and their types, cycles) are in README.md.",
   "type": "object",
   "required": ["formatVersion"],
   "additionalProperties": false,
@@ -48,23 +48,30 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "violet": { "$ref": "#/$defs/color" },
             "sky": { "$ref": "#/$defs/color" },
-            "amber": { "$ref": "#/$defs/color" },
+            "blue": { "$ref": "#/$defs/color" },
+            "indigo": { "$ref": "#/$defs/color" },
+            "violet": { "$ref": "#/$defs/color" },
             "pink": { "$ref": "#/$defs/color" },
+            "fuchsia": { "$ref": "#/$defs/color" },
             "teal": { "$ref": "#/$defs/color" },
-            "orange": { "$ref": "#/$defs/color" },
+            "cyan": { "$ref": "#/$defs/color" },
+            "green": { "$ref": "#/$defs/color" },
             "lime": { "$ref": "#/$defs/color" },
+            "amber": { "$ref": "#/$defs/color" },
+            "orange": { "$ref": "#/$defs/color" },
             "slate": { "$ref": "#/$defs/color" }
           }
         },
         "hue-order": { "$ref": "#/$defs/hue-order" },
         "heat-levels": { "$ref": "#/$defs/heat-levels" },
+        "step-levels": { "$ref": "#/$defs/step-levels" },
         "grid": { "$ref": "#/$defs/color" },
         "goal": { "$ref": "#/$defs/color" },
         "missing": { "$ref": "#/$defs/color" },
         "missing-ring": { "$ref": "#/$defs/color" },
-        "empty": { "$ref": "#/$defs/color" }
+        "empty": { "$ref": "#/$defs/color" },
+        "over": { "$ref": "#/$defs/color" }
       }
     },
     "type": {
@@ -461,6 +468,24 @@
         }
       ]
     },
+    "step-levels-plain": {
+      "description": "Six levels, ascending, at which each hue is laid over the surface for its solid steps.",
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6,
+      "items": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1 }
+    },
+    "step-levels": {
+      "oneOf": [
+        { "$ref": "#/$defs/step-levels-plain" },
+        {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "$ref": "#/$defs/appearance-name" },
+          "additionalProperties": { "$ref": "#/$defs/step-levels-plain" }
+        }
+      ]
+    },
     "family": {
       "description": "Font family names, first available wins. ui-monospace and system-ui name the platform's own faces.",
       "type": "array",
@@ -468,7 +493,11 @@
       "items": { "type": "string", "minLength": 1 }
     },
     "hue-name": {
-      "enum": ["violet", "sky", "amber", "pink", "teal", "orange", "lime", "slate"]
+      "description": "The ten hue families in hue order, then the three earlier hues, which still read but are deprecated.",
+      "enum": [
+        "sky", "blue", "indigo", "violet", "pink", "fuchsia", "teal", "cyan", "green", "lime",
+        "amber", "orange", "slate"
+      ]
     },
     "hue-order": {
       "description": "The order in which writers pick a hue for a new series.",

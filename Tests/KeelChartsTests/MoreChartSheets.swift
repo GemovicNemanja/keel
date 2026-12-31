@@ -10,8 +10,8 @@ import SwiftUI
 /// Twelve weeks of minutes by kind, in steps of one hue: a gap, a week with one kind, this week
 /// open and marked.
 let kinds: [KeelChartCategory] = [
-  .init(name: "Walk", hue: .orange), .init(name: "Run", hue: .orange, step: 3),
-  .init(name: "Gym", hue: .orange, step: 2), .init(name: "Other", hue: .orange, step: 1),
+  .init(name: "Walk", hue: .fuchsia), .init(name: "Run", hue: .fuchsia, step: 3),
+  .init(name: "Gym", hue: .fuchsia, step: 2), .init(name: "Other", hue: .fuchsia, step: 1),
 ]
 
 let weeksByKind: [KeelStackedBucket] = (0..<12).map { week in
@@ -58,7 +58,7 @@ struct StackedSheet: View {
         )
         .frame(height: 110)
         KeelChartLegend(
-          kinds.map { .init($0.step.map { .step(.orange, $0) } ?? .full(.orange), $0.name) }
+          kinds.map { .init($0.step.map { .step(.fuchsia, $0) } ?? .full(.fuchsia), $0.name) }
             + [.init(.goal, "Goal 150")])
       }
       Panel(
@@ -145,7 +145,7 @@ struct WeekSheet: View {
               days: [.done, .done, .noEntry, .done, .done, .done].map { cell($0) }
                 + [cell(.noEntry, open: true)], count: "5 of 7"),
             .init(
-              name: "Swim", hue: .orange,
+              name: "Swim", hue: .fuchsia,
               days: [.done, .notDue, .done, .notDue, .skipped, .notDue].map { cell($0) }
                 + [cell(.noEntry, open: true)], count: "2 of 3"),
             .init(
@@ -158,7 +158,7 @@ struct WeekSheet: View {
           ], words: words()
         )
         KeelChartLegend([
-          .init(.full(.slate), "Done"), .init(.empty, "Not done"), .init(.noEntry, "No entry"),
+          .init(.full(.blue), "Done"), .init(.empty, "Not done"), .init(.noEntry, "No entry"),
           .init(.notDue, "Not due"),
         ])
       }
@@ -169,11 +169,11 @@ struct WeekSheet: View {
         KeelDayRow(
           days: [.done, .done].map { cell($0) } + [cell(.notDone, open: true)]
             + [.ahead, .ahead, .notDue, .notDue].map { cell($0) },
-          labels: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], hue: .amber, words: words())
+          labels: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], hue: .lime, words: words())
         KeelDayRow(
           days: [.skipped, .paused, .noEntry, .level(2), .done, .notDone].map { cell($0) }
             + [cell(.done, open: true)],
-          labels: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], hue: .amber, words: words())
+          labels: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], hue: .lime, words: words())
       }
     }
   }
@@ -185,10 +185,10 @@ struct StreakSheet: View {
   var body: some View {
     ChartSheet(title: "Streaks") {
       Panel(label: "Badges: a run, and one that needs an entry today", summary: "41 days.") {
-        KeelStreakBadge(count: "41 days", detail: "2 freezes left", hue: .orange)
+        KeelStreakBadge(count: "41 days", detail: "2 freezes left", hue: .fuchsia)
         KeelStreakBadge(
           count: "41 days", detail: "2 freezes left", notice: "At risk \u{00B7} log by 23:59",
-          hue: .amber)
+          hue: .lime)
         KeelStreakBadge(count: "6 weeks", hue: .teal)
       }
       Panel(
@@ -199,9 +199,9 @@ struct StreakSheet: View {
         HStack(spacing: tokens.space.s8) {
           KeelStreakTile(
             title: "Current", value: "26", caption: "due days in a row\nsince Fri 6 Nov",
-            glyph: .flame, hue: .amber)
+            glyph: .flame, hue: .lime)
           KeelStreakTile(
-            title: "Best", value: "27", caption: "due days in a row\n3 Mar to 10 Apr", hue: .amber)
+            title: "Best", value: "27", caption: "due days in a row\n3 Mar to 10 Apr", hue: .lime)
         }
         KeelStreakRuns(
           runs: [
@@ -215,7 +215,7 @@ struct StreakSheet: View {
             .init(value: 0, label: "Feb"), .init(value: 20, label: "Apr"),
             .init(value: 40, label: "Jun"), .init(value: 60, label: "Aug"),
             .init(value: 80, label: "Oct"), .init(value: 100, label: "Dec"),
-          ], hue: .amber, title: "Every run this year, kept after a miss", summary: "")
+          ], hue: .lime, title: "Every run this year, kept after a miss", summary: "")
       }
     }
   }
@@ -232,10 +232,10 @@ struct RowsSheet: View {
           rows: [
             .init(
               name: "Last 30 days", value: 1, detail: "100%",
-              caption: "20 of 20 due days \u{00B7} 2 skipped", hue: .amber),
+              caption: "20 of 20 due days \u{00B7} 2 skipped", hue: .lime),
             .init(
               name: "Last 90 days", value: 0.88, detail: "88%",
-              caption: "53 of 60 due days \u{00B7} 4 skipped", hue: .amber),
+              caption: "53 of 60 due days \u{00B7} 4 skipped", hue: .lime),
           ], scale: 0...1, words: words())
       }
       Panel(
@@ -259,7 +259,7 @@ struct RowsSheet: View {
             ("Wed", 0.92, "92% \u{00B7} 34 of 37"), ("Thu", 0.88, "88% \u{00B7} 35 of 40"),
             ("Fri", 0.95, "95% \u{00B7} 41 of 43"),
           ].map {
-            KeelBarRow(name: $0.0, value: $0.1, detail: $0.2, hue: .amber)
+            KeelBarRow(name: $0.0, value: $0.1, detail: $0.2, hue: .lime)
           }, scale: 0...1, layout: .inline, words: words())
       }
       KeelConsistencyTile(

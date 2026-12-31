@@ -107,13 +107,36 @@ import Testing
     .init(
       members: ##""data": {"heat-levels": {"dark": [0.2, 0.4, 0.6, 0.8, 1]}}"##, diagnostics: []),
     .init(
+      members: ##""data": {"step-levels": [0.2, 0.4, 0.6, 0.8, 0.9]}"##,
+      diagnostics: ["value_out_of_range data.step-levels -"]),
+    .init(
+      members: ##""data": {"step-levels": [0.2, 0.4, 0.6, 0.8, 0.9, 1]}"##,
+      diagnostics: ["value_out_of_range data.step-levels -"]),
+    .init(
+      members: ##""data": {"step-levels": [0, 0.4, 0.6, 0.7, 0.8, 0.9]}"##,
+      diagnostics: ["value_out_of_range data.step-levels -"]),
+    .init(
+      members: ##""data": {"step-levels": [0.2, 0.4, 0.4, 0.7, 0.8, 0.9]}"##,
+      diagnostics: ["value_out_of_range data.step-levels -"]),
+    .init(
+      members: ##""data": {"step-levels": [0.2, 0.4, "0.6", 0.7, 0.8, 0.9]}"##,
+      diagnostics: ["type_mismatch data.step-levels -"]),
+    .init(
+      members: ##""data": {"step-levels": {"dark": [0.1, 0.2, 0.3, 0.4, 0.5, 0.6]}}"##,
+      diagnostics: []),
+    .init(
+      members: ##""data": {"hue-order": ["amber", "slate", "orange", "sky"]}"##, diagnostics: []),
+    .init(
+      members: ##""data": {"step": {"sky": ["#000000"]}}"##,
+      diagnostics: ["unknown_key data.step -"]),
+    .init(
       members: ##""data": {"hue-order": []}"##, diagnostics: ["value_out_of_range data.hue-order -"]
     ),
     .init(
       members: ##""data": {"hue-order": ["violet", "violet"]}"##,
       diagnostics: ["value_out_of_range data.hue-order -"]),
     .init(
-      members: ##""data": {"hue-order": ["indigo"]}"##,
+      members: ##""data": {"hue-order": ["purple"]}"##,
       diagnostics: ["value_out_of_range data.hue-order -"]),
     .init(
       members: ##""data": {"hue-order": "violet"}"##,

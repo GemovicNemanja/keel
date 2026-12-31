@@ -26,7 +26,8 @@ import Testing
       ("brand.wordmark-rest", \.brand.wordmarkRest),
       ("data.grid", \.data.grid), ("data.goal", \.data.goal),
       ("data.missing", \.data.missing), ("data.missing-ring", \.data.missingRing),
-      ("data.empty", \.data.empty), ("glass.menu-panel.fill", \.glass.menuPanel.fill),
+      ("data.empty", \.data.empty), ("data.over", \.data.over),
+      ("glass.menu-panel.fill", \.glass.menuPanel.fill),
       ("glass.menu-panel.border", \.glass.menuPanel.border),
       ("glass.menu-panel.highlight", \.glass.menuPanel.highlight),
       ("glass.menu-panel.solid.fill", \.glass.menuPanel.solid.fill),
@@ -139,13 +140,15 @@ import Testing
       #expect(tokens.data.hue(hue) == values.color("data.hue.\(hue.rawValue)"))
     }
 
-    // The list tokens and the heat levels behind the derived ramps are read below; every other key
-    // path has a typed token above.
+    // The list tokens and the heat and step levels behind the derived ramps and steps are read
+    // below; every other key path has a typed token above.
     let listed = Set(
       (Self.colors.map(\.0) + Self.numbers.map(\.0) + Self.integers.map(\.0)
         + Self.shadows.map(\.0) + Self.names.map(\.0)
         + DataHue.allCases.map { "data.hue.\($0.rawValue)" }))
-    let lists: Set = ["appearances", "data.hue-order", "data.heat-levels", "glass.surfaces"]
+    let lists: Set = [
+      "appearances", "data.hue-order", "data.heat-levels", "data.step-levels", "glass.surfaces",
+    ]
     #expect(listed.union(lists) == Set(Schema.leaves.keys))
     #expect(listed.intersection(lists).isEmpty)
   }
@@ -158,7 +161,11 @@ import Testing
     #expect(tokens.glass.surfaces == [.menuSwitch])
     #expect(
       tokens.data.heat(.violet).map(\.hex) == [
-        "#7c3aed29", "#7c3aed5c", "#7c3aed99", "#7c3aedd6", "#7c3aedff",
+        "#9671cf29", "#9671cf5c", "#9671cf99", "#9671cfd6", "#9671cfff",
+      ])
+    #expect(
+      DataStep.allCases.map { tokens.data.step(.violet, $0).hex } == [
+        "#eee8f7ff", "#e2d7f2ff", "#cdbbe8ff", "#c0aae2ff", "#b89edeff", "#a788d7ff", "#9671cfff",
       ])
     #expect(tokens.type.family.text == ["Inter"])
   }
@@ -185,5 +192,8 @@ import Testing
     #expect(tokens.type.family.mono.isEmpty)
     #expect(tokens.data.hueOrder.isEmpty)
     #expect(tokens.data.heat(.sky).isEmpty)
+    #expect(tokens.data.step(.sky, .s60).hex == "#00000000")
+    #expect(tokens.data.step(.sky, .full).hex == "#00000000")
+    #expect(tokens.data.over.hex == "#00000000")
   }
 }

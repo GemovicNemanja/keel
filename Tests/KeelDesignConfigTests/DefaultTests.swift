@@ -29,7 +29,8 @@ import Testing
       for appearance in DesignAppearance.allCases {
         let paths = Set(design.tokens(appearance).values.table.keys)
         let heat = DataHue.allCases.map { "data.heat.\($0.rawValue)" }
-        #expect(paths == Set(Schema.leaves.keys).union(heat), "\(appearance)")
+        let steps = DataHue.allCases.map { "data.step.\($0.rawValue)" }
+        #expect(paths == Set(Schema.leaves.keys).union(heat).union(steps), "\(appearance)")
       }
     }
   }
@@ -39,7 +40,8 @@ import Testing
     let kinds: [String: Kind] = [
       "color": .color, "dimension": .dimension, "factor": .factor, "fraction": .fraction,
       "duration": .duration, "tracking": .tracking, "weight": .weight,
-      "shadow": .shadow, "heat-levels": .heatLevels, "family": .family, "hue-order": .hueOrder,
+      "shadow": .shadow, "heat-levels": .heatLevels, "step-levels": .stepLevels, "family": .family,
+      "hue-order": .hueOrder,
       "appearances": .appearances, "glass-surfaces": .surfaces,
     ]
     var found: [String: Kind] = [:]

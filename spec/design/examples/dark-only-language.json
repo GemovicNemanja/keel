@@ -1,7 +1,7 @@
 {
   "$schema": "../design.schema.json",
   "formatVersion": 1,
-  "description": "A complete alternative design language that is dark only: warm greys, an amber accent, the system face, larger radii and no glass. It sets every value but the five data roles (grid, goal, missing, missing-ring, empty), which the default already aliases to colour roles this file sets, the space scale, which it keeps, and the glass tints and backdrop, which no surface draws while glass is off. Increase Contrast gets its own hairlines, muted text and heat levels.",
+  "description": "A complete alternative design language that is dark only: warm greys, an amber accent, the system face, larger radii and no glass. It was written before the hue families: it sets the eight earlier hues, and leaves the five families added later, the step levels and the over-limit fill to the default, whose fill in dark aliases the warn tone this file sets. It sets every other value but the five data roles (grid, goal, missing, missing-ring, empty), which the default already aliases to colour roles this file sets, the space scale, which it keeps, and the glass tints and backdrop, which no surface draws while glass is off. Increase Contrast gets its own hairlines, muted text and heat levels.",
   "appearances": ["dark"],
   "color": {
     "canvas": { "dark": "#161412" },

@@ -8,6 +8,48 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
 
 ## Unreleased
 
+### Added
+
+- Hue families (`spec/design/README.md` sections 5 and 7.2): `DataHue` gains `blue`, `indigo`, `fuchsia`, `cyan`
+  and `green`, so with `sky`, `violet`, `pink`, `teal` and `lime` there are ten, each the same family in light and
+  dark. The default `data.hue-order` lists the ten in hue order: sky, blue, indigo, violet, pink, fuchsia, teal, cyan,
+  green, lime.
+- Solid steps: the new `data.step-levels` (16, 28, 48, 60, 68 and 84 percent by default) and, derived from it, each
+  hue's six steps `data.step.<hue>`, the hue laid over `color.surface` of the same appearance, never a tint, so a
+  step is opaque on an opaque surface and follows an overridden hue, surface or level list. `DataStep` (`s16`, `s28`,
+  `s48`, `s60`, `s68`, `s84`, `full`) names them and `DataTokens.step(_:_:)` reads one; `full` is the hue itself.
+- `data.over` and `DataTokens.over`: the fill of the part of a value past its limit, apart from the hues and from
+  `color.warn`, which is a text tone. Light `#da760c`; dark an alias of `color.warn`.
+- The fixtures `default-steps.json` (every family's steps in light and dark) and `steps.json` (how steps follow an
+  override). The format version stays 1: an older Keel reads a file with the new keys and warns `unknown_key` for
+  each.
+
+### Changed
+
+- `default.json` takes the design canvas's chart palette for the ten families. Violet moves off the accent (light
+  `#7c3aed` to `#9671cf`, dark `#a78bfa` to `#936bb8`); dark sky `#38bdf8` to `#29addb`; dark pink `#f472b6` to
+  `#db2777`; teal light `#0f766e` to `#0d9488` and dark `#2dd4bf` to `#14b8a6`. Sky light, pink light and lime are
+  unchanged. Every family keeps 3:1 against `color.surface` and against `data.empty`, the empty track it may sit
+  on, at full strength. Every chart that draws one of these hues, and every heat ramp of one, draws the new colour.
+  The expected values of `default-only.json`, `merge-rules.json`, `diagnostics.json` and `accent-and-radius.json`
+  change with violet.
+- `DataHue.allCases` lists the ten families in hue order, then `amber`, `orange` and `slate`, in place of the earlier
+  order (violet, sky, amber, pink, teal, orange, lime, slate).
+
+### Breaking
+
+- `DataHue` gains five cases, and `amber`, `orange` and `slate` are deprecated. They still read from a file,
+  resolve and draw with the values they had, with their heat ramps and steps, but are no hue family and are left out
+  of the default `data.hue-order`, so a consumer that picks hues from it no longer gets them.
+  **What a consumer changes:** exhaustive switches over `DataHue` need the five new cases, or a `default`. Code that
+  names `.amber`, `.orange` or `.slate` gets a deprecation warning, an error under warnings as errors: pick a family
+  instead, such as mapping its own colour names onto the ten families, or reach an earlier hue through
+  `DataHue(rawValue:)` where a stored name must keep reading. A consumer that compares rendered colours or heat ramps
+  of violet, sky, pink or teal against the default updates its expectations to the values above, and one that relied
+  on violet matching the accent uses `color.accent`. A consumer that iterates `allCases` gets the new order and five
+  more hues. An override file written for 0.3 still validates and resolves the values it sets as before.
+
+
 ## 0.3.1 - 2026-12-28
 
 ### Fixed

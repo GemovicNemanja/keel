@@ -31,22 +31,29 @@
   },
   "data": {
     "hue": {
-      "violet": { "light": "#7c3aed", "dark": "#a78bfa" },
-      "sky": { "light": "#0369a1", "dark": "#38bdf8" },
-      "amber": { "light": "#b45309", "dark": "#fbbf24" },
-      "pink": { "light": "#db2777", "dark": "#f472b6" },
-      "teal": { "light": "#0f766e", "dark": "#2dd4bf" },
-      "orange": { "light": "#c2410c", "dark": "#fb923c" },
+      "sky": { "light": "#0369a1", "dark": "#29addb" },
+      "blue": { "light": "#4474e5", "dark": "#207fe2" },
+      "indigo": { "light": "#413097", "dark": "#6564e5" },
+      "violet": { "light": "#9671cf", "dark": "#936bb8" },
+      "pink": { "light": "#db2777", "dark": "#db2777" },
+      "fuchsia": { "light": "#a21caf", "dark": "#e07fe6" },
+      "teal": { "light": "#0d9488", "dark": "#14b8a6" },
+      "cyan": { "light": "#018fb0", "dark": "#25eafb" },
+      "green": { "light": "#0e9754", "dark": "#378448" },
       "lime": { "light": "#4d7c0f", "dark": "#a3e635" },
+      "amber": { "light": "#b45309", "dark": "#fbbf24" },
+      "orange": { "light": "#c2410c", "dark": "#fb923c" },
       "slate": { "light": "#64748b", "dark": "#94a3b8" }
     },
-    "hue-order": ["violet", "sky", "amber", "pink", "teal", "orange", "lime", "slate"],
+    "hue-order": ["sky", "blue", "indigo", "violet", "pink", "fuchsia", "teal", "cyan", "green", "lime"],
     "heat-levels": [0.16, 0.36, 0.6, 0.84, 1],
+    "step-levels": [0.16, 0.28, 0.48, 0.6, 0.68, 0.84],
     "grid": "{color.edge}",
     "goal": "{color.control-edge}",
     "missing": "{color.inset}",
     "missing-ring": "{color.edge}",
-    "empty": "{color.raised}"
+    "empty": "{color.raised}",
+    "over": { "light": "#da760c", "dark": "{color.warn}" }
   },
   "type": {
     "family": {
