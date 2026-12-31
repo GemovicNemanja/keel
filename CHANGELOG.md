@@ -8,6 +8,8 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
 
 ## Unreleased
 
+## 0.4.0 - 2026-12-31
+
 ### Added
 
 - Hue families (`spec/design/README.md` sections 5 and 7.2): `DataHue` gains `blue`, `indigo`, `fuchsia`, `cyan`
@@ -48,7 +50,6 @@ While Keel is 0.x, a Breaking entry comes with a new minor version (`README.md`,
   of violet, sky, pink or teal against the default updates its expectations to the values above, and one that relied
   on violet matching the accent uses `color.accent`. A consumer that iterates `allCases` gets the new order and five
   more hues. An override file written for 0.3 still validates and resolves the values it sets as before.
-
 
 ## 0.3.1 - 2026-12-28
 
