@@ -22,7 +22,7 @@
       "light": {
         "color.ink": "#0f172aff",
         "color.on-danger": "#000000ff",
-        "data.heat.violet": ["#7c3aed33", "#7c3aed66", "#7c3aed99", "#7c3aedcc", "#7c3aedff"],
+        "data.heat.violet": ["#9671cf33", "#9671cf66", "#9671cf99", "#9671cfcc", "#9671cfff"],
         "data.hue-order": ["teal", "sky"],
         "type.family.text": ["Helvetica Neue"]
       },

@@ -96,7 +96,7 @@ import Testing
   @Test func theLineChartPassesTheSummaryAndItsGaps() throws {
     let summary = "The trend went from 82.5 to 80.2 over 90 days."
     let chart = KeelLineChart(
-      points: readings, trend: trend, goal: .band(72...74), hue: .slate, words: words(summary))
+      points: readings, trend: trend, goal: .band(72...74), hue: .blue, words: words(summary))
     let descriptor = chart.descriptor.makeChartDescriptor()
     #expect(descriptor.summary == summary)
     let series = try #require(descriptor.series.first)
@@ -117,7 +117,7 @@ import Testing
         state: .noEntry, isOpen: true, spokenLabel: "Saturday 7 February", stateWord: "Open"),
     ]
     let grid = KeelCalendarGrid(
-      columns: [cells], cell: 9, gap: 3, hue: .amber, words: words("Done on 1 of 2 due days."))
+      columns: [cells], cell: 9, gap: 3, hue: .lime, words: words("Done on 1 of 2 due days."))
     let descriptor = grid.descriptor.makeChartDescriptor()
     #expect(descriptor.summary == "Done on 1 of 2 due days.")
     let points = try #require(descriptor.series.first).dataPoints

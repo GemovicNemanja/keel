@@ -1,0 +1,52 @@
+{
+  "description": "Solid steps are derived after merging, in each appearance: they follow an overridden hue, an overridden surface and overridden step levels, and a contrast appearance blends over its base appearance's surface. The over-limit fill may be re-pointed at another colour role in one appearance and keeps the default in the other.",
+  "input": {
+    "default": "../default.json",
+    "override": {
+      "formatVersion": 1,
+      "color": {
+        "surface": {
+          "dark": "#000000"
+        }
+      },
+      "data": {
+        "hue": {
+          "sky": {
+            "light": "#ff0000"
+          }
+        },
+        "step-levels": {
+          "dark": [0.1, 0.2, 0.3, 0.4, 0.5, 0.9]
+        },
+        "over": {
+          "light": "{color.danger}"
+        }
+      }
+    }
+  },
+  "expected": {
+    "refused": false,
+    "diagnostics": [],
+    "resolved": {
+      "light": {
+        "data.hue.sky": "#ff0000ff",
+        "data.step.sky": ["#ffd6d6ff", "#ffb8b8ff", "#ff8585ff", "#ff6666ff", "#ff5252ff", "#ff2929ff"],
+        "data.step.blue": ["#e1e9fbff", "#cbd8f8ff", "#a5bcf3ff", "#8facefff", "#80a0edff", "#628ae9ff"],
+        "data.over": "#b91c1cff"
+      },
+      "dark": {
+        "color.surface": "#000000ff",
+        "data.step-levels": [0.1, 0.2, 0.3, 0.4, 0.5, 0.9],
+        "data.step.sky": ["#041116ff", "#08232cff", "#0c3442ff", "#104558ff", "#15576eff", "#259cc5ff"],
+        "data.hue.sky": "#29addbff",
+        "data.over": "#f59e42ff"
+      },
+      "dark-contrast": {
+        "data.step.sky": ["#041116ff", "#08232cff", "#0c3442ff", "#104558ff", "#15576eff", "#259cc5ff"]
+      },
+      "light-contrast": {
+        "data.step.sky": ["#ffd6d6ff", "#ffb8b8ff", "#ff8585ff", "#ff6666ff", "#ff5252ff", "#ff2929ff"]
+      }
+    }
+  }
+}

@@ -57,6 +57,22 @@ public struct DesignColor: Sendable, Hashable {
     DesignColor(red: red, green: green, blue: blue, alpha: alpha * opacity)
   }
 
+  /// The colour laid over `ground` with its opacity multiplied by `level`, source over, each
+  /// channel rounded half up to a byte (section 5). Over an opaque ground the result is opaque.
+  func blended(over ground: DesignColor, _ level: Double) -> DesignColor {
+    let top = alpha * level
+    let under = ground.alpha * (1 - top)
+    let out = top + under
+    guard out > 0 else { return DesignColor(red: 0, green: 0, blue: 0, alpha: 0) }
+    func channel(_ upper: UInt8, _ lower: UInt8) -> UInt8 {
+      let value = (Double(upper) * top + Double(lower) * under) / out
+      return UInt8(max(0, min(255, (value + 0.5 + 1e-9).rounded(.down))))
+    }
+    return DesignColor(
+      red: channel(red, ground.red), green: channel(green, ground.green),
+      blue: channel(blue, ground.blue), alpha: out)
+  }
+
   /// The canonical text form: lowercase `#rrggbbaa`, the alpha byte rounded half up (section 5).
   public var hex: String {
     let alphaByte = UInt8(max(0, min(255, (alpha * 255 + 0.5 + 1e-9).rounded(.down))))
@@ -78,24 +94,61 @@ public struct DesignShadow: Sendable, Hashable {
   public let color: DesignColor
 }
 
-/// One of the eight data hues (`data.hue.*`).
+/// A data hue (`data.hue.*`): one of the ten hue families, listed in hue order, or one of the
+/// three earlier hues, which still read but are left out of the default `data.hue-order`.
 public enum DataHue: String, CaseIterable, Sendable, Hashable {
-  /// Violet.
-  case violet
   /// Sky.
   case sky
-  /// Amber.
-  case amber
+  /// Blue.
+  case blue
+  /// Indigo.
+  case indigo
+  /// Violet.
+  case violet
   /// Pink.
   case pink
+  /// Fuchsia.
+  case fuchsia
   /// Teal.
   case teal
-  /// Orange.
-  case orange
+  /// Cyan.
+  case cyan
+  /// Green.
+  case green
   /// Lime.
   case lime
-  /// Slate.
+  /// Amber, an earlier hue outside the hue families.
+  @available(*, deprecated, message: "Not a hue family; pick one from data.hue-order")
+  case amber
+  /// Orange, an earlier hue outside the hue families, close to the fill of a part over a limit.
+  @available(*, deprecated, message: "Not a hue family; pick one from data.hue-order")
+  case orange
+  /// Slate, an earlier hue outside the hue families, close to the interface greys.
+  @available(*, deprecated, message: "Not a hue family; pick one from data.hue-order")
   case slate
+
+  /// Every hue: the ten families in hue order, then the three earlier hues. Written out by name,
+  /// since a deprecated case keeps the compiler from listing them itself.
+  public static let allCases: [DataHue] = Schema.hueNames.compactMap(DataHue.init(rawValue:))
+}
+
+/// A solid step of a data hue (`data.step.<hue>`): the hue laid over `color.surface` at one of
+/// `data.step-levels`, each step named by its default level in percent, or the full hue.
+public enum DataStep: CaseIterable, Sendable, Hashable {
+  /// The first level, 16 percent by default.
+  case s16
+  /// The second level, 28 percent by default.
+  case s28
+  /// The third level, 48 percent by default.
+  case s48
+  /// The fourth level, 60 percent by default.
+  case s60
+  /// The fifth level, 68 percent by default.
+  case s68
+  /// The sixth level, 84 percent by default.
+  case s84
+  /// The hue itself.
+  case full
 }
 
 /// A surface that may be drawn as glass (section 7.4).
@@ -232,7 +285,7 @@ public struct ColorRoles: Sendable, Equatable {
   public var paperInk: DesignColor { values.color("color.paper-ink") }
 }
 
-/// The data hues, their heat ramps and the data roles (section 7.2).
+/// The data hues, their heat ramps and solid steps, and the data roles (section 7.2).
 public struct DataTokens: Sendable, Equatable {
   let values: Values
   /// The colour of a data hue. A hue never carries a judgement and is never used for text.
@@ -244,6 +297,19 @@ public struct DataTokens: Sendable, Equatable {
     guard case .colors(let ramp)? = values.table["data.heat.\(hue.rawValue)"] else { return [] }
     return ramp
   }
+  /// One solid step of a hue: the hue laid over the surface at the step's level, opaque on an
+  /// opaque surface, or the hue itself for `full`.
+  public func step(_ hue: DataHue, _ step: DataStep) -> DesignColor {
+    guard let index = DataStep.allCases.firstIndex(of: step), step != .full else {
+      return self.hue(hue)
+    }
+    guard case .colors(let steps)? = values.table["data.step.\(hue.rawValue)"],
+      steps.indices.contains(index)
+    else { return DesignColor(red: 0, green: 0, blue: 0, alpha: 0) }
+    return steps[index]
+  }
+  /// The fill of the part of a value past its limit. It is never a hue and never used for text.
+  public var over: DesignColor { values.color("data.over") }
   /// Chart grid lines and axes.
   public var grid: DesignColor { values.color("data.grid") }
   /// A goal or reference line.

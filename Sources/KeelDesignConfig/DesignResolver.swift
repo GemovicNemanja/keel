@@ -79,6 +79,15 @@ private struct Resolution {
         table["data.heat.\(hue)"] = .colors(levels.map(color.tinted))
       }
     }
+    // So are solid steps: each hue laid over the surface of the same appearance.
+    if case .levels(let levels)? = table["data.step-levels"],
+      case .color(let surface)? = table["color.surface"]
+    {
+      for hue in Schema.hueNames {
+        guard case .color(let color)? = table["data.hue.\(hue)"] else { continue }
+        table["data.step.\(hue)"] = .colors(levels.map { color.blended(over: surface, $0) })
+      }
+    }
     return table
   }
 

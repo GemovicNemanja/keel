@@ -2,8 +2,9 @@ import Foundation
 
 /// The token type of a leaf (`spec/design/README.md` section 2, token types).
 enum Kind: Sendable {
-  case color, dimension, factor, fraction, duration, tracking, weight, shadow, heatLevels, family
-  case hueOrder, appearances, surfaces
+  case color, dimension, factor, fraction, duration, tracking, weight, shadow, heatLevels,
+    stepLevels
+  case family, hueOrder, appearances, surfaces
 
   /// Whether an alias may stand for a value of this type.
   var aliasable: Bool {
@@ -45,6 +46,7 @@ enum Schema {
   static let leaves: [String: Kind] = {
     var table: [String: Kind] = [
       "appearances": .appearances, "data.hue-order": .hueOrder, "data.heat-levels": .heatLevels,
+      "data.step-levels": .stepLevels,
       "type.family.text": .family, "type.family.mono": .family, "glass.surfaces": .surfaces,
       "glass.backdrop-blur": .dimension, "glass.backdrop-saturation": .factor,
       "glass.menu-panel.shadow": .shadow, "glass.menu-panel.radius": .dimension,
@@ -59,7 +61,7 @@ enum Schema {
           + "paper-border paper-ink"
       ),
       ("data.hue", .color, hueNames.joined(separator: " ")),
-      ("data", .color, "grid goal missing missing-ring empty"),
+      ("data", .color, "grid goal missing missing-ring empty over"),
       ("type.size", .dimension, "display title metric heading body caption section mono"),
       ("type.weight", .weight, "regular medium semibold bold"),
       (
@@ -103,7 +105,11 @@ enum Schema {
   /// The motion tokens that are springs, each a duration and a bounce (section 7.5).
   static let springs = ["select-front", "select-back", "state", "reveal-in", "reveal-out", "list"]
 
-  static let hueNames = ["violet", "sky", "amber", "pink", "teal", "orange", "lime", "slate"]
+  /// The hue families in hue order, then the three earlier hues (section 7.2).
+  static let hueNames = [
+    "sky", "blue", "indigo", "violet", "pink", "fuchsia", "teal", "cyan", "green", "lime", "amber",
+    "orange", "slate",
+  ]
   static let names: [Kind: [String]] = [
     .hueOrder: hueNames, .appearances: ["light", "dark"], .surfaces: ["menu-panel", "menu-switch"],
   ]
@@ -216,6 +222,12 @@ enum Schema {
     case (.heatLevels, .array(let items)):
       let levels = try numbers(items)
       guard levels.count == 5, levels.allSatisfy({ $0 > 0 && $0 <= 1 }),
+        zip(levels, levels.dropFirst()).allSatisfy({ $0 < $1 })
+      else { throw .outOfRange }
+      return .levels(levels)
+    case (.stepLevels, .array(let items)):
+      let levels = try numbers(items)
+      guard levels.count == 6, levels.allSatisfy({ $0 > 0 && $0 < 1 }),
         zip(levels, levels.dropFirst()).allSatisfy({ $0 < $1 })
       else { throw .outOfRange }
       return .levels(levels)

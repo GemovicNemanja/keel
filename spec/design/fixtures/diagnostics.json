@@ -53,7 +53,7 @@
       "dark": {
         "color.edge": "#3a4252ff",
         "data.grid": "#3a4252ff",
-        "data.heat.violet": ["#a78bfa29", "#a78bfa5c", "#a78bfa99", "#a78bfad6", "#a78bfaff"]
+        "data.heat.violet": ["#936bb829", "#936bb85c", "#936bb899", "#936bb8d6", "#936bb8ff"]
       }
     }
   }

@@ -86,7 +86,7 @@ import Testing
 
   @Test func countCirclesReadEachCountTheirGapAndTodaySoFar() throws {
     let chart = KeelCountCircles(
-      buckets: counts, hue: .amber, count: { "\(Int($0))" },
+      buckets: counts, hue: .lime, count: { "\(Int($0))" },
       words: words("None on 3 of the 5 full days logged."))
     let descriptor = chart.descriptor.makeChartDescriptor()
     #expect(descriptor.summary == "None on 3 of the 5 full days logged.")
@@ -98,7 +98,7 @@ import Testing
 
   @Test func dotRowsReadEachValueOnTheirAxisAndTheirGap() throws {
     let rows = KeelDotRows(
-      rows: lastTimes, domain: 360...1_440, ticks: dayTicks, hue: .amber,
+      rows: lastTimes, domain: 360...1_440, ticks: dayTicks, hue: .lime,
       words: words("Usually around 15:20."))
     let descriptor = rows.descriptor.makeChartDescriptor()
     #expect(descriptor.summary == "Usually around 15:20.")
@@ -174,14 +174,14 @@ import Testing
       buckets: [
         .init(label: "", value: 2), .init(label: "", value: 0), .init(label: "", value: nil),
       ],
-      hue: .amber, count: { _ in "" }, words: words()
+      hue: .lime, count: { _ in "" }, words: words()
     )
     .frame(width: 120).keelDesign()
     let snapshot = try OffscreenRenderer.render(chart, appearance: .light)
     // Inside each circle, a little off its centre: the hue, nothing, the missing fill. The
     // columns are 36 points wide, 6 apart, so the circles' centres sit at 18, 60 and 102.
     let middle = 0.3
-    #expect(near(pixel(snapshot, 0.12, middle), tokens.data.hue(.amber)))
+    #expect(near(pixel(snapshot, 0.12, middle), tokens.data.hue(.lime)))
     #expect(pixel(snapshot, 0.47, middle)?.last == 0)
     #expect(near(pixel(snapshot, 0.82, middle), tokens.data.missing))
   }

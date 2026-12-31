@@ -10,8 +10,8 @@ import Testing
 
 @Suite struct MoreGapsAndOpenPeriods {
   @Test func anOpenStackIsTwoStepsLighterInEveryCategory() {
-    let full = KeelChartCategory(name: "Walk", hue: .orange)
-    let pale = KeelChartCategory(name: "Other", hue: .orange, step: 1)
+    let full = KeelChartCategory(name: "Walk", hue: .fuchsia)
+    let pale = KeelChartCategory(name: "Other", hue: .fuchsia, step: 1)
     #expect(segmentStep(full, open: false, steps: 5) == 4)
     #expect(segmentStep(full, open: true, steps: 5) == 2)
     #expect(segmentStep(pale, open: false, steps: 5) == 1)
@@ -101,7 +101,7 @@ import Testing
         .init(
           name: "Water", hue: .sky, days: [cell(.done), cell(.noEntry, open: true)], count: "1 of 2"
         ),
-        .init(name: "Walk", hue: .orange, days: [cell(.notDone), cell(.notDue)], count: "0 of 1"),
+        .init(name: "Walk", hue: .fuchsia, days: [cell(.notDone), cell(.notDue)], count: "0 of 1"),
       ], words: words("Water on 1 of 2 days."))
     let descriptor = strip.descriptor.makeChartDescriptor()
     #expect(descriptor.summary == "Water on 1 of 2 days.")
@@ -117,15 +117,15 @@ import Testing
         .init(state: .done, spokenLabel: "Monday", stateWord: "Done"),
         .init(state: .outside, spokenLabel: "Tuesday", stateWord: ""),
         .init(state: .ahead, spokenLabel: "Wednesday", stateWord: "To come"),
-      ], labels: ["Mon", "Tue", "Wed"], hue: .amber, words: words("Done Monday."))
+      ], labels: ["Mon", "Tue", "Wed"], hue: .lime, words: words("Done Monday."))
     let days = row.descriptor.makeChartDescriptor()
     #expect(days.summary == "Done Monday.")
     #expect(try #require(days.series.first).dataPoints.map(\.label) == ["Done", "To come"])
 
     let rows = KeelBarRows(
       rows: [
-        .init(name: "Last 30 days", value: 1, detail: "100%", hue: .amber),
-        .init(name: "Before", value: nil, detail: "no entries", hue: .amber),
+        .init(name: "Last 30 days", value: 1, detail: "100%", hue: .lime),
+        .init(name: "Before", value: nil, detail: "no entries", hue: .lime),
       ], scale: 0...1, words: words("Done on every due day."))
     let read = rows.descriptor.makeChartDescriptor()
     #expect(read.summary == "Done on every due day.")

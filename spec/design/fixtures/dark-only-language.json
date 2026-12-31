@@ -1,5 +1,5 @@
 {
-  "description": "A complete dark-only language: one appearance, contrast values of its own, data roles that follow its colours through the default's aliases, arrays replaced whole, and no glass.",
+  "description": "A complete dark-only language: one appearance, contrast values of its own, data roles that follow its colours through the default's aliases, arrays replaced whole, and no glass. Written before the hue families, it still reads with no diagnostic: its earlier hues and their order stand, the families it does not name and the step levels come from the default, every step is blended over its own surface, and the over-limit fill follows its warn tone.",
   "input": { "default": "../default.json", "override": "../examples/dark-only-language.json" },
   "expected": {
     "refused": false,
@@ -16,6 +16,10 @@
         "data.empty": "#2b2723ff",
         "data.hue-order": ["amber", "sky", "pink", "teal", "violet", "orange", "lime", "slate"],
         "data.heat.amber": ["#fcd34d33", "#fcd34d66", "#fcd34d99", "#fcd34dcc", "#fcd34dff"],
+        "data.hue.blue": "#207fe2ff",
+        "data.step.amber": ["#423921ff", "#5d4f28ff", "#897432ff", "#a48a38ff", "#b5983cff", "#d9b645ff"],
+        "data.step.blue": ["#1f2c39ff", "#1f3851ff", "#1f4c79ff", "#205792ff", "#205fa2ff", "#206fc2ff"],
+        "data.over": "#fbbf24ff",
         "type.family.text": ["system-ui"],
         "type.size.title": 20,
         "space.12": 12,
